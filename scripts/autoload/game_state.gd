@@ -88,11 +88,89 @@ var _rest_wait: float = 0.0
 
 
 func _ready() -> void:
+	new_game()
+	EventBus.day_ended.connect(_on_day_ended)
+
+
+## Everything as it is on the first morning. Anything added to the state
+## above belongs here too, and in to_save and from_save if it should last.
+func new_game() -> void:
+	money = 0
+	inventory.clear()
 	for id: StringName in STARTING_ITEMS:
 		inventory.add_item(ItemDB.get_item(id), STARTING_ITEMS[id])
+	farm.clear()
+	selected_slot = 0
+	max_health = STARTING_HEALTH
+	health = max_health
+	max_stamina = STARTING_STAMINA
+	rest_fully()
 	weapon = ItemDB.get_item(STARTING_WEAPON) as WeaponData
 	rounds_loaded = weapon.chambers
-	EventBus.day_ended.connect(_on_day_ended)
+	shipping_bin.clear()
+	wildlife_killed.clear()
+	coyotes_killed_tonight = 0
+	ground_items.clear()
+	blueprint_id = &""
+	cabin_damage = 0
+	menu_open = false
+
+
+## The state as plain data for the save file. Only what outlives a night is
+## here: a save is always made in the morning (see SaveGame).
+func to_save() -> Dictionary:
+	var saved_ground := {}
+	for area_key: String in ground_items:
+		var records := []
+		for record: Dictionary in ground_items[area_key]:
+			records.append({
+				"item": String(record.item), "count": record.count, "charge": record.charge,
+				"x": record.position.x, "y": record.position.y,
+			})
+		if not records.is_empty():
+			saved_ground[area_key] = records
+	return {
+		"money": money,
+		"inventory": inventory.to_save(),
+		"selected_slot": selected_slot,
+		"max_health": max_health,
+		"health": health,
+		"max_stamina": max_stamina,
+		"stamina_ceiling": stamina_ceiling,
+		"stamina": stamina,
+		"weapon": String(weapon.id) if weapon != null else "",
+		"rounds_loaded": rounds_loaded,
+		"blueprint": String(blueprint_id),
+		"cabin_damage": cabin_damage,
+		"ground_items": saved_ground,
+		"farm": farm.to_save(),
+	}
+
+
+## Takes on a saved state. Call new_game first: whatever the data does not
+## mention stays as it is.
+func from_save(data: Dictionary) -> void:
+	money = int(data.get("money", money))
+	inventory.from_save(data.get("inventory", []))
+	selected_slot = clampi(int(data.get("selected_slot", 0)), 0, HOTBAR_SIZE - 1)
+	max_health = int(data.get("max_health", max_health))
+	health = int(data.get("health", max_health))
+	max_stamina = float(data.get("max_stamina", max_stamina))
+	stamina_ceiling = clampf(float(data.get("stamina_ceiling", max_stamina)), 0.0, max_stamina)
+	stamina = clampf(float(data.get("stamina", stamina_ceiling)), 0.0, stamina_ceiling)
+	var weapon_id := StringName(data.get("weapon", STARTING_WEAPON))
+	weapon = ItemDB.get_item(weapon_id) as WeaponData if weapon_id != &"" else null
+	rounds_loaded = clampi(int(data.get("rounds_loaded", 0)), 0, weapon.chambers) if weapon != null else 0
+	blueprint_id = StringName(data.get("blueprint", ""))
+	cabin_damage = clampi(int(data.get("cabin_damage", 0)), 0, CABIN_MAX_DAMAGE)
+	ground_items.clear()
+	var saved_ground: Dictionary = data.get("ground_items", {})
+	for area_key: String in saved_ground:
+		for record: Dictionary in saved_ground[area_key]:
+			var stack := ItemStack.from_save(record)
+			if stack != null:
+				add_ground_item(area_key, stack, Vector2(record.get("x", 0.0), record.get("y", 0.0)))
+	farm.from_save(data.get("farm", {}))
 
 
 func _process(delta: float) -> void:

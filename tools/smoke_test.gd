@@ -25,7 +25,7 @@ const CAN_CAPACITY := 20
 const BANK_CELL := Vector2i(13, 4)
 const RIVER_CELL := Vector2i(13, 3)
 ## Real seconds before the run gives up.
-const WATCHDOG_SECONDS := 90.0
+const WATCHDOG_SECONDS := 150.0
 ## The tile in front of the cabin door, where a new game begins.
 const CABIN_DOOR_CELL := Vector2i(8, 14)
 ## Every sound cue the playthrough should set off at least once.
@@ -50,6 +50,9 @@ const ROAD_EXIT := Vector2i(47, 13)
 const ROAD_SOURCE := 9
 
 var _out_dir := "user://smoke"
+## Saves made during the run go here: never over a real ranch, and a file of
+## its own for each run, so several can go at once.
+var _save_path := "user://smoke_test_ranch_%d.json" % OS.get_process_id()
 var _failures := 0
 
 # This script compiles before the autoloads exist, so it fetches them by path
@@ -84,6 +87,10 @@ func _run() -> void:
 	_bus = root.get_node("EventBus")
 	_bus.world_event.connect(func(event: RefCounted) -> void: _world_events.append(event.type))
 	Engine.time_scale = 3.0
+	var saves: Node = root.get_node("SaveGame")
+	saves.path = _save_path
+	_delete_saves(saves)
+	_check(not saves.has_save(), "a fresh ranch has no save")
 
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -284,6 +291,8 @@ func _run() -> void:
 	# --- A watered night grows crops; a dry night does not.
 	await _sleep()
 	_check(_clock.day == 2, "sleeping advances to day 2")
+	_check(saves.summary().get("day", 0) == 2, "and the game is saved overnight, as the morning of day 2")
+	_check(String(main.get_node("UI/DayTransition/Label").text).contains("Saved."), "the night screen says so")
 	_check(_state.farm.get_plot(CORN_CELLS[0]).days_grown == 1, "watered crop grew one day")
 	_check(not _state.farm.get_plot(CORN_CELLS[0]).watered, "soil dries overnight")
 	await _sleep()
@@ -1245,6 +1254,8 @@ func _run() -> void:
 	_check(_state.money == money_before_late - int(money_before_late * 0.1),
 			"and it cost a tenth of your money ($%d to $%d)" % [money_before_late, _state.money])
 
+	await _check_saving(main, saves, kept_fence)
+
 	for cue: StringName in EXPECTED_SOUNDS:
 		_check(audio.play_counts.get(cue, 0) > 0, "sound '%s' played (%d times)" % [cue, audio.play_counts.get(cue, 0)])
 	for cue: StringName in audio.cue_ids():
@@ -1253,6 +1264,112 @@ func _run() -> void:
 
 	print("\nSMOKE TEST: %s (%d failed)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(_failures)
+
+
+## Saving and loading, by way of the title screen. Leaves a different main
+## scene running than the one it was given.
+func _check_saving(main: Node, saves: Node, kept_fence: Vector2i) -> void:
+	var db: Node = root.get_node("ItemDB")
+	# Something in every corner of the state, including things at odd values.
+	_state.add_money(37)
+	_state.inventory.set_charge(CAN_SLOT, 6)
+	_state.rounds_loaded = 3
+	_state.set_blueprint(&"gate")
+	_state.select_slot(4)
+	_state.damage_cabin(3)
+	_state.stamina_ceiling = 85.5
+	_state.stamina = 85.5
+	_state.health = 7
+	_state.farm.damage_built(kept_fence, 1)
+	if _state.farm.crop_cells().is_empty():
+		var soil: Vector2i = _state.farm.plots.keys()[0]
+		_state.farm.plant(soil, db.get_crop(&"corn"))
+	var before: String = JSON.stringify(saves.snapshot(), "", false, true)
+	var day: int = _clock.day
+	var money: int = _state.money
+	_check(_state.farm.plots.size() > 0 and _state.farm.cleared_debris.size() > 0 and _state.farm.built.size() > 1
+			and not _state.ground_items.is_empty(), "(the ranch has soil, cleared land, fences and something on the ground)")
+	_check(saves.save_game(), "the ranch saves")
+	_check(not FileAccess.file_exists(_save_path + ".new"), "leaving no half-written file behind")
+
+	main.queue_free()
+	await _frames(2)
+	saves.start_new()
+	_check(_clock.day == 1 and _state.money == 0 and _state.farm.plots.is_empty() and _state.farm.built.is_empty()
+			and _state.inventory.count_of(db.get_item(&"corn_seeds")) == 12 and _state.cabin_damage == 0
+			and _state.ground_items.is_empty(), "a new game starts from nothing")
+	_check(saves.summary().get("day", 0) == day, "and does not touch the save until its first night")
+
+	# --- The title screen: time stands still, and it offers the saved ranch.
+	change_scene_to_file("res://scenes/ui/title_screen.tscn")
+	await _frames(5)
+	var title: Node = current_scene
+	var go_on: Button = title.get_node("Menu/Continue")
+	_check(go_on.visible and go_on.text.contains("Day %d" % day) and go_on.text.contains("$%d" % money),
+			"the title screen offers the saved ranch ('%s')" % go_on.text)
+	await _shot("27_title")
+	var minutes: float = _clock.minutes
+	await _frames(10)
+	_check(_clock.minutes == minutes, "no time passes there")
+	title.get_node("Menu/NewGame").pressed.emit()
+	await _frames(2)
+	_check(title.get_node("Confirm").visible and title.get_node("Confirm/NeverMind").has_focus(),
+			"New Game asks before giving up a saved ranch")
+	title.get_node("Confirm/NeverMind").pressed.emit()
+	await _frames(2)
+	_check(title.get_node("Menu").visible and _clock.day == 1, "and can be backed out of")
+	go_on.pressed.emit()
+	await _frames(10)
+	_check(current_scene.name == "Main" and not paused, "Continue goes into the game")
+	_check(JSON.stringify(saves.snapshot(), "", false, true) == before, "everything saved comes back exactly as it was")
+	var world: Node = current_scene.get_node("World")
+	var player: Node2D = world.area.get_node("Entities/Player")
+	_check(world.area.name == "CabinInterior" and player.global_position.distance_to(world.area.get_node("Spawns/bed").global_position) < 1.0
+			and _clock.shown_minutes() == 6 * 60, "you wake beside your bed at six")
+	_check(current_scene.get_node("UI/HUD/TopBar/MoneyLabel").text == "$%d" % money
+			and current_scene.get_node("UI/HUD/TopBar/DayLabel").text == "Day %d" % day, "with the right day and money on screen")
+	player.global_position = Vector2(80, 132)
+	await _physics_frames(3)
+	await _use_door()
+	var grid: Node = world.area.get_node("FarmGrid")
+	var fence: Node2D = grid.built_node(kept_fence)
+	_check(world.area.name == "Farm" and fence != null and fence.damage == 1, "the damaged fence is standing outside")
+	_check(world.area.get_node("Map/Soil").get_used_cells().size() == _state.farm.plots.size(), "the tilled soil is there")
+	var brush_gone := true
+	for cell: Vector2i in _state.farm.cleared_debris:
+		if grid.is_blocked(cell):
+			brush_gone = false
+	_check(brush_gone, "and cleared land is still clear")
+
+	# --- A damaged file. The save before it is used instead.
+	_check(saves.save_game(), "(saved once more, so there is a backup)")
+	_write(_save_path, before.left(200))
+	_check(saves.summary().get("day", 0) == day, "with the newest save cut short, the one before it is used")
+	_check(saves.save_game() and not saves._read(_save_path + ".bak").is_empty(), "and the damaged one never replaces the good backup")
+	_write(_save_path, "not a save")
+	_write(_save_path + ".bak", "[1, 2]")
+	_check(not saves.load_game() and _state.money == money and _clock.day == day,
+			"with nothing readable, loading fails and changes nothing")
+	_check(saves.is_unreadable(), "and the title screen can say so")
+	_write(_save_path, JSON.stringify({"version": 999, "day": 3, "state": {}}))
+	_check(not saves.has_save(), "a save from a newer version of the game is not opened")
+	# Items and crops the game does not know are dropped, not crashed on.
+	_state.inventory.clear()
+	_state.inventory.from_save([null, {"item": "wood", "count": 5}])
+	_check(_state.inventory.get_slot(0) == null and _state.inventory.get_slot(1).count == 5, "empty slots stay empty")
+	_delete_saves(saves)
+
+
+func _write(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _delete_saves(saves: Node) -> void:
+	for path: String in [saves.path, saves.backup_path(), saves.path + ".new"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 
 
 func _water(item_user: Node, cells: Array[Vector2i]) -> void:

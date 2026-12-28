@@ -2,7 +2,10 @@ extends Node2D
 ## Holds the area the player is in and swaps it for another when a door asks
 ## (EventBus.area_change_requested). The screen fades to black over the swap.
 
-## Where the player wakes after passing out.
+## Where a new game begins.
+const FIRST_SCENE := "res://scenes/world/farm.tscn"
+const FIRST_SPAWN := &"cabin_door"
+## Where the player wakes after passing out, or on loading a save.
 const HOME_SCENE := "res://scenes/world/cabin_interior.tscn"
 const HOME_SPAWN := &"bed"
 ## How far in front of the player a dropped stack lands.
@@ -19,14 +22,14 @@ var _carry_home: bool = false
 
 
 func _ready() -> void:
-	for child: Node in get_children():
-		if child is WorldArea:
-			area = child
-			break
 	EventBus.area_change_requested.connect(change_area)
 	EventBus.player_passed_out.connect(_on_player_passed_out)
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.item_drop_requested.connect(_on_item_drop_requested)
+	if SaveGame.continuing:
+		_swap(load(HOME_SCENE) as PackedScene, HOME_SPAWN)
+	else:
+		_swap(load(FIRST_SCENE) as PackedScene, FIRST_SPAWN)
 
 
 func change_area(scene_path: String, spawn: StringName) -> void:

@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://be3vd1wp6h3br"]
 
-[ext_resource type="PackedScene" path="res://scenes/world/farm.tscn" id="1_farm"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_panel.tscn" id="3_inventory"]
 [ext_resource type="PackedScene" path="res://scenes/ui/day_transition.tscn" id="4_transition"]
@@ -30,8 +29,6 @@ fade = NodePath("../UI/ScreenFade")
 
 [node name="DayNight" type="CanvasModulate" parent="World"]
 script = ExtResource("9_daynight")
-
-[node name="Farm" parent="World" unique_id=829868006 instance=ExtResource("1_farm")]
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1561333128]
 process_mode = 3

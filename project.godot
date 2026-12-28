@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Dry Creek"
 config/description="Old West farming and life sim."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -23,6 +23,7 @@ ItemDB="*res://scripts/autoload/item_db.gd"
 GameClock="*res://scripts/autoload/game_clock.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 Audio="*res://scripts/autoload/audio.gd"
+SaveGame="*res://scripts/autoload/save_game.gd"
 
 [display]
 

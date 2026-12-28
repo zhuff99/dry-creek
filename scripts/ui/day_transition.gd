@@ -1,5 +1,5 @@
 extends ColorRect
-## Fade to black, roll the day over, show a short summary, fade back in.
+## Fade to black, roll the day over, save, show a short summary, fade back in.
 ## Pauses the game for the duration so nothing moves during the night.
 
 const FADE_SECONDS := 0.6
@@ -47,6 +47,8 @@ func _run(headline: String = "") -> void:
 		_label.text = "%s\n%s" % [headline, _label.text]
 	if _last_payout > 0:
 		_label.text += "\nShipped goods sold for $%d" % _last_payout
+	# The new day is in place and the screen is still black.
+	_label.text += "\n\nSaved." if SaveGame.save_game() else "\n\nThe game could not be saved."
 	await get_tree().create_timer(HOLD_SECONDS).timeout
 
 	await _fade_to(0.0)

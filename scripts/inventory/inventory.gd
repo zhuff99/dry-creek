@@ -15,6 +15,29 @@ func size() -> int:
 	return _slots.size()
 
 
+func clear() -> void:
+	_slots.fill(null)
+	changed.emit()
+
+
+## One entry per slot, null for an empty one.
+func to_save() -> Array:
+	var slots := []
+	for stack: ItemStack in _slots:
+		slots.append(null if stack == null else stack.to_save())
+	return slots
+
+
+## Fills the slots from saved data. Slots beyond this inventory's size and
+## items the game no longer has are left out.
+func from_save(slots: Array) -> void:
+	_slots.fill(null)
+	for i: int in mini(slots.size(), _slots.size()):
+		if slots[i] is Dictionary:
+			_slots[i] = ItemStack.from_save(slots[i])
+	changed.emit()
+
+
 ## The stack at `index`, or null if the slot is empty or out of range.
 func get_slot(index: int) -> ItemStack:
 	if index < 0 or index >= _slots.size():

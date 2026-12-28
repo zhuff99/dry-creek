@@ -53,6 +53,14 @@ func advance_day() -> void:
 	EventBus.day_started.emit(day)
 
 
+## Six in the morning of `p_day`, for a new game or a loaded one. Unlike
+## advance_day, no night passes.
+func start_at(p_day: int) -> void:
+	day = p_day
+	_spent = false
+	minutes = DAY_START
+
+
 ## The time as the clock shows it: minutes from midnight, in whole steps.
 func shown_minutes() -> int:
 	return int(minutes) / STEP * STEP

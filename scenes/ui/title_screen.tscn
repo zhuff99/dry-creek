@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="1_title"]
+[ext_resource type="Script" path="res://scripts/ui/title_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/ui/nine_path_bg_2.png" id="3_panel"]
+[ext_resource type="Texture2D" path="res://assets/derived/log_cabin.png" id="4_cabin"]
+[ext_resource type="Texture2D" path="res://assets/derived/cowboy_walk.png" id="5_cowboy"]
+[ext_resource type="Texture2D" path="res://assets/derived/coyote.png" id="6_coyote"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/built/fence.png" id="7_fence"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/characters/Shadow.png" id="8_shadow"]
+
+[sub_resource type="StyleBoxTexture" id="Style_normal"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+texture = ExtResource("3_panel")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="Style_hover"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+texture = ExtResource("3_panel")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+modulate_color = Color(1.35, 1.25, 1.1, 1)
+
+[sub_resource type="StyleBoxFlat" id="Style_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.945, 0.769, 0.443, 1)
+
+[node name="TitleScreen" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_backdrop")
+
+[node name="Coyote" type="Sprite2D" parent="Backdrop"]
+modulate = Color(0.29, 0.169, 0.235, 1)
+position = Vector2(20, 138)
+texture = ExtResource("6_coyote")
+hframes = 2
+
+[node name="Homestead" type="Node2D" parent="Backdrop"]
+modulate = Color(0.86, 0.7, 0.68, 1)
+
+[node name="Fence1" type="Sprite2D" parent="Backdrop/Homestead"]
+position = Vector2(312, 216)
+texture = ExtResource("7_fence")
+hframes = 16
+vframes = 2
+frame = 2
+
+[node name="Fence2" type="Sprite2D" parent="Backdrop/Homestead"]
+position = Vector2(328, 216)
+texture = ExtResource("7_fence")
+hframes = 16
+vframes = 2
+frame = 10
+
+[node name="Fence3" type="Sprite2D" parent="Backdrop/Homestead"]
+position = Vector2(344, 216)
+texture = ExtResource("7_fence")
+hframes = 16
+vframes = 2
+frame = 10
+
+[node name="Cabin" type="Sprite2D" parent="Backdrop/Homestead"]
+position = Vector2(384, 184)
+texture = ExtResource("4_cabin")
+
+[node name="Shadow" type="Sprite2D" parent="Backdrop/Homestead"]
+modulate = Color(1, 1, 1, 0.45)
+position = Vector2(408, 238)
+texture = ExtResource("8_shadow")
+
+[node name="Cowboy" type="Sprite2D" parent="Backdrop/Homestead"]
+position = Vector2(408, 232)
+texture = ExtResource("5_cowboy")
+hframes = 4
+vframes = 4
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 24.0
+offset_bottom = 72.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.68, 1)
+theme_override_colors/font_shadow_color = Color(0.17, 0.09, 0.12, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 44
+text = "Dry Creek"
+horizontal_alignment = 1
+
+[node name="Menu" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 176.0
+offset_right = 240.0
+offset_bottom = 256.0
+theme_override_constants/separation = 4
+
+[node name="Continue" type="Button" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.54, 1)
+theme_override_colors/font_focus_color = Color(1, 0.84, 0.54, 1)
+theme_override_styles/normal = SubResource("Style_normal")
+theme_override_styles/hover = SubResource("Style_hover")
+theme_override_styles/pressed = SubResource("Style_hover")
+theme_override_styles/hover_pressed = SubResource("Style_hover")
+theme_override_styles/focus = SubResource("Style_focus")
+text = "Continue"
+
+[node name="NewGame" type="Button" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.54, 1)
+theme_override_colors/font_focus_color = Color(1, 0.84, 0.54, 1)
+theme_override_styles/normal = SubResource("Style_normal")
+theme_override_styles/hover = SubResource("Style_hover")
+theme_override_styles/pressed = SubResource("Style_hover")
+theme_override_styles/hover_pressed = SubResource("Style_hover")
+theme_override_styles/focus = SubResource("Style_focus")
+text = "New Game"
+
+[node name="Quit" type="Button" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.54, 1)
+theme_override_colors/font_focus_color = Color(1, 0.84, 0.54, 1)
+theme_override_styles/normal = SubResource("Style_normal")
+theme_override_styles/hover = SubResource("Style_hover")
+theme_override_styles/pressed = SubResource("Style_hover")
+theme_override_styles/hover_pressed = SubResource("Style_hover")
+theme_override_styles/focus = SubResource("Style_focus")
+text = "Quit"
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 250.0
+offset_right = 420.0
+offset_bottom = 264.0
+
+[node name="Confirm" type="VBoxContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 60.0
+offset_top = 172.0
+offset_right = 240.0
+offset_bottom = 262.0
+theme_override_constants/separation = 4
+
+[node name="Warning" type="Label" parent="Confirm"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "Start over?"
+autowrap_mode = 3
+
+[node name="NeverMind" type="Button" parent="Confirm"]
+layout_mode = 2
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.54, 1)
+theme_override_colors/font_focus_color = Color(1, 0.84, 0.54, 1)
+theme_override_styles/normal = SubResource("Style_normal")
+theme_override_styles/hover = SubResource("Style_hover")
+theme_override_styles/pressed = SubResource("Style_hover")
+theme_override_styles/hover_pressed = SubResource("Style_hover")
+theme_override_styles/focus = SubResource("Style_focus")
+text = "Never mind"
+
+[node name="StartOver" type="Button" parent="Confirm"]
+layout_mode = 2
+theme_override_colors/font_hover_color = Color(1, 0.84, 0.54, 1)
+theme_override_colors/font_focus_color = Color(1, 0.84, 0.54, 1)
+theme_override_styles/normal = SubResource("Style_normal")
+theme_override_styles/hover = SubResource("Style_hover")
+theme_override_styles/pressed = SubResource("Style_hover")
+theme_override_styles/hover_pressed = SubResource("Style_hover")
+theme_override_styles/focus = SubResource("Style_focus")
+text = "Start over"

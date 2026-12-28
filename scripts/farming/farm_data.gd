@@ -192,3 +192,80 @@ func advance_day() -> void:
 			plot.days_grown += 1
 		plot.watered = false
 		plot_changed.emit(cell)
+
+
+## Back to untouched land.
+func clear() -> void:
+	plots.clear()
+	cleared_debris.clear()
+	debris_damage.clear()
+	built.clear()
+	built_damage.clear()
+
+
+func to_save() -> Dictionary:
+	var saved_plots := {}
+	for cell: Vector2i in plots:
+		var plot := plots[cell]
+		saved_plots[_cell_key(cell)] = {
+			"watered": plot.watered, "crop": String(plot.crop_id), "days_grown": plot.days_grown}
+	var saved_built := {}
+	for cell: Vector2i in built:
+		saved_built[_cell_key(cell)] = String(built[cell])
+	var saved_cleared := []
+	for cell: Vector2i in cleared_debris:
+		saved_cleared.append(_cell_key(cell))
+	return {
+		"plots": saved_plots,
+		"cleared_debris": saved_cleared,
+		"debris_damage": _save_counts(debris_damage),
+		"built": saved_built,
+		"built_damage": _save_counts(built_damage),
+	}
+
+
+## Fills the farm from saved data without announcing each tile, so do it
+## before the farm scene is built. Crops and pieces the game no longer has
+## are left out.
+func from_save(data: Dictionary) -> void:
+	clear()
+	var saved_plots: Dictionary = data.get("plots", {})
+	for key: String in saved_plots:
+		var plot := FarmPlot.new()
+		plot.watered = bool(saved_plots[key].get("watered", false))
+		var crop_id := StringName(saved_plots[key].get("crop", ""))
+		if crop_id != &"" and ItemDB.get_crop(crop_id) != null:
+			plot.crop_id = crop_id
+			plot.days_grown = int(saved_plots[key].get("days_grown", 0))
+		plots[_key_cell(key)] = plot
+	for key: String in data.get("cleared_debris", []):
+		cleared_debris[_key_cell(key)] = true
+	var saved_built: Dictionary = data.get("built", {})
+	for key: String in saved_built:
+		var piece_id := StringName(saved_built[key])
+		if ItemDB.get_buildable(piece_id) != null:
+			built[_key_cell(key)] = piece_id
+	_load_counts(data.get("debris_damage", {}), debris_damage)
+	_load_counts(data.get("built_damage", {}), built_damage)
+
+
+# JSON keys are text, so a cell is written as "x,y".
+static func _cell_key(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
+
+static func _key_cell(key: String) -> Vector2i:
+	var parts := key.split(",")
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+static func _save_counts(counts: Dictionary[Vector2i, int]) -> Dictionary:
+	var saved := {}
+	for cell: Vector2i in counts:
+		saved[_cell_key(cell)] = counts[cell]
+	return saved
+
+
+static func _load_counts(saved: Dictionary, into: Dictionary[Vector2i, int]) -> void:
+	for key: String in saved:
+		into[_key_cell(key)] = int(saved[key])
