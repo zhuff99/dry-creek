@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NPCData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/derived/townsfolk/gentleman.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"gentleman"
+display_name = "Silas Crane"
+sheet = ExtResource("2_sheet")
+lines = Array[String](["Undertaking is steady work out here.", "The saloon opens any day now, they tell me.", "You have a healthy look. Pity."])
+armed_line = "By all means. I charge by the foot."

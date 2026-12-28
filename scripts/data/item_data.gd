@@ -9,7 +9,7 @@ extends Resource
 @export_multiline var description: String
 @export var icon: Texture2D
 @export_range(1, 999) var max_stack: int = 99
-## What the shipping crate pays per unit. 0 means it cannot be sold.
+## What the shipping crate or a shop pays per unit. 0 means it cannot be sold.
 @export var sell_price: int = 0
-## What a shop charges per unit. 0 means no shop stocks it. (Shops arrive in M3.)
+## What a shop charges per unit. 0 means no shop stocks it.
 @export var buy_price: int = 0

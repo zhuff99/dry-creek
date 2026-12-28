@@ -28,9 +28,18 @@ extends SceneTree
 ##   fireplace), drawn the same way by cabin_room_painter.gd.
 ## - cabin_furniture.png: the pack's table, chair, stool, trunk, shelf and
 ##   dresser with their bright orange paint swapped for plain wood.
+## - town/: the town's false-front buildings, their porches and boardwalks,
+##   the water tower, the well and the trough, drawn from scratch by town_painter.gd.
+## - town/wagon.png: the pack's two carts in plain wood.
+## - store_room.png, store_counter.png: the inside of the general store, by
+##   store_room_painter.gd.
+## - townsfolk/: four of the pack's people with the odd garment recoloured,
+##   and a ranch hand made like the cowboy in a straw-coloured hat and a red shirt.
 
 const CabinPainter := preload("res://tools/cabin_painter.gd")
 const RoomPainter := preload("res://tools/cabin_room_painter.gd")
+const TownPainter := preload("res://tools/town_painter.gd")
+const StorePainter := preload("res://tools/store_room_painter.gd")
 
 const T := 16
 const BLOB_BLOCK := Vector2i(11, 5)
@@ -112,6 +121,31 @@ const CLOTHES_SWAPS := {
 	"91522cff": Color("465a6e"),  # its shading
 }
 
+const TOWNSFOLK := "res://assets/ninja_adventure/characters/townsfolk/"
+## Who is made from whom, and what changes colour on them.
+const TOWNSFOLK_SWAPS := {
+	# White hair and moustache; his red robe becomes a grey-green waistcoat.
+	"storekeeper": {"from": "Master", "swaps": {
+		"e0394cff": Color("5f7160"), "8f3e56ff": Color("4e5a4e"),
+	}},
+	# His green hair ornament goes, and the robe becomes a leather apron.
+	"smith": {"from": "Monk", "swaps": {
+		"56864cff": Color("4e484a"), "345a52ff": Color("61372e"), "d3a2c0ff": Color("965340"), "e3f1f5ff": Color("a3754e"),
+	}},
+	"gentleman": {"from": "Noble", "swaps": {}},
+	"settler": {"from": "Woman", "swaps": {}},
+}
+const HAND_HAT_INK := {
+	"O": Color("141b1b"), "H": Color("d2b37d"), "S": Color("a98a5c"), "B": Color("61372e"),
+}
+const HAND_CLOTHES := {
+	"a3754eff": Color("a34a3f"),  # brown coat -> red shirt
+	"91522cff": Color("7c352f"),
+}
+## The two carts in TilesetElement.png, in cells.
+const WAGON := Vector2i(0, 3)
+const WAGON_CELLS := Vector2i(4, 2)
+
 
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
@@ -141,6 +175,8 @@ func _init() -> void:
 	_save(CabinPainter.paint(), "log_cabin.png")
 	_save(RoomPainter.paint(), "cabin_room.png")
 	_save(_furniture(), "cabin_furniture.png")
+	_town()
+	_townsfolk()
 	print("Derived art written to ", OUT)
 	quit()
 
@@ -163,6 +199,33 @@ func _swap_colours(img: Image, swaps: Dictionary) -> void:
 				img.set_pixel(x, y, swaps[key])
 
 
+func _town() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "town"))
+	for building: String in TownPainter.BUILDINGS:
+		_save(TownPainter.paint_front(building), "town/%s.png" % building)
+		_save(TownPainter.paint_porch(building), "town/%s_porch.png" % building)
+		_save(TownPainter.paint_walk(building), "town/%s_walk.png" % building)
+	_save(TownPainter.paint_water_tower(), "town/water_tower.png")
+	_save(TownPainter.paint_trough(), "town/trough.png")
+	_save(TownPainter.paint_well(), "town/well.png")
+	var wagon := _cut(PACK + "TilesetElement.png", WAGON, WAGON_CELLS)
+	_swap_colours(wagon, RUSTIC_SWAPS)
+	_save(wagon, "town/wagon.png")
+	_save(StorePainter.paint(), "store_room.png")
+	_save(StorePainter.paint_counter(), "store_counter.png")
+
+
+func _townsfolk() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "townsfolk"))
+	for id: String in TOWNSFOLK_SWAPS:
+		var look: Dictionary = TOWNSFOLK_SWAPS[id]
+		var sheet := Image.load_from_file(ProjectSettings.globalize_path(TOWNSFOLK + look.from + ".png"))
+		sheet.convert(Image.FORMAT_RGBA8)
+		_swap_colours(sheet, look.swaps)
+		_save(sheet, "townsfolk/%s.png" % id)
+	_save(_cowboy(INSPECTOR + "Walk.png", HAND_HAT_INK, HAND_CLOTHES), "townsfolk/ranch_hand.png")
+
+
 func _furniture() -> Image:
 	var sheet := Image.create_empty(FURNITURE_SHEET.x * T, FURNITURE_SHEET.y * T, false, Image.FORMAT_RGBA8)
 	for piece: Dictionary in FURNITURE:
@@ -174,7 +237,7 @@ func _furniture() -> Image:
 
 ## One of the Inspector's sheets in ranch clothes: the fedora's rows are
 ## replaced by the cowboy hat and the coat's browns become the shirt's blues.
-func _cowboy(sheet_path: String) -> Image:
+func _cowboy(sheet_path: String, hat_ink: Dictionary = HAT_INK, clothes: Dictionary = CLOTHES_SWAPS) -> Image:
 	var sheet := Image.load_from_file(ProjectSettings.globalize_path(sheet_path))
 	sheet.convert(Image.FORMAT_RGBA8)
 	for frame_y: int in sheet.get_height() / T:
@@ -192,11 +255,11 @@ func _cowboy(sheet_path: String) -> Image:
 					var at := frame.position + Vector2i(x, y)
 					if hat_row >= 0 and hat_row < COWBOY_HAT.size():
 						var letter := COWBOY_HAT[hat_row][x]
-						sheet.set_pixelv(at, HAT_INK[letter] if letter != "." else Color(0, 0, 0, 0))
+						sheet.set_pixelv(at, hat_ink[letter] if letter != "." else Color(0, 0, 0, 0))
 						continue
 					var key := sheet.get_pixelv(at).to_html(true)
-					if CLOTHES_SWAPS.has(key):
-						sheet.set_pixelv(at, CLOTHES_SWAPS[key])
+					if clothes.has(key):
+						sheet.set_pixelv(at, clothes[key])
 	return sheet
 
 

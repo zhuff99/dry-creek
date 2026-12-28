@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/derived/log_cabin.png" id="1_sprite"]
+[ext_resource type="Script" path="res://scripts/objects/sign.gd" id="2_door"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="3_light"]
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(84, 26)
+
+[sub_resource type="RectangleShape2D" id="Shape_door"]
+size = Vector2(16, 14)
+
+[node name="House" type="StaticBody2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("1_sprite")
+centered = false
+offset = Vector2(-48, -80)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("Shape_body")
+
+[node name="Door" type="Area2D" parent="."]
+position = Vector2(0, 6)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_door")
+text = "Nobody answers."
+prompt = "Knock"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Door"]
+shape = SubResource("Shape_door")
+
+[node name="Light1" type="PointLight2D" parent="."]
+position = Vector2(23, -15)
+color = Color(1, 0.78, 0.45, 1)
+texture_scale = 0.55
+script = ExtResource("3_light")
+strength = 0.7

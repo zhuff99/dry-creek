@@ -25,6 +25,10 @@ signal money_changed(amount: int)
 ## Overnight shipping crate payout. Emitted every night, total may be 0.
 @warning_ignore("unused_signal")
 signal shipment_paid(total: int)
+## The player stepped up to trade: open the screen for `shop` (a ShopData).
+## `counter` is where, so walking away from it can end the business.
+@warning_ignore("unused_signal")
+signal shop_requested(shop: ShopData, counter: Node2D)
 
 # --- UI ---
 @warning_ignore("unused_signal")

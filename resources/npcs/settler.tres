@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NPCData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/derived/townsfolk/settler.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"settler"
+display_name = "Ada Finch"
+sheet = ExtResource("2_sheet")
+lines = Array[String](["So you took on that old ranch by the river.", "Amos buys most anything you can grow.", "Fence your field, or the coyotes will eat it."])
+armed_line = "There's no call for that here!"

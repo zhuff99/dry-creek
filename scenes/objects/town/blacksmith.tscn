@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/derived/town/blacksmith.png" id="1_front"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/blacksmith_porch.png" id="2_porch"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/blacksmith_walk.png" id="3_walk"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="4_light"]
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(88, 24)
+
+[node name="Blacksmith" type="StaticBody2D"]
+y_sort_enabled = true
+
+[node name="Boardwalk" type="Sprite2D" parent="."]
+z_index = -1
+texture = ExtResource("3_walk")
+centered = false
+offset = Vector2(-48, 0)
+
+[node name="Front" type="Sprite2D" parent="."]
+texture = ExtResource("1_front")
+centered = false
+offset = Vector2(-48, -80)
+
+[node name="Porch" type="Sprite2D" parent="."]
+position = Vector2(0, 14)
+texture = ExtResource("2_porch")
+centered = false
+offset = Vector2(-48, -60)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("Shape_body")
+
+[node name="Light1" type="PointLight2D" parent="."]
+position = Vector2(16, -12)
+color = Color(1, 0.6, 0.3, 1)
+texture_scale = 0.9
+script = ExtResource("4_light")
+strength = 0.7
+always = 0.25
+flicker = 0.15

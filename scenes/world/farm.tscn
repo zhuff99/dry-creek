@@ -17,6 +17,13 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
 [ext_resource type="Script" path="res://scripts/world/water_ambience.gd" id="7_water"]
 [ext_resource type="AudioStream" path="res://assets/derived/river_loop.wav" id="8_river"]
+[ext_resource type="Script" path="res://scripts/world/area_exit.gd" id="24_exit"]
+
+[sub_resource type="RectangleShape2D" id="Shape_exit"]
+size = Vector2(10, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_edge"]
+size = Vector2(16, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sign"]
 size = Vector2(20, 24)
@@ -71,6 +78,28 @@ listener = NodePath("../Entities/Player")
 position = Vector2(136, 236)
 script = ExtResource("9_spawn")
 
+[node name="town_road" type="Marker2D" parent="Spawns"]
+position = Vector2(732, 226)
+script = ExtResource("9_spawn")
+facing = Vector2(-1, 0)
+
+[node name="TownRoad" type="Area2D" parent="."]
+position = Vector2(763, 224)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("24_exit")
+target_scene = "res://scenes/world/town.tscn"
+target_spawn = &"ranch_road"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TownRoad"]
+shape = SubResource("Shape_exit")
+
+[node name="EastEdge" type="StaticBody2D" parent="."]
+position = Vector2(776, 224)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastEdge"]
+shape = SubResource("Shape_edge")
+
 [node name="Wildlife" type="Node" parent="." node_paths=PackedStringArray("farm_grid", "entities", "home")]
 script = ExtResource("11_wildlife")
 creature_scene = ExtResource("12_snake")
@@ -84,7 +113,7 @@ collision_layer = 4
 collision_mask = 0
 monitoring = false
 script = ExtResource("13_sign")
-text = "Dry Creek, 4 miles. (The road to town is not open yet.)"
+text = "East: Dry Creek, 4 miles."
 prompt = "Read the sign"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TownSign"]

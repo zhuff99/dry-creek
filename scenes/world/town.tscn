@@ -1,0 +1,260 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_area.gd" id="area"]
+[ext_resource type="Script" path="res://scripts/world/spawn_point.gd" id="spawn"]
+[ext_resource type="Script" path="res://scripts/world/area_exit.gd" id="exit"]
+[ext_resource type="Script" path="res://scripts/objects/sign.gd" id="sign"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="light"]
+[ext_resource type="PackedScene" path="res://scenes/world/town_map.tscn" id="map"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/npc/townsperson.tscn" id="person"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/water_tower.png" id="tower"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/trough.png" id="trough"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/wagon.png" id="wagon"]
+[ext_resource type="Texture2D" path="res://assets/derived/town/well.png" id="well"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/general_store.tscn" id="b_general_store"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/saloon.tscn" id="b_saloon"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/sheriff.tscn" id="b_sheriff"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/carpenter.tscn" id="b_carpenter"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/blacksmith.tscn" id="b_blacksmith"]
+[ext_resource type="PackedScene" path="res://scenes/objects/town/house.tscn" id="b_house"]
+[ext_resource type="Resource" path="res://resources/npcs/smith.tres" id="n_smith"]
+[ext_resource type="Resource" path="res://resources/npcs/gentleman.tres" id="n_gentleman"]
+[ext_resource type="Resource" path="res://resources/npcs/settler.tres" id="n_settler"]
+[ext_resource type="Resource" path="res://resources/npcs/ranch_hand.tres" id="n_ranch_hand"]
+
+[sub_resource type="RectangleShape2D" id="Shape_exit"]
+size = Vector2(10, 48)
+
+[sub_resource type="RectangleShape2D" id="Shape_edge"]
+size = Vector2(16, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_sign"]
+size = Vector2(20, 24)
+
+[sub_resource type="RectangleShape2D" id="Shape_tower"]
+size = Vector2(38, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_trough"]
+size = Vector2(32, 9)
+
+[sub_resource type="RectangleShape2D" id="Shape_wagon"]
+size = Vector2(26, 9)
+
+[sub_resource type="RectangleShape2D" id="Shape_well"]
+size = Vector2(26, 11)
+
+[sub_resource type="AtlasTexture" id="Atlas_wagon"]
+atlas = ExtResource("wagon")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_loaded"]
+atlas = ExtResource("wagon")
+region = Rect2(32, 0, 32, 32)
+
+[node name="Town" type="Node2D" node_paths=PackedStringArray("ground")]
+y_sort_enabled = true
+script = ExtResource("area")
+music = &"farm"
+ground = NodePath("Map/Ground")
+
+[node name="Map" parent="." instance=ExtResource("map")]
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Sheriff" parent="Entities" instance=ExtResource("b_sheriff")]
+position = Vector2(128, 176)
+
+[node name="GeneralStore" parent="Entities" instance=ExtResource("b_general_store")]
+position = Vector2(256, 176)
+
+[node name="Saloon" parent="Entities" instance=ExtResource("b_saloon")]
+position = Vector2(400, 176)
+
+[node name="Carpenter" parent="Entities" instance=ExtResource("b_carpenter")]
+position = Vector2(536, 176)
+
+[node name="Blacksmith" parent="Entities" instance=ExtResource("b_blacksmith")]
+position = Vector2(664, 176)
+
+[node name="FinchHouse" parent="Entities" instance=ExtResource("b_house")]
+position = Vector2(208, 336)
+
+[node name="TullyHouse" parent="Entities" instance=ExtResource("b_house")]
+position = Vector2(560, 336)
+
+[node name="WaterTower" type="StaticBody2D" parent="Entities"]
+position = Vector2(300, 322)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/WaterTower"]
+texture = ExtResource("tower")
+centered = false
+offset = Vector2(-24, -89)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/WaterTower"]
+position = Vector2(0, -5)
+shape = SubResource("Shape_tower")
+
+[node name="Trough" type="StaticBody2D" parent="Entities"]
+position = Vector2(104, 262)
+collision_layer = 16
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Trough"]
+texture = ExtResource("trough")
+centered = false
+offset = Vector2(-17, -15)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Trough"]
+position = Vector2(0, -5)
+shape = SubResource("Shape_trough")
+
+[node name="Wagon" type="StaticBody2D" parent="Entities"]
+position = Vector2(88, 330)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Wagon"]
+texture = SubResource("Atlas_wagon")
+centered = false
+offset = Vector2(-16, -32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Wagon"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_wagon")
+
+[node name="LoadedWagon" type="StaticBody2D" parent="Entities"]
+position = Vector2(664, 268)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/LoadedWagon"]
+texture = SubResource("Atlas_loaded")
+centered = false
+offset = Vector2(-16, -32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/LoadedWagon"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_wagon")
+
+[node name="Well" type="StaticBody2D" parent="Entities"]
+position = Vector2(456, 304)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Well"]
+texture = ExtResource("well")
+centered = false
+offset = Vector2(-15, -38)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Well"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_well")
+
+[node name="Smith" parent="Entities" instance=ExtResource("person")]
+position = Vector2(650, 186)
+data = ExtResource("n_smith")
+stroll = PackedVector2Array(650, 186, 694, 188)
+way_home = PackedVector2Array(664, 186, 664, 184)
+
+[node name="Gentleman" parent="Entities" instance=ExtResource("person")]
+position = Vector2(400, 186)
+data = ExtResource("n_gentleman")
+stroll = PackedVector2Array(420, 200, 470, 210, 335, 210, 540, 218)
+way_home = PackedVector2Array(400, 206, 400, 184)
+
+[node name="Settler" parent="Entities" instance=ExtResource("person")]
+position = Vector2(330, 206)
+data = ExtResource("n_settler")
+stroll = PackedVector2Array(228, 186, 330, 206, 384, 262, 430, 268, 300, 230)
+way_home = PackedVector2Array(384, 262, 384, 344, 208, 344)
+
+[node name="RanchHand" parent="Entities" instance=ExtResource("person")]
+position = Vector2(110, 228)
+data = ExtResource("n_ranch_hand")
+stroll = PackedVector2Array(110, 228, 180, 224, 240, 232, 70, 212)
+way_home = PackedVector2Array(384, 230, 384, 344, 560, 344)
+
+[node name="Player" parent="Entities" instance=ExtResource("player")]
+position = Vector2(36, 216)
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="ranch_road" type="Marker2D" parent="Spawns"]
+position = Vector2(36, 218)
+script = ExtResource("spawn")
+facing = Vector2(1, 0)
+
+[node name="store_door" type="Marker2D" parent="Spawns"]
+position = Vector2(256, 184)
+script = ExtResource("spawn")
+
+[node name="RanchRoad" type="Area2D" parent="."]
+position = Vector2(5, 216)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("exit")
+target_scene = "res://scenes/world/farm.tscn"
+target_spawn = &"town_road"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RanchRoad"]
+shape = SubResource("Shape_exit")
+
+[node name="WestEdge" type="StaticBody2D" parent="."]
+position = Vector2(-8, 216)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestEdge"]
+shape = SubResource("Shape_edge")
+
+[node name="RanchSign" type="Area2D" parent="."]
+position = Vector2(40, 188)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("sign")
+text = "West: the river ranch."
+prompt = "Read the sign"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RanchSign"]
+shape = SubResource("Shape_sign")
+
+[node name="BadlandsSign" type="Area2D" parent="."]
+position = Vector2(744, 244)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("sign")
+text = "East: the badlands. ROAD WASHED OUT."
+prompt = "Read the sign"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BadlandsSign"]
+shape = SubResource("Shape_sign")
+
+[node name="Lantern1" type="PointLight2D" parent="."]
+position = Vector2(72, 174)
+color = Color(1, 0.8, 0.5, 1)
+texture_scale = 1.4
+script = ExtResource("light")
+strength = 0.75
+
+[node name="Lantern2" type="PointLight2D" parent="."]
+position = Vector2(328, 174)
+color = Color(1, 0.8, 0.5, 1)
+texture_scale = 1.4
+script = ExtResource("light")
+strength = 0.75
+
+[node name="Lantern3" type="PointLight2D" parent="."]
+position = Vector2(472, 174)
+color = Color(1, 0.8, 0.5, 1)
+texture_scale = 1.4
+script = ExtResource("light")
+strength = 0.75
+
+[node name="Lantern4" type="PointLight2D" parent="."]
+position = Vector2(728, 174)
+color = Color(1, 0.8, 0.5, 1)
+texture_scale = 1.4
+script = ExtResource("light")
+strength = 0.75
+
+[node name="Lantern5" type="PointLight2D" parent="."]
+position = Vector2(424, 270)
+color = Color(1, 0.8, 0.5, 1)
+texture_scale = 1.4
+script = ExtResource("light")
+strength = 0.75

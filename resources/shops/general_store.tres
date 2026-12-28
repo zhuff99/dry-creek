@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ShopData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/shop_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="2_item"]
+[ext_resource type="Resource" path="res://resources/items/corn_seeds.tres" id="i_corn_seeds"]
+[ext_resource type="Resource" path="res://resources/items/bean_seeds.tres" id="i_bean_seeds"]
+[ext_resource type="Resource" path="res://resources/items/revolver_rounds.tres" id="i_revolver_rounds"]
+[ext_resource type="Resource" path="res://resources/items/scythe.tres" id="i_scythe"]
+[ext_resource type="Resource" path="res://resources/items/axe.tres" id="i_axe"]
+[ext_resource type="Resource" path="res://resources/items/pickaxe.tres" id="i_pickaxe"]
+[ext_resource type="Resource" path="res://resources/items/hammer.tres" id="i_hammer"]
+[ext_resource type="Resource" path="res://resources/items/saw.tres" id="i_saw"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"general_store"
+display_name = "General Store"
+stock = Array[ExtResource("2_item")]([ExtResource("i_corn_seeds"), ExtResource("i_bean_seeds"), ExtResource("i_revolver_rounds"), ExtResource("i_scythe"), ExtResource("i_axe"), ExtResource("i_pickaxe"), ExtResource("i_hammer"), ExtResource("i_saw")])

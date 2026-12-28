@@ -1,7 +1,7 @@
 class_name WorldArea
 extends Node2D
 ## Root of one place the player can be: the farm, the inside of the cabin,
-## later the town. The World node shows one at a time and frees it when the
+## the town, the store. The World node shows one at a time and frees it when the
 ## player leaves, so nothing an area needs to remember may live in its nodes
 ## (that is what GameState is for).
 ##

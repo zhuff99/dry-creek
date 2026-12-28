@@ -199,7 +199,8 @@ func _build_tileset() -> TileSet:
 			wet.create_tile(piece)
 			water.create_tile(piece)
 			# Road: walkable, not tillable (it names no "tillable" data). The
-			# solid twin closes the road where it leaves the map.
+			# solid twin closes a road that leaves the map for somewhere that
+			# does not exist yet.
 			road.create_tile(piece)
 			road.create_alternative_tile(piece, ALT)
 			_add_collision(road.get_tile_data(piece, ALT), full_tile)
@@ -340,9 +341,8 @@ func _build_map(tile_set: TileSet) -> Error:
 				if mask == 255 and rng.randf() < 0.3:
 					decor.set_cell(cell, Tiles.SRC_RIPPLE, RIPPLE)
 			elif _is_road(cell):
-				# On the map's edge the road is solid: town is not built yet.
-				var piece := Blob.coords(Blob.mask_at(cell, _is_road_or_outside))
-				ground.set_cell(cell, Tiles.SRC_ROAD, piece, ALT if _is_border(cell) else 0)
+				# Open right to the map's edge: that is the way to town.
+				ground.set_cell(cell, Tiles.SRC_ROAD, Blob.coords(Blob.mask_at(cell, _is_road_or_outside)))
 			elif _is_border(cell):
 				ground.set_cell(cell, Tiles.SRC_FLOOR, Tiles.GROUND[0], ALT)
 				if (x + y) % 2 == 0:

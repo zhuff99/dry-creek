@@ -6,21 +6,18 @@ extends Node
 
 const INVENTORY_SIZE := 27
 const HOTBAR_SIZE := 9
-## Item id -> count handed to a new game, in hotbar order.
-## The axe, pickaxe and scythe are here only until the town exists (M3): they
-## will be bought there instead, and should then be removed from this list.
+## Item id -> count handed to a new game, in hotbar order. The other tools are
+## bought at the general store in town.
 const STARTING_ITEMS := {
 	&"hoe": 1,
 	&"watering_can": 1,
-	&"axe": 1,
-	&"pickaxe": 1,
-	&"scythe": 1,
 	&"corn_seeds": 12,
 	&"bean_seeds": 12,
-	&"hammer": 1,
-	&"saw": 1,
 	&"revolver_rounds": 24,
 }
+## Enough for one of the big tools, or a scythe and some seed: what to clear
+## first is the first choice of the game.
+const STARTING_MONEY := 150
 const STARTING_HEALTH := 10
 const STARTING_STAMINA := 100.0
 ## Seconds without working before stamina starts coming back.
@@ -95,7 +92,7 @@ func _ready() -> void:
 ## Everything as it is on the first morning. Anything added to the state
 ## above belongs here too, and in to_save and from_save if it should last.
 func new_game() -> void:
-	money = 0
+	money = STARTING_MONEY
 	inventory.clear()
 	for id: StringName in STARTING_ITEMS:
 		inventory.add_item(ItemDB.get_item(id), STARTING_ITEMS[id])

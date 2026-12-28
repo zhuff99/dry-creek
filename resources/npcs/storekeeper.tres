@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NPCData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/derived/townsfolk/storekeeper.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"storekeeper"
+display_name = "Amos Pruitt"
+sheet = ExtResource("2_sheet")
+lines = Array[String](["What'll it be?"])
+armed_line = "Not in my store. Holster it."
+out_from = 0
+out_until = 26
