@@ -108,6 +108,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_backing")
 text = "$0"
 
 [node name="ToastRow" type="CenterContainer" parent="."]
+z_index = 1
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0

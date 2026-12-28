@@ -11,15 +11,12 @@ const CELL := Vector2(22, 22)
 const COLUMNS := 8
 ## How many of something Shift buys at once.
 const BULK := 10
-## How far from the counter the player can be, in pixels.
-const REACH := 60.0
 const SHORT := Color(1.0, 0.45, 0.4)
 const CANNOT_AFFORD := Color(1, 1, 1, 0.35)
 
 var shop: ShopData
 var selling: bool = false
 
-var _counter: Node2D
 ## The item the details are about.
 var _shown: ItemData
 var _buttons: Dictionary[StringName, Button] = {}
@@ -99,6 +96,9 @@ func sell(item: ItemData, count: int) -> int:
 
 
 func _on_shop_requested(p_shop: ShopData, counter: Node2D) -> void:
+	# A shop that does jobs has a screen of its own (JobPanel).
+	if not p_shop.jobs.is_empty():
+		return
 	if visible:
 		close()
 		return
@@ -113,12 +113,6 @@ func _on_shop_requested(p_shop: ShopData, counter: Node2D) -> void:
 
 func _on_opened() -> void:
 	_rebuild()
-
-
-func _at_counter() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node2D
-	return (is_instance_valid(_counter) and _counter.is_inside_tree() and player != null
-			and player.global_position.distance_to(_counter.global_position) <= REACH)
 
 
 func _rebuild() -> void:

@@ -7,6 +7,8 @@ const HOLD_SECONDS := 1.4
 
 var _busy: bool = false
 var _last_payout: int = 0
+## What the carpenter got done tonight, a line for each job.
+var _jobs_done: Array[String] = []
 
 @onready var _label: Label = $Label
 
@@ -16,6 +18,7 @@ func _ready() -> void:
 	EventBus.sleep_requested.connect(_run)
 	EventBus.shipment_paid.connect(_on_shipment_paid)
 	EventBus.player_passed_out.connect(_on_player_passed_out)
+	EventBus.job_finished.connect(func(job: JobData) -> void: _jobs_done.append(job.done_text))
 
 
 func _on_shipment_paid(total: int) -> void:
@@ -47,6 +50,9 @@ func _run(headline: String = "") -> void:
 		_label.text = "%s\n%s" % [headline, _label.text]
 	if _last_payout > 0:
 		_label.text += "\nShipped goods sold for $%d" % _last_payout
+	for line: String in _jobs_done:
+		_label.text += "\n" + line
+	_jobs_done.clear()
 	# The new day is in place and the screen is still black.
 	_label.text += "\n\nSaved." if SaveGame.save_game() else "\n\nThe game could not be saved."
 	await get_tree().create_timer(HOLD_SECONDS).timeout

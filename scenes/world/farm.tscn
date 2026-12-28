@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scripts/world/water_ambience.gd" id="7_water"]
 [ext_resource type="AudioStream" path="res://assets/derived/river_loop.wav" id="8_river"]
 [ext_resource type="Script" path="res://scripts/world/area_exit.gd" id="24_exit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/ranch_well.tscn" id="25_well"]
 
 [sub_resource type="RectangleShape2D" id="Shape_exit"]
 size = Vector2(10, 32)
@@ -52,6 +53,9 @@ position = Vector2(136, 224)
 
 [node name="ShippingCrate" parent="Entities" instance=ExtResource("5_crate")]
 position = Vector2(216, 248)
+
+[node name="Well" parent="Entities" instance=ExtResource("25_well")]
+position = Vector2(240, 319)
 
 [node name="Bottle1" parent="Entities" instance=ExtResource("10_bottle")]
 position = Vector2(351, 401)

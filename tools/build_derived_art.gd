@@ -33,13 +33,16 @@ extends SceneTree
 ## - town/wagon.png: the pack's two carts in plain wood.
 ## - store_room.png, store_counter.png: the inside of the general store, by
 ##   store_room_painter.gd.
-## - townsfolk/: four of the pack's people with the odd garment recoloured,
+## - workshop_room.png, workshop_bench.png, lumber.png: the inside of the
+##   carpenter's shop, by workshop_painter.gd.
+## - townsfolk/: five of the pack's people with the odd garment recoloured,
 ##   and a ranch hand made like the cowboy in a straw-coloured hat and a red shirt.
 
 const CabinPainter := preload("res://tools/cabin_painter.gd")
 const RoomPainter := preload("res://tools/cabin_room_painter.gd")
 const TownPainter := preload("res://tools/town_painter.gd")
 const StorePainter := preload("res://tools/store_room_painter.gd")
+const WorkshopPainter := preload("res://tools/workshop_painter.gd")
 
 const T := 16
 const BLOB_BLOCK := Vector2i(11, 5)
@@ -132,6 +135,11 @@ const TOWNSFOLK_SWAPS := {
 	"smith": {"from": "Monk", "swaps": {
 		"56864cff": Color("4e484a"), "345a52ff": Color("61372e"), "d3a2c0ff": Color("965340"), "e3f1f5ff": Color("a3754e"),
 	}},
+	# His blue shirt becomes an ochre work shirt, and his hair a plainer grey.
+	"carpenter": {"from": "OldMan", "swaps": {
+		"548789ff": Color("b0793a"), "79b8ceff": Color("d9ab6b"),
+		"5f7160ff": Color("7b766e"), "8d977fff": Color("a9a59c"),
+	}},
 	"gentleman": {"from": "Noble", "swaps": {}},
 	"settler": {"from": "Woman", "swaps": {}},
 }
@@ -213,6 +221,10 @@ func _town() -> void:
 	_save(wagon, "town/wagon.png")
 	_save(StorePainter.paint(), "store_room.png")
 	_save(StorePainter.paint_counter(), "store_counter.png")
+	_save(TownPainter.paint_broken_well(), "town/well_broken.png")
+	_save(WorkshopPainter.paint(), "workshop_room.png")
+	_save(WorkshopPainter.paint_bench(), "workshop_bench.png")
+	_save(WorkshopPainter.paint_lumber(), "lumber.png")
 
 
 func _townsfolk() -> void:

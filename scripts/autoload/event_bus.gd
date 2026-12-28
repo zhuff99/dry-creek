@@ -57,6 +57,11 @@ signal player_passed_out(money_lost: int, cause: StringName)
 @warning_ignore("unused_signal")
 signal cabin_damage_changed(damage: int)
 
+# --- The carpenter ---
+## A job was done in the night (see RanchWorks).
+@warning_ignore("unused_signal")
+signal job_finished(job: JobData)
+
 # --- Building ---
 ## The saw was set to build something else (GameState.blueprint()).
 @warning_ignore("unused_signal")

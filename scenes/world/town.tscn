@@ -183,6 +183,10 @@ facing = Vector2(1, 0)
 position = Vector2(256, 184)
 script = ExtResource("spawn")
 
+[node name="carpenter_door" type="Marker2D" parent="Spawns"]
+position = Vector2(536, 184)
+script = ExtResource("spawn")
+
 [node name="RanchRoad" type="Area2D" parent="."]
 position = Vector2(5, 216)
 collision_layer = 0

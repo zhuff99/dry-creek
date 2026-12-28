@@ -60,10 +60,21 @@ func is_tillable(cell: Vector2i) -> bool:
 	return tile != null and tile.get_custom_data(TILLABLE_LAYER) == true
 
 
-## True for river and pond tiles, where the watering can fills up.
+## True for river and pond tiles.
 func is_water(cell: Vector2i) -> bool:
 	var tile := ground_layer.get_cell_tile_data(cell)
 	return tile != null and tile.get_custom_data(WATER_LAYER) == true
+
+
+## True where a watering can fills up: open water, or something in the
+## "water_sources" group that covers the tile (the well, once it is mended).
+func can_draw_water(cell: Vector2i) -> bool:
+	if is_water(cell):
+		return true
+	for source: Node in get_tree().get_nodes_in_group(&"water_sources"):
+		if source.covers_cell(self, cell):
+			return true
+	return false
 
 
 ## True if a rock, tree, weed or grass tuft occupies the cell.

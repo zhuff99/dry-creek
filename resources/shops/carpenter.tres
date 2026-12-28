@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/shop_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/data/job_data.gd" id="2_job"]
+[ext_resource type="Resource" path="res://resources/jobs/well.tres" id="j_well"]
+[ext_resource type="Resource" path="res://resources/jobs/mending.tres" id="j_mending"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"carpenter"
+display_name = "Carpenter"
+jobs = Array[ExtResource("2_job")]([ExtResource("j_well"), ExtResource("j_mending")])
+buys_goods = false
+opens = 8
+closes = 18

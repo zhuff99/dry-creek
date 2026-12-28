@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NPCData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/derived/townsfolk/carpenter.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"carpenter"
+display_name = "Elias Boone"
+sheet = ExtResource("2_sheet")
+lines = Array[String](["What needs building?"])
+armed_line = "I've got a hammer and you don't see me waving it. Holster that."
+out_from = 0
+out_until = 26

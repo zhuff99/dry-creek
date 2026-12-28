@@ -93,6 +93,9 @@ const RIVER_WIDTH := 3
 ## The ground the cabin stands on. The cabin itself is a scene placed in
 ## farm.tscn (scenes/objects/cabin.tscn), not tiles.
 const CABIN := Rect2i(6, 12, 5, 2)
+## The ground the well stands on, at the edge of the first field. It is a
+## scene too (scenes/objects/ranch_well.tscn).
+const WELL := Rect2i(14, 19, 2, 1)
 ## The road, as strips of cells: a footpath from the cabin door, the wagon
 ## road north to the river, and the same road east off the edge of the map,
 ## which is the way to town. Nothing can be planted on a road; that is what
@@ -365,6 +368,12 @@ func _build_map(tile_set: TileSet) -> Error:
 			decor.erase_cell(under)
 			if under != base:
 				objects.erase_cell(under)
+
+	for x: int in range(WELL.position.x, WELL.end.x):
+		var under := Vector2i(x, WELL.position.y)
+		ground.set_cell(under, Tiles.SRC_FLOOR, Tiles.GROUND[0], PACKED)
+		decor.erase_cell(under)
+		objects.erase_cell(under)
 
 	var scene := PackedScene.new()
 	var err := scene.pack(root)

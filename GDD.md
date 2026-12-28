@@ -29,7 +29,7 @@ Pillars:
 - Debris is cleared with tools: pickaxe for rocks (2 hits, drops stone), axe for trees (3 hits, drops wood), scythe for weeds and grass (1 hit, drops fiber). Each hit costs stamina. Rocks and trees block movement; weeds and grass only block tilling.
 - A new game starts with a hoe, a watering can, seed, cartridges and $150. The axe ($150), pickaxe ($150), scythe ($80), hammer ($120) and saw ($120) are bought at the general store, so what to clear first is the first real choice of the game.
 - Wood, stone and fiber are the materials the carpenter asks for.
-- Broken structures (fence, barn, coop, well) are repaired or rebuilt through the carpenter for money plus materials.
+- Broken structures are repaired or rebuilt through the carpenter for money plus materials (see 3.7). The well and the mending of cabin and fences are in; barn and coop are to come.
 - **The saw builds (built).** With the saw in hand, right-click (or B) opens the **build menu**: category tabs along the top, the pieces in that category as a grid of icons, and below them the name, cost (in red if you are short; unaffordable pieces are dimmed) and description of the piece under the mouse. Click one to choose it and the menu closes. A left-click then puts it on a tile of bare ground (not soil, not road), and a middle-click (or X) takes a piece down and gives its wood back, less one for each blow it had taken. So far: **fence** (2 wood; lengths side by side join up; stops the player and animals, not bullets), **gate** (3 wood; the player walks straight through, animals cannot) and **lantern post** (4 wood; lights the ground at night). Each piece is a `BuildableData` resource in `resources/buildables` plus a small scene, so adding one needs no code; its `category` decides its tab, and a new category makes a new tab. The build menu behaves like the backpack: it opens on the side away from the player, the game keeps running, and only one of the two is open at a time.
 - **The hammer mends (built).** A swing at something damaged, the cabin's wall or a built piece, mends one point for one piece of wood. Anything that can be mended this way is in the `repairable` group.
 - Land expands in tiers; each tier is gated by a carpenter job or a cleared obstacle.
@@ -38,7 +38,7 @@ Pillars:
 ### 3.2 Water
 - The watering can holds a limited number of uses (20 to start) and refills at a water source.
 - A river crosses the north edge of the ranch. It is the first refill point, a long walk from the fields, and later the place to fish.
-- The starting well is broken. Repairing it puts water next to the fields, and deepening it raises how much it gives per day.
+- **The well (built).** It stands caved in at the edge of the first field. Once the carpenter has mended it the watering can fills there as at the river, without limit for now. Planned: a limit on what it gives per day, which deepening it (another carpenter job) raises.
 - Irrigation (ditches, later a windmill pump) auto-waters tiles near it, which is what lets the farm scale past what one can will cover.
 - Unwatered crops do not grow. After several dry days in a row they wither (M2).
 
@@ -67,12 +67,13 @@ Pillars:
 
 ### 3.7 Town
 - **Getting there (built).** The road off the ranch's east edge leads to the west end of Main Street; walking off that end leads back. There is no key to press (`AreaExit`). The street's east end is closed until the badlands exist (M4).
-- **Main Street (built).** Sheriff, general store, saloon, carpenter and blacksmith in a row of false fronts with porches and a boardwalk to walk along, and south of it the square: well, water tower, wagon yard and two houses. Only the general store can be entered so far; the other doors say why they are shut.
+- **Main Street (built).** Sheriff, general store, saloon, carpenter and blacksmith in a row of false fronts with porches and a boardwalk to walk along, and south of it the square: well, water tower, wagon yard and two houses. The general store and the carpenter's can be entered so far; the other doors say why they are shut.
 - **General store (built):** Amos Pruitt sells seed, cartridges and tools, and buys anything that has a sell price for the same money as the shipping crate, but on the spot. The crate stays the lazy way, paid overnight. Open 6 AM to 8 PM; outside those hours the door is locked. Use the counter to open the shop: a Buy and a Sell tab, click for one, Shift-click for ten (or to sell the whole lot). It behaves like the backpack and the build menu: the game keeps running, and walking away closes it. He will not serve anyone with a gun drawn. A shop is a `ShopData` resource (stock and hours) in `resources/shops`; prices are on the items.
 - **Townsfolk (built, first version):** Ada Finch, Wes Tully, Silas Crane and the smith Tobias Reed stroll between a few places, say something different each time they are spoken to, object to a drawn gun, and walk home at 8 PM. Each is an `NPCData` resource (look, lines, hours) on the shared `townsperson.tscn`, with their walks set in `town.tscn`. They cannot be hurt yet, and do not react to gunfire (M5). Still to come: daily schedules that differ by hour and day, and a proper dialogue box.
 - **General store, later:** supplies and stock that changes with the season.
 - **Blacksmith:** tool and weapon upgrades, ammo.
-- **Carpenter:** ranch repairs and buildings.
+- **Carpenter (built):** Elias Boone, open 8 AM to 6 PM. His workbench opens a list of jobs; picking one shows what it involves and what it costs, and only the "Have it done" button spends anything. Work is paid for up front and done overnight, and the night screen says what was finished. So far: **mend the well** ($250, 8 wood, 10 stone, once) and **mend the damage** ($5 for each blow the cabin, fences, gates and posts have taken; no wood or hammer needed; covers whatever is broken by morning). A job is a `JobData` resource in `resources/jobs`, listed in his `ShopData`; `RanchWorks` holds the rules and what is done, and whatever a job changes asks it (`RanchWell`).
+- **Carpenter, later:** deepening the well, barn, coop and other buildings.
 - **Sheriff's office:** pay bounties, bounty board, jail.
 - **Saloon:** card minigame (blackjack first, poker later), shows and events, rumors.
 - Townsfolk are data-driven NPCs (`NPCData`) with daily schedules and a home.
@@ -195,7 +196,7 @@ Everything hangs off one mechanism: **actions emit world events, and only NPCs w
 - **Areas:** each place (the farm, the cabin's room, the town, the store) is a scene whose root is a `WorldArea`, with the player at `Entities/Player` and named `SpawnPoint`s for doors to arrive at. The `World` node shows one area at a time: an `AreaDoor` (used) or `AreaExit` (walked onto) asks for another over the EventBus, the screen fades, the old area is freed and the new one is loaded. Because areas are freed, they redraw themselves from `GameState` when they load, which is the same path save/load will use.
 - **EventBus autoload** carries cross-system signals (day rollover, money, UI) and `WorldEvent`s (things that happened in the world that NPCs may later perceive).
 - **Scene layout:** the game opens on `title_screen.tscn`, which loads `main.tscn`. That holds a `World` slot (filled when it starts: the farm for a new game, the cabin for a loaded one) and a persistent `UI` layer, so areas can be swapped without rebuilding the HUD.
-- **Scripted playthroughs:** `tools/smoke_test.gd` plays the ranch and `tools/town_test.gd` the trip to town; `tools/test_run.gd` is what they share. They do not depend on each other, so run them side by side.
+- **Scripted playthroughs:** `tools/smoke_test.gd` plays the ranch, `tools/town_test.gd` the trip to town and `tools/carpenter_test.gd` a job for the carpenter; `tools/test_run.gd` is what they share. They do not depend on each other, so run them side by side.
 - **Pixel art:** 480x270 base resolution (30 tiles across, the same framing as Stardew Valley), viewport stretch with integer scaling, nearest-neighbor filtering, pixel snapping.
 - **Text:** one pixel font for everything, `assets/fonts/dry_creek.fnt`, set as the default in `resources/ui/theme.tres`. It is drawn by hand in `tools/dry_creek_font.txt` (capitals 7 pixels tall) and built by `tools/build_font.gd`. Use it at size 11, or a whole multiple (22) for big text; anything in between would blur. Godot's built-in font is a smooth outline font and is unreadable at this resolution, so it is never used.
 - **Physics layers:** 1 world, 2 player, 3 interactable (more added with NPCs and projectiles).
@@ -208,8 +209,8 @@ Everything hangs off one mechanism: **actions emit world events, and only NPCs w
 | # | Name | Scope |
 |---|---|---|
 | **M1** | Farming vertical slice | Movement and camera, farm map, till/plant/water/harvest two crops, inventory and hotbar, day counter, sleep, shipping crate. |
-| **M2** | The working day | The broken well, crop withering. Saving on sleep, the title screen, the clock, day and night, stamina, watering can capacity, river refill and debris clearing are already in. |
-| **M3** | Town and economy | Carpenter (first well and fence repairs), NPCs with fuller schedules and a dialogue box, sheriff and deputies present as residents. The road to town, Main Street, the general store and the first townsfolk are already in. |
+| **M2** | The working day | Crop withering. The broken well, saving on sleep, the title screen, the clock, day and night, stamina, watering can capacity, river refill and debris clearing are already in. |
+| **M3** | Town and economy | NPCs with fuller schedules and a dialogue box, sheriff and deputies present as residents. The road to town, Main Street, the general store, the carpenter (well and repairs) and the first townsfolk are already in. |
 | **M4** | Combat core | First badlands map with valuables. Draw/holster, aim line, firing, reloading, the revolver, player health, the rattlesnake and the coyote pack are already in. |
 | **M5** | Law and wanted v1 | Perception, townsfolk reactions, witnesses and reporting, bribe/intimidate, bounty, arrest, jail day-skip, pay-off, deputy replacement. |
 | **M6** | Animals and seasons | Coop and barn, chickens, cattle, feed, horse and mounting, full season calendar, irrigation. Grass seed: the player sows grass on bare dirt, it spreads, and it is the pasture animals graze (see 3.1). |

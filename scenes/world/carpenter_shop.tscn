@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_area.gd" id="area"]
+[ext_resource type="Texture2D" path="res://assets/derived/workshop_room.png" id="room"]
+[ext_resource type="Texture2D" path="res://assets/derived/workshop_bench.png" id="counter"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/tilesets/tileset_camp.png" id="camp"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/npc/townsperson.tscn" id="person"]
+[ext_resource type="Resource" path="res://resources/npcs/carpenter.tres" id="keeper"]
+[ext_resource type="Resource" path="res://resources/shops/carpenter.tres" id="shop"]
+[ext_resource type="Script" path="res://scripts/objects/shop_counter.gd" id="trade"]
+[ext_resource type="Script" path="res://scripts/world/area_door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/world/spawn_point.gd" id="spawn"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="light"]
+[ext_resource type="Texture2D" path="res://assets/derived/lumber.png" id="lumber"]
+
+[sub_resource type="RectangleShape2D" id="Shape_Back"]
+size = Vector2(176, 50)
+
+[sub_resource type="RectangleShape2D" id="Shape_Side"]
+size = Vector2(8, 146)
+
+[sub_resource type="RectangleShape2D" id="Shape_Front"]
+size = Vector2(80, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_Threshold"]
+size = Vector2(16, 4)
+
+[sub_resource type="RectangleShape2D" id="Shape_Counter"]
+size = Vector2(92, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_Goods"]
+size = Vector2(16, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_Lumber"]
+size = Vector2(28, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_Trade"]
+size = Vector2(84, 16)
+
+[sub_resource type="RectangleShape2D" id="Shape_Door"]
+size = Vector2(14, 10)
+
+[sub_resource type="AtlasTexture" id="Atlas_Barrel"]
+atlas = ExtResource("camp")
+region = Rect2(64, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_Woodpile"]
+atlas = ExtResource("camp")
+region = Rect2(0, 16, 16, 32)
+
+[node name="CarpenterShop" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("area")
+music = &"farm"
+indoors = true
+extent = Rect2i(0, 0, 176, 146)
+
+[node name="Room" type="Sprite2D" parent="."]
+z_index = -1
+texture = ExtResource("room")
+centered = false
+
+[node name="LampLight" type="PointLight2D" parent="."]
+position = Vector2(88, 30)
+color = Color(1, 0.82, 0.55, 1)
+texture_scale = 2.2
+script = ExtResource("light")
+strength = 0.6
+always = 0.25
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Back" type="CollisionShape2D" parent="Walls"]
+position = Vector2(88, 25)
+shape = SubResource("Shape_Back")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(4, 73)
+shape = SubResource("Shape_Side")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(172, 73)
+shape = SubResource("Shape_Side")
+
+[node name="FrontLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(40, 141)
+shape = SubResource("Shape_Front")
+
+[node name="FrontRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(136, 141)
+shape = SubResource("Shape_Front")
+
+[node name="Threshold" type="CollisionShape2D" parent="Walls"]
+position = Vector2(88, 148)
+shape = SubResource("Shape_Threshold")
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Bench" type="StaticBody2D" parent="Entities"]
+position = Vector2(88, 90)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Bench"]
+texture = ExtResource("counter")
+centered = false
+offset = Vector2(-46, -24)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Bench"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Counter")
+
+[node name="Carpenter" parent="Entities" instance=ExtResource("person")]
+position = Vector2(88, 72)
+data = ExtResource("keeper")
+can_talk = false
+
+[node name="Lumber1" type="StaticBody2D" parent="Entities"]
+position = Vector2(25, 74)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Lumber1"]
+texture = ExtResource("lumber")
+centered = false
+offset = Vector2(-15, -20)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Lumber1"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Lumber")
+
+[node name="Lumber2" type="StaticBody2D" parent="Entities"]
+position = Vector2(151, 118)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Lumber2"]
+texture = ExtResource("lumber")
+centered = false
+offset = Vector2(-15, -20)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Lumber2"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Lumber")
+
+[node name="Lumber3" type="StaticBody2D" parent="Entities"]
+position = Vector2(150, 136)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Lumber3"]
+texture = ExtResource("lumber")
+centered = false
+offset = Vector2(-15, -20)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Lumber3"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Lumber")
+
+[node name="Woodpile" type="StaticBody2D" parent="Entities"]
+position = Vector2(18, 120)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Woodpile"]
+texture = SubResource("Atlas_Woodpile")
+centered = false
+offset = Vector2(-8, -32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Woodpile"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Goods")
+
+[node name="Barrel" type="StaticBody2D" parent="Entities"]
+position = Vector2(18, 134)
+
+[node name="Sprite2D" type="Sprite2D" parent="Entities/Barrel"]
+texture = SubResource("Atlas_Barrel")
+centered = false
+offset = Vector2(-8, -16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Barrel"]
+position = Vector2(0, -6)
+shape = SubResource("Shape_Goods")
+
+[node name="Player" parent="Entities" instance=ExtResource("player")]
+position = Vector2(88, 132)
+
+[node name="Trade" type="Area2D" parent="." node_paths=PackedStringArray("keeper")]
+position = Vector2(88, 94)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("trade")
+shop = ExtResource("shop")
+keeper = NodePath("../Entities/Carpenter")
+prompt = "Talk to Elias about work"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Trade"]
+shape = SubResource("Shape_Trade")
+
+[node name="Door" type="Area2D" parent="."]
+position = Vector2(88, 141)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("door")
+target_scene = "res://scenes/world/town.tscn"
+target_spawn = &"carpenter_door"
+prompt = "Go outside"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Door"]
+shape = SubResource("Shape_Door")
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="door" type="Marker2D" parent="Spawns"]
+position = Vector2(88, 132)
+script = ExtResource("spawn")
+facing = Vector2(0, -1)

@@ -4,21 +4,16 @@ extends "res://tools/test_run.gd"
 ##
 ##   godot --headless --path . -s res://tools/town_test.gd -- <screenshot_folder>
 ##
-## See smoke_test.gd for the ranch, and test_run.gd for what they share.
+## See smoke_test.gd for the ranch, carpenter_test.gd for the carpenter, and
+## test_run.gd for what they share.
 
 const FARM := "res://scenes/world/farm.tscn"
 const TOWN := "res://scenes/world/town.tscn"
 const STORE := "res://scenes/world/general_store.tscn"
 const BUILDINGS: Array[String] = ["Sheriff", "GeneralStore", "Saloon", "Carpenter", "Blacksmith"]
 
-var _db: Node
-var _world: Node
-
-
 func _run() -> void:
 	var main: Node = await _start_game()
-	_db = root.get_node("ItemDB")
-	_world = main.get_node("World")
 	var toast: Label = main.get_node("UI/HUD/ToastRow/ToastLabel")
 
 	# --- What a new game has, and has to buy.
@@ -67,7 +62,7 @@ func _run() -> void:
 		Input.action_release(&"move_up")
 		var up: float = _player().global_position.y - body.global_position.y
 		_check(up > 0.0 and up < 14.0, "%s: you can walk up onto the boardwalk, and the wall stops you (%.1f)" % [building, up])
-	for building: String in ["Sheriff", "Saloon", "Carpenter"]:
+	for building: String in ["Sheriff", "Saloon"]:
 		_player().global_position = town.get_node("Entities/" + building).global_position + Vector2(0, 8)
 		await _until_clear(_player().global_position)
 		await _press_interact_with(town.get_node("Entities/%s/Door" % building))
@@ -303,13 +298,6 @@ func _check_night_in_town(main: Node) -> void:
 
 # --- helpers -----------------------------------------------------------------
 
-func _player() -> Node2D:
-	return _world.area.player
-
-
-func _spawn(spawn: String) -> Vector2:
-	return _world.area.get_node("Spawns/" + spawn).global_position
-
 
 ## Holds a direction until the player has walked into another area.
 func _walk_until_moved(action: StringName) -> void:
@@ -323,54 +311,12 @@ func _walk_until_moved(action: StringName) -> void:
 	await _until_running()
 
 
-func _until_running() -> void:
-	await _frames(3)
-	while paused:
-		await process_frame
-	await _frames(3)
-
-
 ## Waits (briefly) for anyone standing at `where` to move on.
 func _until_clear(where: Vector2) -> void:
 	for person: Node2D in get_nodes_in_group(&"townsfolk"):
 		if person.global_position.distance_to(where) < 24.0:
 			person.global_position += Vector2(40, 20)
 	await _physics_frames(3)
-
-
-## Presses the interact key, having made sure `thing` is what it will reach.
-func _press_interact_with(thing: Node) -> void:
-	var interactor: Node = _player().get_node("Interactor")
-	for i: int in 30:
-		if interactor._current == thing:
-			break
-		await process_frame
-	if interactor._current != thing:
-		_check(false, "(%s is out of reach)" % thing.get_path())
-	_press(&"interact")
-	await _frames(3)
-	_release(&"interact")
-	await _frames(1)
-
-
-func _toggle_gun() -> void:
-	_press(&"toggle_weapon")
-	await _frames(3)
-	_release(&"toggle_weapon")
-	await _frames(2)
-
-
-func _click(at: Vector2) -> void:
-	for down: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		event.pressed = down
-		event.position = at
-		event.global_position = at
-		root.push_input(event, true)
-		await process_frame
-	await _frames(2)
 
 
 ## True if `person` could walk straight from one place to the other.

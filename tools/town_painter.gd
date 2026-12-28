@@ -245,6 +245,46 @@ static func paint_well() -> Image:
 	return img
 
 
+## The same well after years of neglect, on the ranch: the roof has come down
+## across the mouth, one post is snapped off, and the ring has lost stones.
+static func paint_broken_well() -> Image:
+	var img := _blank(Vector2i(38, 39))
+	# The post still standing leans out a little; the other is a stump.
+	for y: int in range(8, 27):
+		img.fill_rect(Rect2i(7 - (1 if y < 17 else 0), y, 3, 1), Cabin.WOOD_SHADE)
+		img.set_pixel(9 - (1 if y < 17 else 0), y, Cabin.WOOD_DARK)
+	img.fill_rect(Rect2i(27, 19, 3, 8), Cabin.WOOD_SHADE)
+	img.set_pixel(27, 18, Cabin.WOOD_SHADE)
+	img.set_pixel(29, 17, Cabin.WOOD_SHADE)
+	img.fill_rect(Rect2i(29, 19, 1, 8), Cabin.WOOD_DARK)
+	# The ring, lower on the right where the top course has gone.
+	img.fill_rect(Rect2i(7, 24, 24, 13), Cabin.STONE_SHADE)
+	img.fill_rect(Rect2i(23, 24, 8, 3), Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(27, 27, 4, 2), Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(10, 25, 14, 4), Cabin.OUTLINE)
+	for y: int in [29, 33]:
+		Cabin._hline(img, 7, 31, y, Cabin.STONE_DARK)
+	for x: int in range(11, 31, 7):
+		img.fill_rect(Rect2i(x, 30, 1, 3), Cabin.STONE_DARK)
+		img.fill_rect(Rect2i(x - 3, 34, 1, 3), Cabin.STONE_DARK)
+	for x: int in [8, 15, 22]:
+		Cabin._hline(img, x, x + 3, 31, Cabin.STONE)
+	# What is left of the roof, slid down on its side over the mouth.
+	for step: int in 20:
+		var top := 13 + step * 12 / 20
+		img.fill_rect(Rect2i(8 + step, top, 1, 6), Cabin.SHAKE if step % 5 else Cabin.WOOD_DEEP)
+		img.set_pixel(8 + step, top, Cabin.PLANK)
+		img.set_pixel(8 + step, top + 5, Cabin.WOOD_DEEP)
+	# Holes in it, and stones and a board on the ground.
+	img.fill_rect(Rect2i(14, 19, 2, 2), Cabin.OUTLINE)
+	img.fill_rect(Rect2i(20, 22, 3, 2), Cabin.OUTLINE)
+	for stone: Rect2i in [Rect2i(32, 33, 4, 4), Rect2i(2, 34, 4, 3)]:
+		img.fill_rect(stone, Cabin.STONE_SHADE)
+		Cabin._hline(img, stone.position.x, stone.end.x - 1, stone.position.y, Cabin.STONE)
+	Cabin._outline(img)
+	return img
+
+
 ## Writes `text` with the game's own pixel font, a pixel heavier, as a sign
 ## painter's brush would.
 static func write(img: Image, text: String, at: Vector2i, ink: Color) -> void:

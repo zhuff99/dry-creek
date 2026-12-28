@@ -7,6 +7,9 @@ extends Resource
 @export var display_name: String
 ## What it sells, in the order shown. An item needs a buy_price to be sold.
 @export var stock: Array[ItemData] = []
+## Work it takes on instead of selling goods over the counter. A shop with
+## any of these opens the job screen (JobPanel) rather than the shop screen.
+@export var jobs: Array[JobData] = []
 ## Whether it also buys what the player has to sell.
 @export var buys_goods: bool = true
 ## Hours of the day, 24-hour clock.

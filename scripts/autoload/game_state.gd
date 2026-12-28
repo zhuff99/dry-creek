@@ -40,6 +40,8 @@ const STARTING_WEAPON := &"revolver"
 var money: int = 0
 var inventory := Inventory.new(INVENTORY_SIZE)
 var farm := FarmData.new()
+## What the carpenter has done, and is to do, on the ranch.
+var works := RanchWorks.new()
 var selected_slot: int = 0
 var max_health: int = STARTING_HEALTH
 var health: int = STARTING_HEALTH:
@@ -97,6 +99,7 @@ func new_game() -> void:
 	for id: StringName in STARTING_ITEMS:
 		inventory.add_item(ItemDB.get_item(id), STARTING_ITEMS[id])
 	farm.clear()
+	works.clear()
 	selected_slot = 0
 	max_health = STARTING_HEALTH
 	health = max_health
@@ -141,6 +144,7 @@ func to_save() -> Dictionary:
 		"cabin_damage": cabin_damage,
 		"ground_items": saved_ground,
 		"farm": farm.to_save(),
+		"works": works.to_save(),
 	}
 
 
@@ -168,6 +172,7 @@ func from_save(data: Dictionary) -> void:
 			if stack != null:
 				add_ground_item(area_key, stack, Vector2(record.get("x", 0.0), record.get("y", 0.0)))
 	farm.from_save(data.get("farm", {}))
+	works.from_save(data.get("works", []))
 
 
 func _process(delta: float) -> void:
@@ -305,6 +310,8 @@ func shipping_bin_value() -> int:
 
 
 func _on_day_ended(_day: int) -> void:
+	# First, so a cabin mended tonight is not draughty this morning.
+	works.work_overnight()
 	# A night's sleep mends everything, for now.
 	health = max_health
 	rest_fully()

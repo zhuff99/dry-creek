@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="JobData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/job_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"mending"
+display_name = "Mend the damage"
+description = "Go round the ranch and put right the cabin wall, fences, gates and posts. He brings his own wood. $5 for each blow they took."
+kind = 1
+price = 5
+order_line = "Coyotes, was it? I'll see to it tonight."
+done_text = "The carpenter has mended the damage on the ranch."

@@ -12,7 +12,7 @@ Add one row per pack as it goes into `assets/`. Keep the pack's own license file
 
 | Pack | Author | License | Source URL | Used for | Folder |
 |---|---|---|---|---|---|
-| Ninja Adventure Asset Pack | [Pixel-boy](https://pixel-boy.itch.io/) and [AAA](https://www.instagram.com/challenger.aaa/) | CC0 1.0 (public domain). Attribution not required but appreciated. | https://pixel-boy.itch.io/ninja-adventure-asset-pack | Ground, river, trees, rocks, plants, yard furniture (woodpile, hay, barrel, lantern, hitching rail, clothesline, scarecrow), the bed, barrel, pail and candle in the cabin, crate, the bases of the player character, the townsfolk, the rattlesnake and the coyote, the town's wagons, the barrels, sacks and crates in the store, tool and resource icons, UI panels, sound effects, music | `assets/ninja_adventure/` (only the files the game uses; license in `LICENSE.txt`) |
+| Ninja Adventure Asset Pack | [Pixel-boy](https://pixel-boy.itch.io/) and [AAA](https://www.instagram.com/challenger.aaa/) | CC0 1.0 (public domain). Attribution not required but appreciated. | https://pixel-boy.itch.io/ninja-adventure-asset-pack | Ground, river, trees, rocks, plants, yard furniture (woodpile, hay, barrel, lantern, hitching rail, clothesline, scarecrow), the bed, barrel, pail and candle in the cabin, crate, the bases of the player character, the townsfolk, the rattlesnake and the coyote, the town's wagons, the barrels, sacks and crates in the store, the woodpile and barrel in the carpenter's shop, tool and resource icons, UI panels, sound effects, music | `assets/ninja_adventure/` (only the files the game uses; license in `LICENSE.txt`) |
 
 ### Font (`assets/fonts/`)
 
@@ -32,9 +32,10 @@ Made from Ninja Adventure files by `tools/build_derived_art.gd` and `tools/build
 - `log_cabin.png`: not from a pack image. Drawn by `tools/cabin_painter.gd` for this project in the pack's colours, because the pack's buildings are Japanese houses. Original to this project.
 - `cabin_room.png`: the inside of the cabin (log walls, board floor, stone fireplace, rug), drawn the same way by `tools/cabin_room_painter.gd`. Original to this project.
 - `cabin_furniture.png`: the pack's table, chair, stool, trunk, shelf and dresser with their bright orange paint swapped for plain wood colours.
-- `town/`: the town's false-front buildings, their porches and boardwalks, the water tower, the well and the trough. Not from pack images: drawn by `tools/town_painter.gd` for this project in the pack's colours. Original to this project, except `town/wagon.png`, which is the pack's two carts in plain wood colours.
+- `town/`: the town's false-front buildings, their porches and boardwalks, the water tower, the well (whole, and caved in) and the trough. Not from pack images: drawn by `tools/town_painter.gd` for this project in the pack's colours. Original to this project, except `town/wagon.png`, which is the pack's two carts in plain wood colours.
 - `store_room.png`, `store_counter.png`: the inside of the general store, drawn the same way by `tools/store_room_painter.gd`. Original to this project.
-- `townsfolk/`: `storekeeper.png`, `smith.png`, `gentleman.png` and `settler.png` are the pack's "Master", "Monk", "Noble" and "Woman" characters, the first two with their clothes recoloured. `ranch_hand.png` is made from the "Inspector" like the player character, with a straw-coloured hat and a red shirt.
+- `workshop_room.png`, `workshop_bench.png`, `lumber.png`: the inside of the carpenter's shop, by `tools/workshop_painter.gd`. Original to this project.
+- `townsfolk/`: `storekeeper.png`, `smith.png`, `carpenter.png`, `gentleman.png` and `settler.png` are the pack's "Master", "Monk", "OldMan", "Noble" and "Woman" characters, the first three with clothes (and the carpenter's hair) recoloured. `ranch_hand.png` is made from the "Inspector" like the player character, with a straw-coloured hat and a red shirt.
 - `river_loop.wav`: ten seconds of the pack's `River.wav`, mixed to mono and blended end to start so it loops.
 
 ### Placeholder art (`assets/placeholder/`)

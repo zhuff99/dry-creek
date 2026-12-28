@@ -100,7 +100,7 @@ func action_at(cell: Vector2i) -> Action:
 			ToolData.ToolType.HOE:
 				return Action.TILL if grid.can_till(cell) else Action.NONE
 			ToolData.ToolType.WATERING_CAN:
-				if grid.is_water(cell):
+				if grid.can_draw_water(cell):
 					return Action.REFILL if stack.charge < stack.capacity() else Action.NONE
 				if grid.can_water(cell) and _has_charge(stack):
 					return Action.WATER
@@ -356,7 +356,7 @@ func _explain_if_useless(cell: Vector2i) -> void:
 			and GameState.inventory.count_of(piece.material) < piece.material_count:
 		reason = "A %s takes %d %s." % [piece.display_name.to_lower(), piece.material_count, piece.material.display_name.to_lower()]
 	elif tool_item.tool_type == ToolData.ToolType.WATERING_CAN and grid.can_water(cell) and not _has_charge(stack):
-		reason = "The can is empty. Fill it at the river."
+		reason = "The can is empty. Fill it at the %s." % ("well" if GameState.works.is_done(RanchWell.JOB) else "river")
 	elif debris != null and debris.tool != tool_item.tool_type:
 		reason = "%s: use the %s." % [debris.display_name, _tool_name(debris.tool)]
 	elif debris != null and not _has_room_for(debris):

@@ -1,7 +1,7 @@
 class_name ShopCounter
 extends Interactable
-## Where the player trades: using it opens the shop's screen (ShopPanel), and
-## using it again closes it.
+## Where the player trades: using it opens the shop's screen (ShopPanel, or
+## JobPanel for one that does jobs), and using it again closes it.
 
 @export var shop: ShopData
 @export var keeper: Townsperson

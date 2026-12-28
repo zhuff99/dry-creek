@@ -12,6 +12,12 @@ const TOP := 22.0
 ## The player has to be this far past the middle of the screen before the
 ## panel moves to the other side, so it does not flick back and forth.
 const SIDE_SWAP_MARGIN := 40.0
+## For screens opened at a counter: how far from it the player can be.
+const COUNTER_REACH := 60.0
+
+## The counter this was opened at, for screens that are. It is freed with
+## its area, so check _at_counter() before touching it.
+var _counter: Node2D
 
 
 func _ready() -> void:
@@ -68,6 +74,13 @@ func _on_opened() -> void:
 
 func _on_closed() -> void:
 	pass
+
+
+## For screens opened at a counter: true while the player is still at it.
+func _at_counter() -> bool:
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	return (is_instance_valid(_counter) and _counter.is_inside_tree() and player != null
+			and player.global_position.distance_to(_counter.global_position) <= COUNTER_REACH)
 
 
 func _update_menu_flag() -> void:

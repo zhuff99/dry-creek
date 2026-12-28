@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="JobData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/job_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"well"
+display_name = "Mend the well"
+description = "Clear the shaft, lay the stones back up and put a new roof over it. Water right beside your field."
+price = 250
+materials = Dictionary[StringName, int]({
+&"wood": 8,
+&"stone": 10
+})
+order_line = "That old well? I'll have water in it by morning."
+done_text = "The carpenter has mended the well."
