@@ -270,6 +270,9 @@ namespace DryCreek
             return want;
         }
 
+        // The land itself, as drawn.
+        public static float Lie(float x,float z) { Prepare(); return Banked(x,z)?Bank(x,z):Surface(x,z); }
+
         // Where feet and hooves stand, bridge deck and boardwalk included.
         public static float Ground(float x,float z)
         {
@@ -418,6 +421,42 @@ namespace DryCreek
             return false;
         }
 
+        // Everything wild, for the checks.
+        public static IEnumerable<Growth> Wild { get { Prepare(); foreach(var list in growth) foreach(var g in list) yield return g; } }
+
+        public static void Stand(Model m,Growth g)
+        {
+            // A trunk stands on the lowest ground under it. Low growth and loose stones follow the slope.
+            bool stiff=g.kind<=Flora.Snag || g.kind==Flora.Cactus;
+            float under=Lie(g.x,g.z),reach=.1f+.22f*g.size; int first=m.points.Count;
+            if(stiff) under=Math.Min(under,Math.Min(Math.Min(Lie(g.x-reach,g.z),Lie(g.x+reach,g.z)),Math.Min(Lie(g.x,g.z-reach),Lie(g.x,g.z+reach))));
+            m.offset=P(0,under-.03f,0);
+            float x=g.x,z=g.z,s=g.size;
+            switch(g.kind)
+            {
+                case Flora.Tree: Frontier.Tree(m,x,z,s,g.detail); break;
+                case Flora.Pine: Outskirts.Pine(m,x,z,s,g.detail); break;
+                case Flora.Snag: Outskirts.Snag(m,x,z,s); break;
+                case Flora.Log: Outskirts.Log(m,x,z,s); break;
+                case Flora.Red: Outskirts.Boulders(m,x,z,s,true); break;
+                case Flora.Grey: Outskirts.Boulders(m,x,z,s,false); break;
+                case Flora.Cactus: Frontier.Cactus(m,x,z,s); break;
+                case Flora.Pear: Outskirts.Pear(m,x,z,s); break;
+                case Flora.Sage: Outskirts.Sage(m,x,z,s); break;
+                case Flora.Yucca: Outskirts.Yucca(m,x,z,s); break;
+                case Flora.Tufts: Outskirts.Tufts(m,x,z,x<-30 || z>40?0x6f8234:0x9a8d3f); break;
+                case Flora.Reeds: Outskirts.Reeds(m,x,z); break;
+            }
+            m.offset=default;
+            if(stiff) return;
+            for(int i=first;i<m.points.Count;i++) { var v=m.points[i]; m.points[i]=P(v.X,v.Y+Lie(v.X,v.Z)-under,v.Z); }
+        }
+        public static void Tower(Model m,int i)
+        {
+            var b=Buttes[i];
+            Outskirts.Butte(m,b.x,b.z,b.r,b.h,i,Surface(b.x,b.z)-.6f);
+        }
+
         // One tile of country: the ground and everything that grows on it.
         public static Model Tile(int cx,int cz)
         {
@@ -455,31 +494,12 @@ namespace DryCreek
                 m.Land(a,b,c,up,Up(i,j+1),over,sand);
                 m.Land(a,c,d,up,over,Up(i+1,j),sand);
             }
-            foreach(var g in growth[cz*ChunksWide+cx])
-            {
-                m.offset=P(0,Surface(g.x,g.z)-.03f,0);
-                float x=g.x,z=g.z,s=g.size;
-                switch(g.kind)
-                {
-                    case Flora.Tree: Frontier.Tree(m,x,z,s,g.detail); break;
-                    case Flora.Pine: Outskirts.Pine(m,x,z,s,g.detail); break;
-                    case Flora.Snag: Outskirts.Snag(m,x,z,s); break;
-                    case Flora.Log: Outskirts.Log(m,x,z,s); break;
-                    case Flora.Red: Outskirts.Boulders(m,x,z,s,true); break;
-                    case Flora.Grey: Outskirts.Boulders(m,x,z,s,false); break;
-                    case Flora.Cactus: Frontier.Cactus(m,x,z,s); break;
-                    case Flora.Pear: Outskirts.Pear(m,x,z,s); break;
-                    case Flora.Sage: Outskirts.Sage(m,x,z,s); break;
-                    case Flora.Yucca: Outskirts.Yucca(m,x,z,s); break;
-                    case Flora.Tufts: Outskirts.Tufts(m,x,z,x<-30 || z>40?0x6f8234:0x9a8d3f); break;
-                    case Flora.Reeds: Outskirts.Reeds(m,x,z); break;
-                }
-            }
+            foreach(var g in growth[cz*ChunksWide+cx]) Stand(m,g);
             m.offset=default;
             for(int i=0;i<Buttes.Length;i++)
             {
                 var b=Buttes[i];
-                if((int)((b.x-West)/(Cell*Chunk))==cx && (int)((b.z-South)/(Cell*Chunk))==cz) Outskirts.Butte(m,b.x,b.z,b.r,b.h,i,Surface(b.x,b.z)-.6f);
+                if((int)((b.x-West)/(Cell*Chunk))==cx && (int)((b.z-South)/(Cell*Chunk))==cz) Tower(m,i);
             }
             m.offset=default;
             return m;

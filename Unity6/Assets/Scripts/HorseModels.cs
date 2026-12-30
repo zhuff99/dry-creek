@@ -212,6 +212,7 @@ namespace DryCreek
                 for(int f=-1;f<=1;f+=2)
                     m.Box(.21f*(float)Math.Cos(a),2.95f+.21f*(float)Math.Sin(a),2.4f+f*.085f,.09f,.075f,.05f,trim,0,0,i*32);
             }
+            foreach(int s in new[]{-1,1}) m.Box(s*.95f,.09f,-1.75f,.16f,.2f,.62f,dark);
             m.Box(0,.30f,-1.75f,2.5f,.34f,.55f,wood);
             m.Box(0,.46f,-1.75f,2.3f,.06f,.40f,0xe0a83e);
             for(int j=0;j<2;j++) m.Box(-3.0f+j*.05f,.31f+j*.60f,-1.55f,1.05f,.60f,.80f,0xdfa744,0,j*9);

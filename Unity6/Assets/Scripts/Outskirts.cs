@@ -24,7 +24,10 @@ namespace DryCreek
                 // Lone spires lean and narrow toward the top.
                 float thin=h>r*3?1-.42f*rings[k].y:1, lean=h>r*3?rings[k].y*r*.35f:0;
                 if(h>r*3) jag+=(RanchLand.Noise(i*5+k*3,seed,80)-.5f)*.30f;
-                return P(x+lean+r*rings[k].r*jag*thin*(float)Math.Cos(a),y+top,z+r*rings[k].r*jag*thin*squash*(float)Math.Sin(a));
+                V v=P(x+lean+r*rings[k].r*jag*thin*(float)Math.Cos(a),y+top,z+r*rings[k].r*jag*thin*squash*(float)Math.Sin(a));
+                // The foot follows the land all the way round, dug well in.
+                if(k==0) v.Y=Math.Min(y,Country.Lie(v.X,v.Z)-.8f);
+                return v;
             }
             int[] tone={0xc98d5a,0xc07a4c,Sandstone,0xd08a55,Sandstone,0xd79a62,0xa8573a};
             for(int k=0;k<rings.Length-1;k++)
@@ -39,7 +42,7 @@ namespace DryCreek
                 float out_=r*(1.28f+.4f*RanchLand.Noise(i,seed,76)),s=.2f+.55f*RanchLand.Noise(i,seed,77);
                 float bx=x+out_*(float)Math.Cos(a),bz=z+out_*squash*(float)Math.Sin(a);
                 if(Country.CreekDistance(bx,bz)<3 || Country.RoadDistance(bx,bz)<2.3f || Country.TrailDistance(bx,bz)<1.4f) continue;
-                m.Rock(bx,y+.55f+s*.3f,bz,s,s*.8f,s*.9f,i%2==0?0xb56a45:0xcb8a58,6);
+                m.Rock(bx,Country.Lie(bx,bz)+s*.25f,bz,s,s*.8f,s*.9f,i%2==0?0xb56a45:0xcb8a58,6);
             }
         }
 
@@ -124,9 +127,10 @@ namespace DryCreek
             m.round=true;
             for(int i=0;i<5;i++)
             {
-                float a=i*1.35f+x,c=(float)Math.Cos(a)*.26f*s,t=(float)Math.Sin(a)*.2f*s,y=(.22f+.24f*(i%3))*s;
+                // Three pads in the ground and two growing out of the tops of those.
+                float a=i%3*2.1f+x,c=(float)Math.Cos(a)*(i<3?.2f:.25f)*s,t=(float)Math.Sin(a)*.15f*s,y=(i<3?.19f+.04f*i:.58f+.05f*(i-3))*s;
                 m.Ball(x+c,y,z+t,.2f*s,.24f*s,.07f*s,i%2==0?0x4f8b5a:0x67a063);
-                if(i>1) m.Ball(x+c,y+.25f*s,z+t,.045f*s,.06f*s,.045f*s,i%2==0?0xe0503f:0xf2b13c);
+                if(i>1) m.Ball(x+c,y+.26f*s,z+t,.045f*s,.06f*s,.045f*s,i%2==0?0xe0503f:0xf2b13c);
             }
             m.round=false;
         }
@@ -138,11 +142,11 @@ namespace DryCreek
             {
                 double a=i*2.4; float up=.25f+.75f*i/20f,l=.62f*s;
                 float c=(float)Math.Cos(a),t=(float)Math.Sin(a),w=.035f*s;
-                m.Tri(P(x-t*w,.06f,z+c*w),P(x+c*l*(1.15f-up),.1f+l*up,z+t*l*(1.15f-up)),P(x+t*w,.06f,z-c*w),i%2==0?0x7f9a68:0x9db07a);
+                m.Tri(P(x-t*w,-.02f,z+c*w),P(x+c*l*(1.15f-up),.1f+l*up,z+t*l*(1.15f-up)),P(x+t*w,-.02f,z-c*w),i%2==0?0x7f9a68:0x9db07a);
             }
             m.sway=0;
             if(s<.95f) return;
-            m.Post(x,z,0,1.5f*s,.03f*s,0x8d8a4c,6,.6f);
+            m.Post(x,z,-.05f,1.55f*s,.03f*s,0x8d8a4c,6,.6f);
             for(int i=0;i<9;i++) m.Rock(x+.09f*s*(float)Math.Cos(i*2.4f),(1.02f+i*.055f)*s,z+.09f*s*(float)Math.Sin(i*2.4f),.06f*s,.07f*s,.06f*s,0xfff0cf,5);
         }
 

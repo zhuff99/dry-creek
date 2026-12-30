@@ -1,6 +1,6 @@
 # Dry Creek | Horses, construction and production in Unity 6
 
-Open `Builds/Country/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Saddle`, `Builds/Foundry`, `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
+Open `Builds/Frontier/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Country`, `Builds/Saddle`, `Builds/Foundry`, `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
 
 ## Developer tools
 
@@ -161,9 +161,11 @@ On Windows, the Godot option reads `%APPDATA%/Godot/app_userdata/Dry Creek/ranch
 
 ## Development and checks
 
-Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Country`.
+Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Frontier`.
 
 Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log. The line above it gives the average frame time with the camera pulled back over the ranch.
+
+Scenery follows the slope it stands on. The rules checks walk every plant, rock and landmark on the map and fail if a piece hangs in the air.
 
 Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`. The sun moves every two game minutes on purpose, because turning it every frame makes shadow edges crawl. `Outskirts.cs` draws everything beyond the fences, `Sidearm.cs` the revolver and `RancherPose.cs` every pose. Pass `-buildFolder` with `-executeMethod DryCreekBuild.Windows` to build beside a copy that is still running.
 

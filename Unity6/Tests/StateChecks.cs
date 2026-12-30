@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using V = System.Numerics.Vector3;
 using DryCreek;
 
 static class StateChecks
@@ -13,6 +15,68 @@ static class StateChecks
         if (!condition) throw new Exception(label);
         Console.WriteLine("PASS  " + label);
         count++;
+    }
+
+    // How far the worst loose piece of a model hangs above the land. Pieces that touch count as one, and lilies float on the pond.
+    static float Hang(Model m,float x,float z,out V where,bool deck=false)
+    {
+        var low=new Dictionary<int,(V min,V max,float gap)>();
+        for(int i=0;i<m.points.Count;i++)
+        {
+            V v=m.points[i]+new V(x,0,z); int k=m.part[i/3];
+            float gap=v.Y-(deck?Country.Ground(v.X,v.Z):Country.Lie(v.X,v.Z));
+            low[k]=low.TryGetValue(k,out var o)?(V.Min(o.min,v),V.Max(o.max,v),Math.Min(o.gap,gap)):(v,v,gap);
+        }
+        var list=new List<(V min,V max,float gap)>(low.Values);
+        var open=new Queue<int>(); var held=new bool[list.Count];
+        for(int i=0;i<list.Count;i++) if(list[i].gap<=.02f) { held[i]=true; open.Enqueue(i); }
+        var slack=new V(.03f,.03f,.03f);
+        while(open.Count>0)
+        {
+            var a=list[open.Dequeue()]; V lo=a.min-slack,hi=a.max+slack;
+            for(int i=0;i<list.Count;i++)
+            {
+                if(held[i]) continue; var b=list[i];
+                if(b.min.X<=hi.X && b.max.X>=lo.X && b.min.Y<=hi.Y && b.max.Y>=lo.Y && b.min.Z<=hi.Z && b.max.Z>=lo.Z) { held[i]=true; open.Enqueue(i); }
+            }
+        }
+        float worst=0; where=default;
+        for(int i=0;i<list.Count;i++) if(!held[i] && list[i].gap>worst && !(Country.Ranch(list[i].min.X,list[i].min.Z) && RanchLand.Shore((list[i].min.X+list[i].max.X)*.5f,(list[i].min.Z+list[i].max.Z)*.5f)<1)) { worst=list[i].gap; where=(list[i].min+list[i].max)*.5f; }
+        return worst;
+    }
+    static void Seated()
+    {
+        var bad=new SortedDictionary<string,(int n,float worst,V at)>();
+        void Note(string kind,float gap,V at) { if(gap<=.02f) return; bad.TryGetValue(kind,out var o); bad[kind]=(o.n+1,Math.Max(o.worst,gap),gap>o.worst?at:o.at); }
+        foreach(var g in Country.Wild)
+        {
+            var m=new Model(); Country.Stand(m,g); Note(g.kind.ToString(),Hang(m,0,0,out var at),at);
+        }
+        for(int i=0;i<Country.Buttes.Length;i++)
+        {
+            var m=new Model(); Country.Tower(m,i); Note("Butte rocks",Hang(m,0,0,out var at),at);
+            // The whole rim has to be in the ground, not just part of it.
+            for(int t=0;t<m.colors.Count;t++) if(m.colors[t]==0xc98d5a)
+            {
+                V a=m.points[t*3],b=m.points[t*3+1],c=m.points[t*3+2];
+                // Each side of the skirt has its foot between its two lowest corners.
+                if(a.Y>b.Y) (a,b)=(b,a); if(b.Y>c.Y) (b,c)=(c,b); if(a.Y>b.Y) (a,b)=(b,a);
+                float turn=Math.Abs((b.X-a.X)*(b.X-a.X)+(b.Z-a.Z)*(b.Z-a.Z));
+                Note("Butte rim",a.Y-Country.Lie(a.X,a.Z),a);
+                if(turn>.01f && t%2==1) for(float f=.1f;f<1;f+=.1f) { V v=V.Lerp(a,b,f); Note("Butte rim",v.Y-Country.Lie(v.X,v.Z),v); }
+            }
+        }
+        for(int i=0;i<Country.Sites.Length;i++)
+        {
+            var s=Country.Sites[i]; var m=Landmarks.Build(i); float y=i==Country.Bridge?0:Country.Ground(s.x,i==Country.Spring?s.z-5:s.z);
+            if(i==Country.Bridge) continue;
+            for(int k=0;k<m.points.Count;k++) m.points[k]+=new V(0,y,0);
+            Note(s.name,Hang(m,s.x,s.z,out var at),at);
+        }
+        Note("Ranch yard",Hang(Frontier.Landscape(),.0001f,0,out var home),home);
+        Note("Main Street",Hang(MainStreet.Street(),Country.TownX,Country.TownZ,out var town),town);
+        foreach(var b in bad) Console.WriteLine("Floating "+b.Key+" x"+b.Value.n+", worst "+b.Value.worst.ToString("0.00")+" at "+b.Value.at);
+        Check(bad.Count==0,"Nothing hangs in the air");
     }
 
     public static void Main()
@@ -461,6 +525,7 @@ static class StateChecks
         var green=RanchState.Start(); green.Milestones(); Check(green.goals==0,"A new ranch has no goals ticked");
         green.At(2,-4).plant=Plant.Corn; green.Milestones(); Check(green.Goal(1) && !green.Goal(0),"Planting ticks one goal");
         green.At(2,-4).ClearPlant(); green.Dawn(false); green.Milestones(); Check(green.Goal(1) && green.Goal(3) && !green.Goal(8),"Goals stay ticked");
+        Seated();
         Console.WriteLine(count + " checks passed.");
     }
 }

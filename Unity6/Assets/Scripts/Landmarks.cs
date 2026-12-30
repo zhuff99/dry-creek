@@ -135,6 +135,7 @@ namespace DryCreek
             for(int i=0;i<3;i++) m.Box(-.85f+i*.85f,3.0f,.36f,.6f,.07f,.03f,Dark);
             // Trough, barrel and hitching rail.
             foreach(int s in new[]{-1,1}) { m.Box(-4.8f+s*.42f,.42f,.2f,.1f,.5f,2.2f,Timber); m.Box(-4.8f,.42f,.2f+s*1.05f,.9f,.5f,.1f,Timber); }
+            foreach(int s in new[]{-1,1}) m.Box(-4.8f,.09f,.2f+s*.75f,1.0f,.22f,.18f,Dark);
             m.Box(-4.8f,.22f,.2f,.8f,.12f,2.1f,Timber); m.Box(-4.8f,.56f,.2f,.76f,.04f,2.0f,0x3f8a90);
             m.Post(3.7f,1.5f,0,.45f,.32f,0x8d5f3c,14,1.12f); m.Post(3.7f,1.5f,.45f,.45f,.36f,0x8d5f3c,14,.89f); foreach(float y in new[]{.14f,.44f,.72f}) m.Post(3.7f,1.5f,y,.06f,.37f,Iron,14);
             HorseModels.Rail(m,0,-3.2f);
@@ -161,7 +162,7 @@ namespace DryCreek
             m.Rod(P(.75f,.22f,-.9f),P(2.65f,.24f,-.9f),.22f,.2f,Timber,10);
             m.Box(2.2f,.25f,2.2f,.8f,.5f,.6f,Pine); m.Box(2.35f,.62f,2.2f,.5f,.24f,.45f,Timber,0,16); Tools(m,2.2f,3.1f);
             // Gold pan, bright from use.
-            m.Post(3.2f,-.5f,.03f,.09f,.17f,0xa9b4b6,16,1.5f); m.Post(3.2f,-.5f,.09f,.02f,.2f,0x7d8a8c,16);
+            m.Post(3.2f,-.5f,0,.09f,.17f,0xa9b4b6,16,1.5f); m.Post(3.2f,-.5f,.07f,.02f,.2f,0x7d8a8c,16);
             m.Rod(P(-.9f,0,-2.6f),P(-.9f,1.7f,-2.6f),.05f,.045f,Timber,7); m.Rod(P(-.9f,1.6f,-2.6f),P(-3.4f,1.5f,-2.4f),.012f,.012f,Dark,5); m.Rod(P(-3.4f,0,-2.4f),P(-3.4f,1.6f,-2.4f),.05f,.045f,Timber,7);
             m.Box(-1.9f,1.2f,-2.5f,.5f,.65f,.03f,Red); m.Box(-2.7f,1.22f,-2.45f,.42f,.6f,.03f,0x5e7d9a);
         }
@@ -202,7 +203,7 @@ namespace DryCreek
             m.Post(-1.2f,-4.1f,0,.42f,.36f,0x8d5f3c,14,1.15f); foreach(float y in new[]{.08f,.3f}) m.Post(-1.2f,-4.1f,y,.05f,.41f,Iron,14); m.Post(-1.2f,-4.1f,.4f,.02f,.37f,0x4fb0a0,14);
             m.Box(1.4f,.36f,-4.3f,1.5f,.08f,.36f,Pine,0,8); foreach(int s in new[]{-1,1}) m.Box(1.4f+s*.6f,.18f,-4.3f-s*.08f,.1f,.34f,.3f,Timber,0,8);
             m.Box(1.6f,.43f,-4.3f,.5f,.05f,.32f,0xe9e2d0,0,14);
-            for(int i=0;i<14;i++) Frontier.Grass(m,m.Rand(-7,8),i%2==0?m.Rand(-4.6f,-3.4f):m.Rand(5.2f,6.4f),m.Rand(1.2f,2.4f),0x6f8a3c);
+            for(int i=0;i<14;i++) Frontier.Grass(m,m.Rand(-6,6),i%2==0?m.Rand(-4.6f,-3.4f):m.Rand(5.2f,6.4f),m.Rand(1.2f,2.4f),0x6f8a3c);
         }
 
         static void Mission(Model m)
@@ -221,7 +222,7 @@ namespace DryCreek
             foreach(int s in new[]{-1,1}) m.Box(s*.72f,4.35f,-4,.5f,1.7f,.72f,Adobe);
             m.Box(0,5.3f,-4,2.1f,.36f,.78f,Adobe); m.Box(0,5.6f,-4,1.2f,.3f,.7f,Adobe);
             m.Rod(P(-.55f,4.98f,-4),P(.55f,4.98f,-4),.05f,.05f,Timber,7);
-            m.Post(0,-4,4.38f,.12f,.34f,Brass,16,.86f); m.Post(0,-4,4.5f,.3f,.28f,Brass,16,.6f); m.Post(0,-4,4.24f,.16f,.05f,Iron,8);
+            m.Post(0,-4,4.72f,.24f,.045f,Iron,8); m.Post(0,-4,4.38f,.12f,.34f,Brass,16,.86f); m.Post(0,-4,4.5f,.3f,.28f,Brass,16,.6f); m.Post(0,-4,4.24f,.16f,.05f,Iron,8);
             m.Box(0,6.2f,-4,.1f,.95f,.1f,Timber); m.Box(0,6.35f,-4,.52f,.1f,.1f,Timber);
             // Roof beams that are left, and one that is not.
             foreach(float z in new[]{-2.6f,-.9f,3.1f}) m.Rod(P(-3.7f,2.95f,z),P(3.7f,3.0f,z),.13f,.12f,Timber,9);
@@ -249,6 +250,7 @@ namespace DryCreek
                 for(int i=0;i<13;i++) m.Box(s*(1.62f+i*.36f),.4f,-4.6f,.13f,.82f+.06f*(i%2),.045f,Grey,0,0,m.Rand(-4,4));
                 foreach(float y in new[]{.25f,.6f}) m.Box(s*3.8f,y,-4.56f,4.6f,.07f,.04f,Grey);
             }
+            foreach(int s in new[]{-1,1}) m.Post(s*.6f,-4.6f,2.24f,.16f,.018f,Dark,6);
             m.Box(0,2.45f,-4.6f,3.3f,.2f,.2f,Timber); m.Box(0,2.08f,-4.6f,1.7f,.42f,.08f,Grey); m.Box(0,2.08f,-4.65f,1.2f,.07f,.03f,Dark);
             Outskirts.Snag(m,-3.6f,3.4f,1.7f);
             for(int i=0;i<20;i++) Frontier.Grass(m,m.Rand(-5.5f,5.5f),m.Rand(-4.2f,5.4f),m.Rand(.8f,1.7f),0x9a8d3f);
@@ -259,17 +261,18 @@ namespace DryCreek
             // On its side with two wheels in the air.
             const float roll=82;
             var turn=System.Numerics.Quaternion.CreateFromAxisAngle(V.UnitX,roll*.0174533f);
-            V At(float x,float y,float z) => V.Transform(P(x,y-.95f,z),turn)+P(0,.72f,0);
+            V At(float x,float y,float z) => V.Transform(P(x,y-.95f,z),turn)+P(0,.60f,0);
             void Part(float x,float y,float z,float w,float h,float d,int color) { V p=At(x,y,z); m.Box(p.X,p.Y,p.Z,w,h,d,color,roll); }
             Part(0,1.1f,0,2.1f,1.15f,1.25f,Red); Part(0,1.72f,0,2.35f,.09f,1.45f,Dark); Part(0,.5f,0,2.3f,.1f,1.2f,Dark);
             foreach(int s in new[]{-1,1}) foreach(int f in new[]{-1,0,1}) { Part(f*.62f,1.32f,s*.635f,.42f,.5f,.03f,0x1d1518); Part(f*.62f,.82f,s*.635f,.46f,.34f,.03f,Brass); }
             Part(1.5f,.95f,0,.7f,.1f,1.2f,Timber); Part(-1.35f,.85f,0,.6f,.08f,1.1f,Timber);
+            foreach(float x in new[]{-.95f,1.05f}) m.Rod(At(x,.42f,-.86f),At(x,.42f,.86f),.06f,.06f,Timber,8);
             foreach(var (x,s,r) in new[]{(-.95f,1,.62f),(-.95f,-1,.62f),(1.05f,1,.48f)}) { V at=At(x,.42f,s*.82f); Outskirts.Wheel(m,at,V.Transform(V.UnitZ,turn),r); }
             Outskirts.Wheel(m,P(-2.9f,.08f,-1.5f),P(.1f,1,.12f),.48f);
-            m.Rod(P(1.7f,.35f,.2f),P(4.1f,.08f,.9f),.05f,.04f,Timber,7);
+            m.Rod(P(1.7f,.35f,.2f),P(4.1f,.03f,.9f),.05f,.04f,Timber,7);
             // Trunks thrown clear, and the strongbox.
             m.Box(2.5f,.25f,-.8f,.85f,.48f,.55f,0x5a4a42,0,14); foreach(float o in new[]{-.27f,.27f}) m.Box(2.5f+o,.25f,-.8f-o*.24f,.07f,.51f,.58f,Iron,0,14); m.Box(2.42f,.3f,-1.09f,.14f,.16f,.05f,Brass,0,14);
-            m.Box(-1.7f,.2f,-1.9f,.9f,.4f,.5f,0x8d5f3c,0,-32); m.Box(-2.1f,.09f,.9f,.5f,.06f,.7f,0xe2caa0,0,20); m.Box(.4f,.06f,-2.2f,.6f,.05f,.4f,0x5e7d9a,0,50);
+            m.Box(-1.7f,.2f,-1.9f,.9f,.4f,.5f,0x8d5f3c,0,-32); m.Box(-2.1f,.09f,.9f,.5f,.06f,.7f,0xe2caa0,0,20); m.Box(.4f,.03f,-2.2f,.6f,.05f,.4f,0x5e7d9a,0,50);
             for(int i=0;i<9;i++) Frontier.Grass(m,m.Rand(-2.6f,3.2f),i%2==0?1.3f:-1.5f,m.Rand(1,1.8f),0x9a8d3f);
         }
 
