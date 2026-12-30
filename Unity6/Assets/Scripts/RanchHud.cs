@@ -10,7 +10,8 @@ namespace DryCreek
         static readonly int[] stock={0,1,10,5,4,2,3,7,8}, jobs={6,9};
         static readonly Color Ebony=new(.105f,.075f,.066f,.95f), Ivory=new(1,.945f,.803f),
             Gold=new(.993f,.706f,.31f), Muted=new(.811f,.727f,.601f), Ocean=new(.29f,.795f,.78f);
-        float Scale => Mathf.Min(Screen.width/1280f, Screen.height/720f);
+        // The tallest panels have no room to grow past 5%.
+        float Scale => Mathf.Min(Screen.width/1280f, Screen.height/720f)*(designing || mapOpen || ledger || devOpen?Mathf.Min(prefs.size,1.05f):prefs.size);
         float Width => Screen.width/Scale;
         float Height => Screen.height/Scale;
         Rect Slot(int i,bool grid=false) => new(Width/2-290+i%9*65,grid?Height/2-85+i/9*65:Height-86,60,60);
@@ -46,7 +47,7 @@ namespace DryCreek
             if(OverTuner()) return true;
 #endif
             Vector2 mouse=Input.mousePosition;
-            return mouse.y<130*Scale && Mathf.Abs(mouse.x-Screen.width/2f)<310*Scale ||
+            return mouse.y<130*Scale && Mathf.Abs(mouse.x-Screen.width/2f)<310*Scale || mouse.y<58*Scale && mouse.x<314*Scale ||
                    mouse.y>Screen.height-108*Scale && (mouse.x<275*Scale || mouse.x>Screen.width-235*Scale);
         }
 
@@ -91,9 +92,9 @@ namespace DryCreek
 
         void Title()
         {
-            float x=Width-463,y=Height/2-222;
+            float x=Width-463,y=Height/2-252;
             Fill(new Rect(0,0,Width,Height),new Color(.083f,.042f,.044f,.16f));
-            Frame(x,y,396,444);
+            Frame(x,y,396,504);
             void Label(float top,string value,int size,Color ink,bool heading=false) =>
                 Text(x+12,y+top,372,value,size,ink,heading,TextAnchor.MiddleCenter);
             Label(28,"D R Y   C R E E K",35,Gold,true);
@@ -113,9 +114,11 @@ namespace DryCreek
                 if(hasSave) confirmNew=true;
                 else StartDay(false);
             }
-            if(Button(new(x+31,y+315,214,44),"Dev ranch","F2")) { EnterDev(); return; }
-            if(Button(new(x+256,y+315,109,44),"Quit")) Application.Quit();
-            Label(381,saveMessage==""?"Enter    Play":saveMessage,15,Muted);
+            if(Button(new(x+31,y+327,161,44),"Field guide","H")) { OpenGuide(); return; }
+            if(Button(new(x+204,y+327,161,44),"Settings","Esc")) { OpenSettings(); return; }
+            if(Button(new(x+31,y+383,214,44),"Dev ranch","F2")) { EnterDev(); return; }
+            if(Button(new(x+256,y+383,109,44),"Quit")) Application.Quit();
+            Label(445,saveMessage==""?"Enter    Play":saveMessage,15,Muted);
         }
 
         void OnGUI()
@@ -129,7 +132,7 @@ namespace DryCreek
                 Fill(new Rect(Width-258,153,234,36),Ebony);
                 Text(Width-254,158,226,"F2   TEST   /   SAVING OFF",14,Ocean,true,TextAnchor.MiddleCenter);
             }
-            if(title) { Title(); GUI.matrix=old; return; }
+            if(title) { if(settingsOpen) SettingsMenu(); else if(guideOpen) Guide(); else Title(); GUI.matrix=old; return; }
             if(designing) { DesignHud(); GUI.matrix=old; return; }
             if(mapOpen)
             {
@@ -145,6 +148,7 @@ namespace DryCreek
                     float px=p.x/Scale, py=Height-p.y/Scale;
                     Text(px-115,py-15,230,MainStreet.Signs[i],17,Gold,true,TextAnchor.MiddleCenter);
                 }
+            if(paused) { if(settingsOpen) SettingsMenu(); else Guide(); GUI.matrix=old; return; }
             Frame(24,22,241,126);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);
@@ -190,8 +194,7 @@ namespace DryCreek
                     Center(Height-123,label,17,Ivory,true);
                     Slots(false,false);
                 }
-                Fill(new Rect(23,Height-55,203,33),Ebony);
-                Text(34,Height-52,188,"H    Guide      Tab    Pack",15,Ivory);
+                CornerKeys();
                 if(armed)
                 {
                     Vector2 cursor=Event.current.mousePosition;
@@ -220,7 +223,6 @@ namespace DryCreek
                 else if(storing) Chest();
                 else if(backpack) Pack();
                 else if(building) QuickPlans();
-                else Guide();
             }
             if(livery) LiveryHud();
 #if UNITY_EDITOR
@@ -479,31 +481,6 @@ namespace DryCreek
                 Center(y+471,Time.time<noticeUntil?notice:store?"Shift + click   Buy up to ten seeds or rounds":"",16,Gold);
             }
             Center(y+509,"E    Close",16,Muted);
-        }
-
-        void Guide()
-        {
-            float x=Width/2-310,y=Height/2-277;
-            Frame(x,y,620,554);
-            Center(y+14,"Dry Creek",31,Gold,true);
-            Center(y+61,"RANCH FIELD GUIDE     /     PAUSED",14,Muted);
-            string[] lines={
-                "WASD   Move    •    Shift   Sprint    •    M   Map    •    Wheel   Zoom    •    C   Reset",
-                "1–9   Equip     •     Tab   Backpack     •     Left click   Work     •     Shift   Work a row",
-                "Hoe bare plots, sow seeds, then water each growing plant daily.",
-                "B   Construction    •    Right click with saw   Quick plans    •    F2   Dev tools",
-                "Barn    18 wood + 6 stone     •     L   Ledger     •     F   Feed     •     R   Water",
-                "B → Ranch → Pasture    •    P at a gate or in the barn toggles grazing",
-                "Hay seeds    •    Water 3 days, cut with scythe    •    Store 7 hay per animal",
-                "Livery in town    $240    •    E   Ride or hitch    •    Shift   Gallop    •    Z   Whistle",
-                "East road   Town     •     E   Doors, counters and water     •     Q   Holster before trading",
-                "E   Ship a stack at the crate   /   Shift + E   Ship harvest   /   E   Bed after 8 PM",
-                "Hold T to speed time. Coyotes arrive at 10 PM. Pass out at 2 AM.",
-                "Q   Draw     •     Hold right   Aim     •     Left   Fire     •     Hold R   Reload"
-            };
-            for(int i=0;i<lines.Length;i++) Text(x+26,y+95+31*i,575,lines[i],16,Ivory);
-            Center(y+469,state.Season+"   "+state.SeasonDay+" / 7      •      Winter hay   "+state.hay+" / "+state.WinterNeed+"      •      6 PM   Herd returns",16,Ocean);
-            Center(y+508,"H   /   Resume",16,Gold,true);
         }
     }
 }

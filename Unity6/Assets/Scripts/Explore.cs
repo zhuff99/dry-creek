@@ -175,7 +175,7 @@ namespace DryCreek
 
         void OpenMap()
         {
-            ClosePanels(); paused=false; mapOpen=!mapOpen;
+            ClosePanels(); CloseMenus(); mapOpen=!mapOpen;
             if(!mapOpen) return;
             wideMap=Outdoors && !OnRanch;
             if(!wideMap) DrawMap();

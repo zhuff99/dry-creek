@@ -22,7 +22,7 @@ namespace DryCreek
         bool Panel => backpack || shopping || building || ledger || station!=null;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
-        bool armed, aiming, shopping, paused, attacked;
+        bool armed, aiming, shopping, attacked;
         float cooldown, reload, grace, noticeUntil;
         string prompt="", notice="", target="";
         Plot last;
@@ -42,6 +42,7 @@ namespace DryCreek
             sound=gameObject.AddComponent<AudioSource>();
             sound.playOnAwake=false;
             gun=Revolver.Read();
+            LoadPrefs();
             InitHud();
             InitAudio();
             InitHorse();
@@ -232,7 +233,7 @@ namespace DryCreek
                 if(designing) EndBuild();
                 if(livery) LeaveLivery();
                 if(devOpen) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
-                else { ClosePanels(); mapOpen=paused=false; EnterDev(); }
+                else { ClosePanels(); CloseMenus(); mapOpen=false; EnterDev(); }
                 return;
             }
             if(devOpen)
@@ -242,7 +243,8 @@ namespace DryCreek
             }
             if(title)
             {
-                if(Input.GetKeyDown(KeyCode.Escape)) confirmNew=false;
+                if(confirmNew && Input.GetKeyDown(KeyCode.Escape)) { confirmNew=false; return; }
+                if(MenuKeys() || paused) { GuideKeys(); return; }
                 if(Input.GetKeyDown(KeyCode.Return) && !confirmNew) StartDay(hasSave);
                 else view.Draw(state,pos,face,false,false,dt);
                 return;
@@ -276,7 +278,7 @@ namespace DryCreek
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.H))
             {
                 if(layingPasture && !Panel && !mapOpen && !paused) layingPasture=false;
-                else if(mapOpen) mapOpen=false; else if(Panel) ClosePanels(); else paused=!paused;
+                else if(mapOpen) mapOpen=false; else if(Panel) ClosePanels(); else MenuKeys();
                 view.Selection(null);
                 return;
             }
@@ -285,6 +287,7 @@ namespace DryCreek
                 OpenMap(); return;
             }
             if(mapOpen && Input.GetKeyDown(KeyCode.Tab)) { TurnMap(); return; }
+            if(guideOpen) GuideKeys();
             if(paused || mapOpen) return;
 #if UNITY_EDITOR
             if(Input.GetKeyDown(KeyCode.F3)) tuning=!tuning;
@@ -299,7 +302,7 @@ namespace DryCreek
             if(Panel && Input.GetKeyDown(KeyCode.E)) { ClosePanels(); return; }
             cooldown-=dt; grace-=dt; reload-=dt;
             float old=state.minutes;
-            state.Tick(dt,Input.GetKey(KeyCode.T));
+            Pass(dt,Input.GetKey(KeyCode.T));
             if(freeze) state.minutes=old;
             if(state.minutes>=1560 || state.health<=0) { Dawn(true); return; }
             if(old<RanchState.Dusk && state.minutes>=RanchState.Dusk && state.turnout && !state.Winter)
@@ -320,7 +323,7 @@ namespace DryCreek
             aiming=Outdoors && !InTown && !Panel && armed && Input.GetMouseButton(1);
             if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.C)) view.ResetCamera(pos);
             bool orbit=!Panel && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
-            if(!Panel) view.Orbit(orbit?Input.GetAxisRaw("Mouse X")*4:0,orbit?-Input.GetAxisRaw("Mouse Y")*3:0,Input.mouseScrollDelta.y*1.28f);
+            if(!Panel) view.Orbit(orbit?Input.GetAxisRaw("Mouse X")*4*prefs.turn:0,orbit?Input.GetAxisRaw("Mouse Y")*(prefs.invert?3:-3)*prefs.turn:0,Input.mouseScrollDelta.y*1.28f*prefs.zoom);
 
             Vector3 move=Vector3.ClampMagnitude(view.Forward*Input.GetAxisRaw("Vertical")+view.Right*Input.GetAxisRaw("Horizontal"),1);
             Vector3 before=pos;

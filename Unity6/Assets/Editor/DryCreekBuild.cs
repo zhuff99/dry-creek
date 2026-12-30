@@ -57,7 +57,7 @@ public static class DryCreekBuild
             // Pass -buildFolder to build beside a copy that is still running.
             var args=Environment.GetCommandLineArgs();
             int at=Array.IndexOf(args,"-buildFolder");
-            string folder=at>=0 && at+1<args.Length?args[at+1]:"Builds/Saddle";
+            string folder=at>=0 && at+1<args.Length?args[at+1]:"Builds/Country";
             Directory.CreateDirectory(folder);
             var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes=new[]{Scene},locationPathName=folder+"/Dry Creek.exe",

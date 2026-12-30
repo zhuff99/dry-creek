@@ -567,8 +567,35 @@ namespace DryCreek
                 case 635: timer=Time.realtimeSinceStartup; break;
                 case 835:
                     Debug.Log("Average frame "+((Time.realtimeSinceStartup-timer)*5).ToString("0.00")+" ms at "+Screen.width+" x "+Screen.height);
-                    Debug.Log("Home route PASSED");
-                    Application.Quit(0); break;
+                    Change(Place.Ranch,new(0,0,-6),Vector3.back); noticeUntil=bannerUntil=0;
+                    var kept=JsonUtility.FromJson<Preferences>("{\"music\":7,\"zoom\":0.5,\"day\":2}"); kept.Tidy();
+                    Require(kept.music==1 && kept.zoom==.5f && kept.day==2 && kept.master==1,"settings read back");
+                    float noon=state.minutes; prefs.day=2; Pass(1,false); float slow=state.minutes-noon;
+                    noon=state.minutes; prefs.day=1; Pass(1,false); Require(Mathf.Abs(state.minutes-noon-slow*2)<.01f,"longer days");
+                    OpenSettings(); Require(paused && settingsOpen && !guideOpen,"settings open"); break;
+                case 838: ScreenCapture.CaptureScreenshot("settings.png"); break;
+                case 840: confirmQuit=true; break;
+                case 842: ScreenCapture.CaptureScreenshot("settings-quit.png"); break;
+                case 844:
+                    CloseMenus(); Require(!paused,"settings close"); timer=Time.realtimeSinceStartup;
+                    OpenGuide(); Require(paused && guideOpen && !settingsOpen,"guide open");
+                    Debug.Log("Guide bound in "+((Time.realtimeSinceStartup-timer)*1000).ToString("0")+" ms with "+plates.Count+" pictures");
+                    foreach(var plate in plates) Require(plate.Value,"picture of "+plate.Key);
+                    for(int i=0;i<Tabs.Length;i++) Require(Array.Exists(Spreads,s=>s.tab==i),"pages for "+Tabs[i].name);
+                    break;
+            }
+            // Every spread in the guide, one after another.
+            if(frame>=846)
+            {
+                int page=(frame-846)/4;
+                if(page==Spreads.Length)
+                {
+                    Require(bookSpill=="","every page fits    "+bookSpill);
+                    CloseMenus(); Require(!paused,"guide closes");
+                    Debug.Log("Home route PASSED"); Application.Quit(0);
+                }
+                else if(page<Spreads.Length && (frame-846)%4==0) { spread_=page; flipAt=-9; }
+                else if(page<Spreads.Length && (frame-846)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
             if(!Panel && !livery) Interact(false);
             if(frame>430) HorseTick(1f/60);

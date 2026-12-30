@@ -1,6 +1,6 @@
 # Dry Creek | Horses, construction and production in Unity 6
 
-Open `Builds/Saddle/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Foundry`, `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
+Open `Builds/Country/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Saddle`, `Builds/Foundry`, `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
 
 ## Developer tools
 
@@ -10,6 +10,12 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
 - Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
+
+## Field guide and settings
+
+Press **H** for the field guide, a leather book with a tab for each part of the game: starting out, controls, farming, clearing, building, animals, goods, the horse, the town, the country, danger and the seasons. Its checklist ticks itself off as you play. The pages read prices, recipes and tool levels from the game, and the pictures are taken from the game's own models the first time the book opens. The words are in `GuidePages.cs` and the binding is in `GuideBook.cs`.
+
+Press **Escape** for the settings: volume for everything, music and effects, camera speed and direction, full screen, vsync, text size and the length of a day. They are kept in `settings.json` beside the saves and apply to every ranch. Both menus pause the game and open from the title screen.
 
 ## Keep a horse
 
@@ -142,7 +148,8 @@ Follow the road east to reach Main Street. The general store is open from 6 AM t
 | Hammer | Click a damaged piece or press F by the front door. One wood repairs one point. |
 | E, Shift, Z, F with a horse | Ride, dismount or hitch. Gallop. Whistle. Feed, water and brush. |
 | Q, hold right mouse, left mouse, hold R | Draw or holster, aim, fire on the ranch, reload one cartridge at a time |
-| H or Escape | Close a panel or pause and show the field guide |
+| H | Open or close the field guide. A and D or the wheel turn the page, W and S change tabs. |
+| Escape | Close what is open, or open the settings |
 
 Time runs while browsing inventory and shops. Water corn four times and beans three times. Beans regrow after two more waterings. Two dry nights trigger a warning and a third kills the plant. Ripe produce can wait. Coyotes start raiding at 10 PM when you are outside on the ranch. Each point of cabin damage reduces the next morning's energy by five. A gate admits the rancher and blocks coyotes. Hire the carpenter for overnight repairs or mend individual pieces with a hammer.
 
@@ -154,7 +161,7 @@ On Windows, the Godot option reads `%APPDATA%/Godot/app_userdata/Dry Creek/ranch
 
 ## Development and checks
 
-Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Saddle`.
+Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Country`.
 
 Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log. The line above it gives the average frame time with the camera pulled back over the ranch.
 

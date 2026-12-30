@@ -458,6 +458,9 @@ static class StateChecks
         Check(rider.Ship()==0 && RanchState.Price(Tool.Nugget)>0,"Gold sells at the store only");
         rider.Pan(); Check(rider.panned==rider.day && rider.minutes==390 && rider.Pan().Contains("tomorrow"),"Pan once a day");
         rider.energy=20; rider.limit=60; rider.health=3; Check(rider.Soak() && !rider.Soak() && rider.energy==100 && rider.health==10,"Soak once a day");
+        var green=RanchState.Start(); green.Milestones(); Check(green.goals==0,"A new ranch has no goals ticked");
+        green.At(2,-4).plant=Plant.Corn; green.Milestones(); Check(green.Goal(1) && !green.Goal(0),"Planting ticks one goal");
+        green.At(2,-4).ClearPlant(); green.Dawn(false); green.Milestones(); Check(green.Goal(1) && green.Goal(3) && !green.Goal(8),"Goals stay ticked");
         Console.WriteLine(count + " checks passed.");
     }
 }

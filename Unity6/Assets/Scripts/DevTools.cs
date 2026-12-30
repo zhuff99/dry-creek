@@ -28,7 +28,8 @@ namespace DryCreek
         void ResetTestPanels()
         {
             livery=false;
-            mapOpen=paused=confirmNew=designing=layingPasture=false;
+            CloseMenus();
+            mapOpen=confirmNew=designing=layingPasture=false;
             summaryTime=fade=noticeUntil=0;
             lift=confirmRemove=null; last=null; waypoint=null;
         }

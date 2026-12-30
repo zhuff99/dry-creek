@@ -41,7 +41,7 @@ namespace DryCreek
         }
 
         // Sets up a small studio, lends out its camera, and packs it away again.
-        void Pictures(System.Action<System.Func<Model,Quaternion,Texture2D>> session)
+        void Pictures(System.Action<System.Func<Model,Quaternion,Texture2D>> session,int PhotoSize=RanchGame.PhotoSize)
         {
             var rig=new GameObject("Item camera"){hideFlags=HideFlags.HideAndDontSave};
             var lens=rig.AddComponent<Camera>();

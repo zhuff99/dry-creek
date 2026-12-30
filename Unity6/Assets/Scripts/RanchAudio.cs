@@ -34,7 +34,7 @@ namespace DryCreek
         {
             float riverDistance=Mathf.Min(Country.CreekDistance(pos.x,pos.z)-2,(Mathf.Sqrt(RanchLand.Shore(pos.x,pos.z))-1)*6+3);
             float near=place==Place.Ranch && !title ? Mathf.Clamp01(1-riverDistance/12):0;
-            river.volume=Mathf.Lerp(river.volume,.63f*near*near,4*dt);
+            river.volume=Mathf.Lerp(river.volume,.63f*near*near*prefs.effects,4*dt);
             if(summaryTime>0)
             {
                 music.volume=Mathf.MoveTowards(music.volume,0,dt/1.2f);
@@ -65,8 +65,9 @@ namespace DryCreek
                 if(!music.clip) { gap=15; passes=0; return; }
                 music.Play(); passes--; finishingPair=passes==0;
             }
-            float volume=Mathf.Pow(10,(gains[track]-6)/20);
-            music.volume=Mathf.MoveTowards(music.volume,volume,dt*volume/1.2f);
+            float full=Mathf.Pow(10,(gains[track]-6)/20);
+            // At the default of 70% the music plays as loud as it always has.
+            music.volume=Mathf.MoveTowards(music.volume,Mathf.Min(1,full*prefs.music/.7f),dt*full/1.2f);
         }
     }
 }

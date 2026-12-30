@@ -209,6 +209,7 @@ namespace DryCreek
         public string Dawn(bool fainted)
         {
             int lost = 0, urgent = 0;
+            Milestones();
             foreach (var p in plots)
                 if(Winter && p.plant==Plant.Hay) p.wet=false;
                 else p.Overnight(ref lost, ref urgent);

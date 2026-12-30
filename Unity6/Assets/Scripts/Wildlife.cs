@@ -11,19 +11,25 @@ namespace DryCreek
         float spread=16;
         readonly Transform[] guides=new Transform[4];
 
+        static Model Rattler()
+        {
+            var snake=new Model{round=true};
+            for(int k=0;k<16;k++)
+            {
+                float t=k*.56f;
+                snake.Rock(Mathf.Cos(t)*.26f,.093f+.015f*k,Mathf.Sin(t)*.26f,.137f,.11f,.137f,k%3==0?0x583333:0xbd6b2d,6);
+            }
+            snake.Rock(0,.43f,-.24f,.169f,.127f,.197f,0xe79334);
+            for(int s=-1;s<=1;s+=2) snake.Rock(s*.092f,.461f,-.398f,.033f,.032f,.028f,0x2e1d22);
+            return snake;
+        }
+
         void InitAnimals()
         {
             for(int i=0;i<3;i++)
             {
                 animals[i]=view.Make("Coyote",FarmModels.Coyote(),Vector3.zero);
-                var snake=new Model{round=true};
-                for(int k=0;k<16;k++)
-                {
-                    float t=k*.56f;
-                    snake.Rock(Mathf.Cos(t)*.26f,.093f+.015f*k,Mathf.Sin(t)*.26f,.137f,.11f,.137f,k%3==0?0x583333:0xbd6b2d,6);
-                }
-                snake.Rock(0,.43f,-.24f,.169f,.127f,.197f,0xe79334);
-                for(int s=-1;s<=1;s+=2) snake.Rock(s*.092f,.461f,-.398f,.033f,.032f,.028f,0x2e1d22);
+                var snake=Rattler();
                 animals[i+3]=view.Make("Rattlesnake",snake,new(i==1?-14:13,0,i==2?-6:i==1?-8:-3));
                 animals[i+9]=view.Make("Range rattler",snake,Vector3.zero);
                 var bottle=new Model();
