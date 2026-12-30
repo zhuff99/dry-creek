@@ -364,7 +364,7 @@ namespace DryCreek
                 if(!Jumping && OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
-            aiming=Outdoors && !InTown && !Panel && !Jumping && armed && Input.GetMouseButton(1);
+            aiming=Outdoors && !Panel && !Jumping && armed && Input.GetMouseButton(1);
             if(Input.GetKeyDown(KeyCode.Space)) StartJump();
             bool orbit=CameraInput();
 
@@ -386,12 +386,12 @@ namespace DryCreek
             if(Outdoors) Discover();
             TownSounds(dt); AnvilTick(dt);
             if(!Jumping && !Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
-            if(!aiming) HideCone();
+            if(!armed) filling=false;
             if(Outdoors)
             {
                 if(!Panel && !Jumping)
                 {
-                    if(armed) Gun(aim,overHud,dt,move.sqrMagnitude>.01f);
+                    if(armed) Gun(overHud,dt,move.sqrMagnitude>.01f);
                     else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
                     else view.Selection(null);
@@ -410,7 +410,8 @@ namespace DryCreek
             if(riding) { Ride(move,dt,fast); return; }
             bool careful=aiming || armed && reload>0;
             sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
-            float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1)*Wading;
+            // A walking jump springs forward, so it still carries over a fence.
+            float speed=(sprinting?8.26f:careful?3.9f*gun.walk:Jumping?4.54f:3.9f)*Wading;
             // Accelerate the actual motion vector, not just its length. Integrate in
             // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
             Vector3 goal=move*speed;
@@ -420,7 +421,7 @@ namespace DryCreek
                 float step=Mathf.Min(time,.0125f);
                 JumpStep(step);
                 bool reverse=Vector3.Dot(footVelocity,goal)<0;
-                float rate=view.jump.airborne?(brake?6:15):brake?80:reverse?96:sprinting?68:38;
+                float rate=view.jump.airborne?(brake?6:15):brake?(footVelocity.sqrMagnitude>20?84:56):reverse?80:sprinting?60:30;
                 footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
                 if(footVelocity.sqrMagnitude<.0001f && brake) continue;
                 Vector3 delta=footVelocity*step;

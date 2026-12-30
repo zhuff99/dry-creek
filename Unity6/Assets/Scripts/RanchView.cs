@@ -27,7 +27,6 @@ namespace DryCreek
         readonly Vector4[] lanterns=new Vector4[16];
         int lampCount;
         public Transform World => root;
-        float flash,shot;
         float yaw, pitch = 37, distance = 19, phase;
         Vector3 center;
         float eyeback=21.5f;
@@ -326,17 +325,6 @@ namespace DryCreek
             }
         }
 
-        public void Shoot(Vector3 pos,Vector3 direction,float reach)
-        {
-            Vector3 start=muzzle.position;
-            Fire();
-            Vector3 path=pos+direction*reach+Vector3.up*(Level(pos+direction*reach)+.57f)-start;
-            tracer.SetPositionAndRotation(start,Quaternion.LookRotation(path));
-            shot=path.magnitude;
-            tracer.localScale=new Vector3(1,1,shot);
-            tracer.gameObject.SetActive(true);
-            flash=.09f;
-        }
         public void ResetCamera(Vector3 pos)
         {
             yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*(.85f+Height(pos));
@@ -349,7 +337,7 @@ namespace DryCreek
             yaw+=spin;
             if(Following)
             {
-                pitch=Mathf.Clamp(pitch+tilt,-15,68);
+                pitch=Mathf.Clamp(pitch+tilt,focusBlend>.5f?-32:Mathf.Min(pitch,-15),68);
                 followZoom=Mathf.Clamp(followZoom-zoom*.38f,3.45f,9.5f);
                 return;
             }
@@ -431,14 +419,7 @@ namespace DryCreek
                 hurt.SetFloat("_Hurt",pulse/.31f);
                 foreach(var part in avatar) part.SetPropertyBlock(hurt);
             }
-            if(tracer.gameObject.activeSelf)
-            {
-                // The streak thins out as it fades.
-                flash-=dt;
-                float thin=Mathf.Clamp01(flash/.09f);
-                tracer.localScale=new Vector3(thin,thin,shot);
-                if(flash<=0) tracer.gameObject.SetActive(false);
-            }
+            DrawGunfire(dt);
             if(!riding && face.sqrMagnitude>.001f) Turn(face,aiming,dt);
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);

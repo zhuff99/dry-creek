@@ -8,8 +8,6 @@ namespace DryCreek
         readonly float[] wait=new float[12], anger=new float[3];
         readonly int[] life=new int[12];
         bool howled;
-        float spread=16;
-        readonly Transform[] guides=new Transform[4];
 
         static Model Rattler()
         {
@@ -42,23 +40,18 @@ namespace DryCreek
             rail.Box(0,.78f,0,3.6f,.144f,.29f,0x7c432c);
             for(int s=-1;s<=1;s+=2) rail.Box(s*1.53f,.35f,0,.16f,.81f,.16f,0x994626);
             view.Make("Practice rail",rail,new(-9.74f,0,2.1f));
-            for(int i=0;i<4;i++)
-            {
-                var line=new Model();
-                line.Box(0,0,.5f,i<2?.013f:.026f,.011f,1,i==3?0xff3824:i==2?0xffdf73:0xb99b70);
-                guides[i]=view.Make("Aim",line,Vector3.zero,null,2);
-            }
-            HideCone();
             ResetAnimals();
         }
 
         void ResetAnimals()
         {
-            attacked=howled=false; grace=cooldown=reload=0; spread=gun.snap;
+            attacked=howled=filling=false; grace=cooldown=reload=trigger=markTime=0; spread=gun.snap;
+            view.RestoreGame();
             for(int i=0;i<12;i++)
             {
                 life[i]=i<3?2:1;
                 animals[i].gameObject.SetActive(i>=3);
+                animals[i].rotation=Quaternion.identity; toppled[i]=0;
                 wait[i]=0;
                 if(i<3) anger[i]=0;
             }
@@ -99,83 +92,6 @@ namespace DryCreek
             }
         }
 
-        void Gun(Vector3 aim,bool blocked,float dt,bool walking)
-        {
-            view.Selection(null);
-            if(aiming && (aim-pos).sqrMagnitude>.01f) face=(aim-pos).normalized;
-            spread=aiming?Mathf.MoveTowards(spread,walking?gun.moving:gun.steady,dt*Mathf.Abs(gun.snap-gun.steady)/gun.settle):gun.snap;
-            if(Input.GetKey(KeyCode.R) && state.loaded<6 && state.reserve>0 && reload<=0)
-            {
-                state.loaded++; state.reserve--; reload=gun.load; view.Reload(gun.load); Play("Menu8");
-            }
-            if(aiming) AimCone();
-            if(!aiming || blocked || !Input.GetMouseButtonDown(0) || cooldown>0) return;
-            if(state.loaded==0) { Play("Move2"); Tell("Hold R to reload."); return; }
-            Shoot(Quaternion.AngleAxis((Random.value+Random.value-1)*spread*.5f,Vector3.up)*face);
-        }
-
-        void HideCone()
-        {
-            foreach(var guide in guides) guide.gameObject.SetActive(false);
-        }
-
-        void AimCone()
-        {
-            HideCone();
-            for(int i=0;i<3;i++)
-            {
-                var dir=i==2?face:Quaternion.AngleAxis((i==0?-spread:spread)*.5f,Vector3.up)*face;
-                int hit=Trace(dir,out float range);
-                if(range<=.52f) continue;
-                var guide=guides[i==2 && hit>=0?3:i];
-                Vector3 start=pos+dir*.49f+Vector3.up*(Country.Ground(pos.x,pos.z)+.94f+view.SaddleLift);
-                Vector3 end=pos+dir*range, path=end+Vector3.up*(Country.Ground(end.x,end.z)+.57f)-start;
-                guide.SetPositionAndRotation(start,Quaternion.LookRotation(path));
-                guide.localScale=new Vector3(1,1,path.magnitude);
-                guide.gameObject.SetActive(true);
-            }
-        }
-
-        int Trace(Vector3 line,out float reach)
-        {
-            int hit=-1;
-            reach=gun.reach;
-            for(float step=.35f;step<reach;step+=.14f)
-            {
-                var at=pos+step*line;
-                var p=state.At(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z));
-                if(!Country.Ranch(at.x,at.z) && Country.Blocked(at.x,at.z) || p!=null && Growth.Of(p.obstacle).solid ||
-                    Mathf.Abs(at.x+4.6f)<2.46f && at.z>2.35f && at.z<6.3f ||
-                    Mathf.Abs(at.x-10.4f)<1.72f && Mathf.Abs(at.z-2.83f)<1.09f)
-                { reach=step; break; }
-            }
-            for(int i=0;i<animals.Length;i++)
-            {
-                if(!animals[i].gameObject.activeSelf) continue;
-                Vector3 v=animals[i].position-pos; v.y=0;
-                float along=Vector3.Dot(line,v);
-                if(along>=0 && along<reach && (v-line*along).magnitude<(i<3?.61f:.42f))
-                { reach=along; hit=i; }
-            }
-            return hit;
-        }
-
-        void Shoot(Vector3 line)
-        {
-            state.loaded--; cooldown=gun.interval; spread=Mathf.Min(gun.snap,spread+gun.recoil); Play("Explosion3");
-            int hit=Trace(line,out float reach);
-            view.Shoot(pos,line,reach); Spook();
-            if(hit<0) return;
-            if(hit<3) anger[hit]=6;
-            Play("Hit7");
-            if(--life[hit]>0) return;
-            animals[hit].gameObject.SetActive(false);
-            if(hit>=6 && hit<9) { Tell("Bottle smashed!"); return; }
-            Tool loot=hit<3?Tool.Pelt:Tool.Meat;
-            if(state.Add(loot,1)) { Tell(RanchState.Names[(int)loot]+"    /    $"+RanchState.Price(loot)); view.Equip(tool,armed); }
-            else Drop(new Stack(loot,1),animals[hit].position,false);
-        }
-
         void Bite()
         {
             if(god || grace>0) return;
@@ -185,6 +101,7 @@ namespace DryCreek
 
         void Wildlife(float dt)
         {
+            Topple(dt);
             for(int i=3;i<12;i++)
             {
                 if(i>5 && i<9 || life[i]==0) continue;
@@ -202,7 +119,7 @@ namespace DryCreek
             if(state.minutes<1320) return;
             if(!attacked)
             {
-                attacked=true; Tell(!OnRanch?"It's past 10 PM.    /    Coyotes are at the ranch.":"Coyotes!    Q draw    /    Hold right + left click    /    R reload",6);
+                attacked=true; Tell(!OnRanch?"It's past 10 PM.    /    Coyotes are at the ranch.":"Coyotes!    Q draw    /    Hold right to aim, left to fire    /    R reload",6);
                 for(int i=0;i<3;i++)
                 {
                     animals[i].gameObject.SetActive(true);

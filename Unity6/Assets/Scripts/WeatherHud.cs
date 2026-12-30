@@ -60,7 +60,7 @@ namespace DryCreek
 
         void OpenForecast()
         {
-            ClosePanels(); forecastOpen=true; view.Selection(null); HideCone(); Play("Menu8");
+            ClosePanels(); forecastOpen=true; view.Selection(null); Play("Menu8");
         }
 
         void WeatherShortcut()

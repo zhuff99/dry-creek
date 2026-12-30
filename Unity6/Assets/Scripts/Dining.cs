@@ -24,7 +24,7 @@ namespace DryCreek
             if(!AtEatery) return;
             if(!Town.Lots[visiting].Open(state.minutes)) { Tell("Service has ended for the day."); return; }
             ClosePanels(); dining=true; mealNote=""; mealUntil=noticeUntil=0;
-            HideCone(); Play("Menu8");
+            Play("Menu8");
         }
 
         void BuyDish(int index)

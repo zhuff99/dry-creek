@@ -123,7 +123,7 @@ namespace DryCreek
         void Dismount()
         {
             var h=state.horse;
-            riding=view.riding=false; pace=Vector3.zero; groundSpeed=stride=0; armed=aiming=false; HideCone();
+            riding=view.riding=false; pace=Vector3.zero; groundSpeed=stride=0; armed=aiming=false;
             if(Rail(pos,out var spot,out float turn))
             {
                 h.x=spot.x; h.z=spot.z; h.heading=turn; h.hitched=true;

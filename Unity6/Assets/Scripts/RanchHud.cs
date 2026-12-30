@@ -182,7 +182,7 @@ namespace DryCreek
                     target.Contains("Hammer to mend") || target.Contains("X to remove"))) hint=prompt;
                 bool compact=LookMode;
                 if(compact && sprinting && !armed) hint=prompt;
-                float hintY=Height-(interior?65:compact?103:173);
+                float hintY=Height-(interior?65:173);
                 if(hint!="")
                 {
                     float w=36+hint.Length*8.9f;
@@ -193,22 +193,9 @@ namespace DryCreek
                 {
                     string label=armed ? "Revolver     "+state.loaded+" / 6     •     "+state.reserve+" spare" :
                         state.Title(tool)+(tool==Tool.Saw?layingPasture?"    /    Pasture    •    M to find a site":"    /    "+state.plan:"");
-                    if(compact)
-                    {
-                        if(!riding || armed)
-                        {
-                            float w=Mathf.Max(220,112+label.Length*9);
-                            Frame(x-w/2,Height-62,w,48);
-                            if(!armed && tool!=Tool.None) GUI.DrawTexture(new Rect(x-w/2+10,Height-58,38,38),Icon(tool));
-                            Center(Height-53,armed?label:(state.selected+1)+"    "+label,16,Ivory,true);
-                        }
-                    }
-                    else
-                    {
-                        Frame(x-301,Height-127,602,114);
-                        Center(Height-123,label,17,Ivory,true);
-                        Slots(false,false);
-                    }
+                    Frame(x-301,Height-127,602,114);
+                    Center(Height-123,label,17,Ivory,true);
+                    Slots(false,false);
                 }
                 if(compact)
                 {
@@ -219,19 +206,7 @@ namespace DryCreek
                 JournalShortcut();
                 WeatherShortcut();
                 if(AtEatery || place==Place.Cabin) DiningShortcut();
-                if(armed)
-                {
-                    Vector2 cursor=LookMode?new Vector2(Width/2,Height/2):Event.current.mousePosition;
-                    float inset=aiming?3+spread:12;
-                    foreach(int side in new[]{-1,1})
-                    {
-                        Fill(new Rect(cursor.x+side*inset-4,cursor.y-1,9,4),Ebony);
-                        Fill(new Rect(cursor.x-1,cursor.y+side*inset-4,4,9),Ebony);
-                        Fill(new Rect(cursor.x+side*inset-3,cursor.y,7,2),Gold);
-                        Fill(new Rect(cursor.x,cursor.y+side*inset-3,2,7),Gold);
-                    }
-                    if(aiming) Fill(new Rect(cursor.x-1,cursor.y-1,3,3),Ivory);
-                }
+                Crosshair();
             }
             else
             {

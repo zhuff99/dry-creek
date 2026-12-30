@@ -45,19 +45,22 @@ namespace DryCreek
             focusBlend=Mathf.Lerp(focusBlend,aiming?1:0,Blend(14));
             runBlend=Mathf.Lerp(runBlend,running && !aiming?1:0,Blend(6));
             lift=Mathf.Lerp(lift,SaddleLift,Blend(9));
-            camera.fieldOfView=54+runBlend*4-focusBlend*12;
-            float high=1.34f+lift*.82f+jump.height*.57f;
+            Punch(dt);
+            // Looking steeply up is only for aiming. Ease back once the arm drops.
+            if(!aiming && pitch<-15) pitch=Mathf.Min(-15,pitch+dt*70);
+            camera.fieldOfView=54+runBlend*4-focusBlend*14;
+            float high=1.34f+lift*.82f+jump.height*.57f+focusBlend*.06f;
             var target=pos+Vector3.up*(Level(pos)+high);
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
             float vertical=Mathf.Lerp(center.y,target.y,Blend(10));
             center=Vector3.Lerp(center,target,Blend(24));
             center.y=Mathf.Max(vertical,target.y-.32f);
-            var rot=Quaternion.Euler(pitch,yaw,0);
+            var rot=Quaternion.Euler(pitch-punch,yaw+sideways,0);
             // Leave a clear line down the right shoulder to the plot under the reticle.
             float work=Mathf.InverseLerp(14,36,pitch);
-            float shoulder=Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.78f,focusBlend);
+            float shoulder=Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f,focusBlend);
             var pivot=center+Right*shoulder;
-            float desired=Mathf.Lerp(followZoom,3.05f,focusBlend)+lift*1.42f+runBlend*.32f;
+            float desired=Mathf.Lerp(followZoom,2.6f,focusBlend)+lift*1.42f+runBlend*.32f;
             var away=rot*Vector3.back;
             float clear=Clearance(pivot,away,desired);
             // Pull in immediately, ease back only after the obstruction clears.
@@ -104,7 +107,7 @@ namespace DryCreek
                 }
             }
             // Nearby walls use the existing cutaway instead of pushing through the avatar.
-            return Mathf.Clamp(back,Mathf.Min(desired,riding?3.2f:2.25f),desired);
+            return Mathf.Clamp(back,Mathf.Min(desired,riding?3.2f:Mathf.Lerp(2.25f,1.5f,focusBlend)),desired);
         }
     }
 }

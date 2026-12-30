@@ -29,7 +29,7 @@ namespace DryCreek
             groundSpeed=0; footVelocity=Vector3.zero; winded=false;
             armed=aiming=false; last=null; target=prompt="";
             fade=capture?0:.24f;
-            HideCone();
+           
             HorseTick(0);
             view.Show(place,pos,face);
             if(Outdoors && !title && !prefs.overhead) view.SetFollow(true,pos,face);

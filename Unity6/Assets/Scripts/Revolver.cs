@@ -26,7 +26,7 @@ namespace DryCreek
         {
             Frame(20,20,420,530);
             Text(38,30,400,"Revolver     /     F3",23,Gold,true);
-            Text(38,68,396,aiming?"Cone width    "+spread.ToString("0.0")+" degrees":"Q to draw    /    Hold right to preview",16,Muted);
+            Text(38,68,396,aiming?"Spread    "+spread.ToString("0.0")+" degrees off center":"Q to draw    /    Hold right to preview",16,Muted);
             float y=103;
             void Slide(string title,ref float value,float min,float max)
             {
@@ -35,12 +35,12 @@ namespace DryCreek
                 Text(350,y,67,value.ToString("0.00"),15,Gold,false,TextAnchor.MiddleRight);
                 y+=29;
             }
-            Slide("Range in tiles",ref gun.reach,1,40);
-            Slide("Snap spread",ref gun.snap,0,60);
-            Slide("Steady spread",ref gun.steady,0,60);
-            Slide("Moving spread",ref gun.moving,0,60);
+            Slide("Range in tiles",ref gun.reach,5,90);
+            Slide("Snap spread",ref gun.snap,0,12);
+            Slide("Steady spread",ref gun.steady,0,12);
+            Slide("Moving spread",ref gun.moving,0,12);
             Slide("Settle time",ref gun.settle,.05f,3);
-            Slide("Recoil",ref gun.recoil,0,60);
+            Slide("Recoil",ref gun.recoil,0,12);
             Slide("Walk multiplier",ref gun.walk,0,1);
             Slide("Shot interval",ref gun.interval,.05f,3);
             Slide("Reload time",ref gun.load,.05f,3);

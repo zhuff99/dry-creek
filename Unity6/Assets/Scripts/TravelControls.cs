@@ -54,7 +54,7 @@ namespace DryCreek
             }
             bool orbit=!view.Following && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
             bool turn=orbit || LookMode && mouseCaptured;
-            float speed=prefs.turn*(view.Following?aiming?1.15f:2.25f:4);
+            float speed=prefs.turn*(view.Following?aiming?1.05f:2.25f:4);
             view.Orbit(turn?Input.GetAxisRaw("Mouse X")*speed:0,
                 turn?Input.GetAxisRaw("Mouse Y")*speed*.8f*(prefs.invert?1:-1):0,
                 Input.mouseScrollDelta.y*1.28f*prefs.zoom);
@@ -67,22 +67,12 @@ namespace DryCreek
         Vector3 PointAt(Ray ray,bool centered)
         {
             float level=Outdoors?Country.Ground(pos.x,pos.z):0;
-            var plane=new Plane(Vector3.up,-level-(aiming?.57f:0));
+            var plane=new Plane(Vector3.up,-level);
             bool hit=plane.Raycast(ray,out float d);
             Vector3 aim=hit?ray.GetPoint(d):pos+face;
             aim.y=0;
             if(!centered) return aim;
-            // The revolver shoots in the ground plane. Converge the shoulder ray at
-            // the intended range even when the horizon is above the crosshair.
             float ahead=Vector3.Dot(aim-pos,view.Forward);
-            if(armed)
-            {
-                float range=hit?Mathf.Clamp(ahead,1.5f,gun.reach):gun.reach;
-                float along=Vector3.Dot(ray.direction,view.Forward);
-                aim=ray.GetPoint((range-Vector3.Dot(ray.origin-pos,view.Forward))/Mathf.Max(.1f,along));
-                aim.y=0;
-                return aim;
-            }
             // At a shallow travel angle, work the ground in front of the boots.
             // Tilting the camera down lets the player pick closer rows.
             float lateral=Mathf.Clamp(Vector3.Dot(ray.origin-pos,view.Right),-1,1);

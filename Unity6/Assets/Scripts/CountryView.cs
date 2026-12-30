@@ -206,9 +206,10 @@ namespace DryCreek
             {
                 var beast=herd[i];
                 Vector3 at=beast.position,gap=at-pos; at.y=gap.y=0;
-                bool seen=gap.sqrMagnitude<10000;
+                bool seen=gap.sqrMagnitude<10000 && (gameLife[i]>0 || fallen[i]>0 && fallen[i]<=9);
                 if(beast.gameObject.activeSelf!=seen) beast.gameObject.SetActive(seen);
                 if(!seen || dt<=0) continue;
+                if(Felled(i,dt)) continue;
                 if(gap.sqrMagnitude<(riding?260:190))
                 {
                     if(fright[i]<=0) flee[i]=Quaternion.Euler(0,(i%5-2)*13,0)*gap.normalized;

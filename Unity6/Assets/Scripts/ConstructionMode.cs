@@ -25,7 +25,7 @@ namespace DryCreek
         void BeginBuild()
         {
             if(!state.freedom && !state.Own(Tool.Saw)) { Tell("Bring your saw to start construction."); return; }
-            ClosePanels(); armed=aiming=layingPasture=false; HideCone(); view.Equip(tool,false);
+            ClosePanels(); armed=aiming=layingPasture=false; view.Equip(tool,false);
             designing=true; focus=pos; angle=-8; zoom=21;
             noticeUntil=0; view.Blueprint(true);
             ChoosePlan(planKind);

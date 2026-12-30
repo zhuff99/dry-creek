@@ -104,7 +104,7 @@ namespace DryCreek
             float pace=dt>0 && moving && !riding && covered<1?covered/dt:0;
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*9);
             stride=Toward(stride,running?Mathf.InverseLerp(4.6f,8,pace):0,12,dt);
-            float blend=Smooth(gait),length=Mathf.Lerp(2.14f,3.38f,stride);
+            float blend=Smooth(gait),length=Mathf.Lerp(2.02f,3.38f,stride);
             if(pace>0)
             {
                 if(!jump.airborne) phase=Mathf.Repeat(phase+covered/length,1);
@@ -112,6 +112,8 @@ namespace DryCreek
             }
             float beat=phase*2*Mathf.PI;
             float step=Mathf.Cos(beat-.63f)*blend*(-motion.z);
+            // Forearms and head trail the shoulders. A walk is loose, a sprint is held tight.
+            float loose=(1-stride)*blend,trail=Mathf.Cos(beat-1.28f)*blend*(-motion.z);
             float breath=Mathf.Sin(Time.time*1.9f)*(1-gait);
 
             // Draw and holster: down to the hip, swap, and up again.
@@ -122,6 +124,7 @@ namespace DryCreek
 
             aimed=gunShown && !swapping?Mathf.MoveTowards(aimed,aiming?1:0,dt*(aiming?7.5f:5)):Mathf.MoveTowards(aimed,0,dt*9);
             float raise=Smooth(aimed)*ready;
+            pitched=Toward(pitched,aiming?aimPitch:0,aiming?26:9,dt);
             loadWait-=dt;
             loading=Mathf.MoveTowards(loading,loadWait>0 && gunShown?1:0,dt*6);
             float load=Smooth(loading)*ready;
@@ -151,33 +154,34 @@ namespace DryCreek
                 float sway=Mathf.Sin(beat+.65f)*blend;
                 float brace=-13*raise;
                 float free=(1-raise)*(1-work.weight)*(1-air);
-                float lean=-(4+stride*11)*blend*free-9*air-13*jump.crouch+work.lean;
+                float lean=-(5.5f+stride*9.5f+loose*1.3f*Mathf.Sin(2*beat-.7f))*blend*free-9*air-13*jump.crouch+work.lean;
                 float bank=turn*(3+stride*9)*free;
-                float twist=brace+step*(7+stride*6)*free+turn*13*(1-raise)+work.twist;
-                float bob=blend*(-.054f-(.025f+.026f*stride)*Mathf.Cos(2*beat-1.5f)+stride*.04f);
+                float twist=brace+step*(11.5f+stride*1.5f)*free+turn*13*(1-raise)+work.twist;
+                // Walking, the body vaults over the standing leg. Running, it sinks into it.
+                float bob=blend*(-.056f+Mathf.Lerp(.032f,-.051f,stride)*Mathf.Cos(2*beat-1.65f)+stride*.042f);
                 bob=bob*(1-air)+breath*.007f-jump.crouch*.112f-work.sink;
-                body.localRotation=Quaternion.Euler(lean+kick*.16f,twist,bank-2.6f*sway*free);
-                body.localPosition=new Vector3(-.026f*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
-                head.localRotation=Quaternion.Euler(-lean*.73f-work.weight*11+breath*1.8f,
-                    turn*25*(1-raise)-twist*.74f,-bank*.55f+2*sway);
+                body.localRotation=Quaternion.Euler(lean+kick*.16f+pitched*.14f*raise,twist,bank-(2.6f+1.7f*loose)*sway*free);
+                body.localPosition=new Vector3(-(.026f+.016f*loose)*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
+                head.localRotation=Quaternion.Euler(-lean*.73f-work.weight*11+breath*1.8f+pitched*.6f*raise+loose*1.7f*Mathf.Sin(2*beat-2.3f),
+                    turn*25*(1-raise)-twist*.74f-loose*2*trail,-bank*.55f+(2+1.4f*loose)*sway);
                 for(int i=0;i<2;i++)
                 {
                     int s=2*i-1;
-                    PlantBoot(i,length,blend,bob,sway,raise);
+                    PlantBoot(i,length,blend,bob,sway,raise,step,loose);
                     // Arms oppose the advancing leg. A bent elbow brings the
                     // fist up beside the ribs as the walk opens into a run.
-                    float swing=s*step*(26+stride*28);
-                    float curl=(15+stride*48)*blend;
+                    float swing=s*step*(31+stride*23);
+                    float curl=(15+stride*48)*blend+loose*(9+15*s*trail);
                     float arm=swing+8-curl*.42f+breath*1.5f;
                     if(i==0)
                     {
-                        if(gunShown) { arm=10+swing*.34f; curl=0; }
-                        else if(carrying) { arm=14+swing*.41f-curl*.26f; curl*=.64f; }
+                        if(gunShown) { arm=9+swing*.42f; curl=loose*(9+5*s*trail); }
+                        else if(carrying) { arm=13+swing*.55f-curl*.26f; curl*=.64f; }
                     }
                     else { arm=Mathf.Lerp(arm,19,raise); curl*=1-raise; }
                     arm=Mathf.Lerp(arm,s*41+4+15*jump.pitch,air);
                     curl=Mathf.Lerp(curl,38,air)*(1-load)*ready;
-                    var rest=Quaternion.Euler(arm,0,s*(10+14*air+raise*11+stride*4));
+                    var rest=Quaternion.Euler(arm,0,s*(10+14*air+raise*11+stride*4-loose*4*s*step));
                     if(work.weight>0)
                     {
                         rest=Quaternion.Slerp(rest,i==0?work.arm:work.support,work.weight);
@@ -200,28 +204,38 @@ namespace DryCreek
             DriftSmoke(dt);
         }
 
-        void PlantBoot(int i,float length,float blend,float bob,float sway,float raise)
+        void PlantBoot(int i,float length,float blend,float bob,float sway,float raise,float step,float loose)
         {
             int s=2*i-1;
-            float contact=Mathf.Lerp(.29f,.187f,stride);
+            float contact=Mathf.Lerp(.36f,.187f,stride);
             float cycle=Mathf.Repeat(phase+i*.5f,1);
-            FootPath(cycle,length,contact,out float forward,out float lift);
+            FootPath(cycle,length*(1-.17f*loose),contact,out float forward,out float lift);
+            float swung=Mathf.Clamp01((cycle-contact)/(1-contact)),stood=cycle/contact;
+            // Walking, the heel comes up behind first, then the leg reaches out nearly straight.
+            if(cycle>contact) { float early=Mathf.Sin(Mathf.Pow(swung,.68f)*Mathf.PI); lift=Mathf.Lerp(lift,early*early,loose); }
+            // Land on the heel, roll flat, and push off from the toe.
+            float tread=cycle<contact?stood<.22f?12*(1-stood/.22f):stood>.55f?-25*Smooth((stood-.55f)/.45f):0:
+                swung<.24f?Mathf.Lerp(-25,-39,swung/.24f):Mathf.Lerp(-39,12,Smooth((swung-.24f)/.76f));
             float pivot=Mathf.Abs(turn)*(1-blend)*Mathf.Max(0,Mathf.Sin((turnStep+i*.5f)*2*Mathf.PI));
             float air=jump.tuck;
             float advance=-motion.z*forward*blend-s*.065f*raise*(1-blend);
             advance=Mathf.Lerp(advance,-s*.182f+.04f,air);
             float side=Mathf.Clamp(motion.x*forward*blend,-.155f,.155f)*(1-air);
-            float rise=Mathf.Lerp(lift*blend*(.127f+.14f*stride)+pivot*.092f,i==0?.22f:.136f,air);
-            float ankle=.46f+bob-rise;
+            float rise=Mathf.Lerp(lift*blend*(.105f+.162f*stride)+pivot*.092f,i==0?.22f:.136f,air);
+            // The hips swing with the leg and dip on the side that is off the ground.
+            float hipForward=-s*step*.036f*loose,hipHigh=-s*sway*.012f*loose;
+            advance-=hipForward*(1-air);
+            float ankle=.46f+bob+hipHigh-rise-Mathf.Max(0,-Mathf.Sin(tread*Mathf.Deg2Rad))*.075f*loose*(1-air);
             float extension=Mathf.Sqrt(Mathf.Max(.001f,.46f*.46f-advance*advance-side*side));
             float drop=Mathf.Min(ankle,extension);
             LegAngles(advance,Mathf.Sqrt(drop*drop+side*side),.25f,.21f,false,out float hip,out float knee);
             var lateral=Quaternion.Euler(0,0,Mathf.Atan2(side,drop)*Mathf.Rad2Deg);
-            legs[i].localPosition=new Vector3(s*.124f-.02f*sway,.57f+bob+drop-ankle,0);
+            legs[i].localPosition=new Vector3(s*.124f-.02f*sway,.57f+bob+hipHigh+drop-ankle,-hipForward*(1-air));
             legs[i].localRotation=lateral*Quaternion.Euler(hip,0,0);
             knees[i].localRotation=Quaternion.Euler(knee,0,0);
             // Roll off the toe, then present the heel before contact.
             float roll=-lift*blend*(13+stride*26)*Mathf.Sin((cycle-contact)/(1-contact)*Mathf.PI*1.6f);
+            roll=Mathf.Lerp(roll,tread*blend,loose);
             var sole=Quaternion.Euler(Mathf.Lerp(roll,i==0?-12:-42,air),turn*pivot*22-s*5,0);
             boots[i].localRotation=Quaternion.Inverse(legs[i].localRotation*knees[i].localRotation)*sole;
         }
@@ -233,7 +247,7 @@ namespace DryCreek
             if(i==0)
             {
                 arm=Quaternion.Slerp(Quaternion.Euler(-34,0,-13),arm,ready);
-                arm=Quaternion.Slerp(arm,Quaternion.Euler(84+kick*.62f,square,0),raise);
+                arm=Quaternion.Slerp(arm,Quaternion.Euler(84+pitched+kick*.62f,square,0),raise);
             }
             float push=loadWait>0?Mathf.Sin(Mathf.Clamp01((loadWait-.22f)*4)*Mathf.PI)*7:0;
             return Quaternion.Slerp(arm,i==0?Quaternion.Euler(61,-36,0):Quaternion.Euler(63-push,43,0),load);

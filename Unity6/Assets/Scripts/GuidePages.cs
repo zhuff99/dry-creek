@@ -72,7 +72,7 @@ namespace DryCreek
             Keys("Space","Jump on foot or horseback");
             Keys("E","Use a door, well, crate or bed");
             Keys("Tab","Open your pack. You can still walk."); Keys("M","Map. Tab switches maps.");
-            Keys("Mouse","Look around outdoors"); Keys("Alt","Hold for the pointer and tool bar");
+            Keys("Mouse","Look around outdoors"); Keys("Alt","Hold for the pointer");
             Keys("F5","Switch camera views"); Keys("F9","Take a picture");
             Keys("Wheel, C","Zoom, or center the camera");
             Keys("T","Hold to hurry time along"); Keys("H","This book"); Keys("Esc","Settings, or close what is open");
@@ -112,7 +112,7 @@ namespace DryCreek
             Title2("Barn");
             Keys("F or R or G","Feed, water, gather",174); Keys("L","Ledger: buy, name and sell"); Keys("P","Send the herd out or call it in");
             Title2("Revolver");
-            Keys("Q","Draw or holster"); Keys("Right_mouse","Hold to aim, then left click to fire"); Keys("R","Hold to reload");
+            Keys("Q","Draw or holster"); Keys("Right_mouse","Hold to aim, then left click to fire"); Keys("R","Reload");
         }
 
         void Crops()
@@ -467,12 +467,13 @@ namespace DryCreek
         void Gunplay()
         {
             Heading("Using the revolver");
-            Plate("revolver",cx+94,cy-24,210); cy+=170;
+            Plate("revolver",cx+104,cy-26,190); cy+=132;
             Step(1,"Press <b>Q</b> to draw it.");
-            Step(2,"Hold the <b>right mouse button</b> to aim. The lines close in as your aim steadies.");
+            Step(2,"Hold the <b>right mouse button</b> to aim. The crosshair closes in as your aim steadies.");
             Step(3,"<b>Left click</b> to fire.");
-            Step(4,"Hold <b>R</b> to reload, one round at a time. It holds six.");
-            Point("Stand still for a tighter aim.");
+            Step(4,"Press <b>R</b> to reload. It holds six, and you can fire before it is full.");
+            Point("Stand still for a tighter aim. A shot to the head counts double.");
+            Point("Pronghorn give 2 meat, but a gunshot scatters them.");
             Point("Practice on the bottles west of the house.");
             Tip("Your gun stays quiet in town.");
         }

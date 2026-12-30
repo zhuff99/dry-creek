@@ -12,19 +12,19 @@ namespace DryCreek
             Stone=0x9a8a7c,StoneDark=0x786c6a,Brass=0xe0a63f,Red=0x9c3a2c;
 
         public static Country.Block[] Solids(int site) => site switch {
-            Country.Arch => new Country.Block[]{new(-4,-1,1.7f),new(4,1,1.7f)},
-            Country.Homestead => new Country.Block[]{new(0,2.6f,3.1f,.25f),new(-3,.4f,.25f,2.4f),new(3.2f,.6f,.75f,.95f),new(3,2.0f,.25f,.6f),new(-2.1f,-2.4f,1.0f,.25f),
-                new(-5.6f,-2.2f,1.0f),new(5.2f,-3.4f,.9f,.5f)},
-            Country.Station => new Country.Block[]{new(0,4.3f,2.9f,.25f),new(-2.8f,3.2f,.2f,1.2f),new(2.8f,3.2f,.2f,1.2f),new(0,3.85f,1.5f,.35f),new(-2.75f,1,.18f),new(2.75f,1,.18f),
-                new(-4.8f,.2f,.6f,1.2f),new(3.7f,1.5f,.42f),new(0,-3.2f,.98f,.2f)},
-            Country.Camp => new Country.Block[]{new(-2.6f,1.6f,1.35f,1.6f),new(0,0,.62f),new(2.2f,2.2f,.6f,.45f),new(1.7f,-.9f,1.0f,.25f)},
-            Country.Mine => new Country.Block[]{new(1.2f,.2f,1.6f,1.9f),new(-2.1f,0,.55f,.42f),new(-1.4f,2.9f,.75f,.5f)},
-            Country.Lookout => new Country.Block[]{new(0,0,.72f),new(-1.9f,1.5f,.34f)},
-            Country.Spring => new Country.Block[]{new(-1.2f,-4.1f,.42f),new(6.7f,1.2f,.7f),new(-5.9f,1.7f,.6f)},
-            Country.Mission => new Country.Block[]{new(-3.1f,.1f,.42f,4.2f),new(3.1f,.1f,.42f,4.2f),new(0,4.1f,3.5f,.42f),new(-2.15f,-4,1.3f,.45f),new(2.15f,-4,1.3f,.45f),new(0,3.0f,.85f,.4f),new(5.6f,-2.6f,.9f)},
-            Country.BootHill => new Country.Block[]{new(-3.6f,3.4f,.34f),new(-1.3f,-4.6f,.16f),new(1.3f,-4.6f,.16f),new(-3.8f,-4.6f,2.3f,.12f),new(3.8f,-4.6f,2.3f,.12f),
-                new(-3,.2f,.36f,.16f),new(0,.2f,.36f,.16f),new(3,.2f,.36f,.16f),new(-1.6f,2.8f,.36f,.16f),new(1.5f,2.8f,.36f,.16f)},
-            Country.Coach => new Country.Block[]{new(0,0,1.45f,1.0f),new(2.5f,-.8f,.5f,.4f)},
+            Country.Arch => new Country.Block[]{new(-4,-1,1.7f,-1,6.8f,Country.Stuff.Stone),new(4,1,1.7f,-1,6.8f,Country.Stuff.Stone)},
+            Country.Homestead => new Country.Block[]{new(0,2.6f,3.1f,.25f,1.5f),new(-3,.4f,.25f,2.4f,1.5f),new(3.2f,.6f,.75f,.95f,3.9f,Country.Stuff.Stone),new(3,2.0f,.25f,.6f,1.2f),new(-2.1f,-2.4f,1.0f,.25f,0.65f),
+                new(-5.6f,-2.2f,1.0f,-1,0.6f),new(5.2f,-3.4f,.9f,.5f,0.6f)},
+            Country.Station => new Country.Block[]{new(0,4.3f,2.9f,.25f,2.7f),new(-2.8f,3.2f,.2f,1.2f,2.6f),new(2.8f,3.2f,.2f,1.2f,2.6f),new(0,3.85f,1.5f,.35f,1.9f),new(-2.75f,1,.18f,-1,2.5f),new(2.75f,1,.18f,-1,2.5f),
+                new(-4.8f,.2f,.6f,1.2f,0.6f),new(3.7f,1.5f,.42f,-1,0.9f),new(0,-3.2f,.98f,.2f,1f,Country.Stuff.Open)},
+            Country.Camp => new Country.Block[]{new(-2.6f,1.6f,1.35f,1.6f,1.6f),new(0,0,.62f,-1,0.3f,Country.Stuff.Stone),new(2.2f,2.2f,.6f,.45f,0.7f),new(1.7f,-.9f,1.0f,.25f,0.4f)},
+            Country.Mine => new Country.Block[]{new(1.2f,.2f,1.6f,1.9f,2.4f),new(-2.1f,0,.55f,.42f,0.9f),new(-1.4f,2.9f,.75f,.5f,1.25f)},
+            Country.Lookout => new Country.Block[]{new(0,0,.72f,-1,1.5f,Country.Stuff.Stone),new(-1.9f,1.5f,.34f,-1,3.8f,Country.Stuff.Stone)},
+            Country.Spring => new Country.Block[]{new(-1.2f,-4.1f,.42f,-1,0.42f,Country.Stuff.Stone),new(6.7f,1.2f,.7f,-1,1f,Country.Stuff.Stone),new(-5.9f,1.7f,.6f,-1,0.9f,Country.Stuff.Stone)},
+            Country.Mission => new Country.Block[]{new(-3.1f,.1f,.42f,4.2f,3.1f,Country.Stuff.Stone),new(3.1f,.1f,.42f,4.2f,3.3f,Country.Stuff.Stone),new(0,4.1f,3.5f,.42f,3.3f,Country.Stuff.Stone),new(-2.15f,-4,1.3f,.45f,4.6f,Country.Stuff.Stone),new(2.15f,-4,1.3f,.45f,4.6f,Country.Stuff.Stone),new(0,3.0f,.85f,.4f,1.1f,Country.Stuff.Stone),new(5.6f,-2.6f,.9f,-1,4.5f,Country.Stuff.Stone)},
+            Country.BootHill => new Country.Block[]{new(-3.6f,3.4f,.34f,-1,2.6f),new(-1.3f,-4.6f,.16f,-1,2.5f),new(1.3f,-4.6f,.16f,-1,2.5f),new(-3.8f,-4.6f,2.3f,.12f,0.9f,Country.Stuff.Open),new(3.8f,-4.6f,2.3f,.12f,0.9f,Country.Stuff.Open),
+                new(-3,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(0,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(3,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(-1.6f,2.8f,.36f,.16f,1f,Country.Stuff.Stone),new(1.5f,2.8f,.36f,.16f,1.1f,Country.Stuff.Stone)},
+            Country.Coach => new Country.Block[]{new(0,0,1.45f,1.0f,1.4f),new(2.5f,-.8f,.5f,.4f,0.5f)},
             _ => Array.Empty<Country.Block>()};
 
         // Where to stand to use a place, measured from its middle.

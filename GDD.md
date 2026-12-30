@@ -84,11 +84,12 @@ Pillars:
 - Townsfolk are data-driven NPCs (`NPCData`) with daily schedules and a home.
 
 ### 3.8 Combat
-Central, not optional. Aiming is inspired by Desperados 3.
+Central, not optional. Third person, with ordinary gun handling.
 - **Drawing:** one key (Q) draws or holsters, whatever is on the hotbar. The gun is worn on the hip, not carried in the bag. Tools cannot be used while it is out. A drawn weapon is itself a world event that NPCs see.
-- **Aiming:** hold right-click to raise the gun. An aim cone appears: a centre line to whatever the shot would strike (red when that is a target) and two edges a shot could stray to. The cone starts wide, narrows to almost a line over about half a second of standing still, settles wider while walking, and is kicked wider by each shot. Aiming slows walking and the character faces where they aim.
-- **Firing:** left-click, only while aiming, so there are no accidental shots. A shot lands the instant it is fired, somewhere inside the cone and more often near its middle. It stops at the first wall, tree or rock (their footprint) or the first target (its sprite), and passes over water and rails.
-- **Reloading:** hold R and rounds go in one at a time; let go and fire with whatever is loaded. Rounds are an inventory item, bought in town later. The revolver holds six.
+- **Aiming:** hold right-click for a close view over the shoulder, as in Red Dead Redemption. A crosshair shows how far a shot could stray. It starts wide, closes in over about half a second of standing still, opens while walking, and is kicked open by each shot. It turns red on a target and into a cross when the barrel is blocked or the target is a friend.
+- **Firing:** left-click, only while aiming, so there are no accidental shots. The bullet leaves the revolver and lands at once where the crosshair points, up or down hill. Land, rocks, trunks and walls stop it. A shot to the head does double damage.
+- **Reloading:** R fills the cylinder one round at a time, and firing interrupts it. Rounds are an inventory item. The revolver holds six.
+- **Dead Eye (planned):** a short slow-motion aim that marks targets, in the spirit of Red Dead Redemption.
 - **Health:** the player has 10 health, shown as a bar beside the day. A hit flashes the character and gives a moment in which nothing else can hurt. A night's sleep restores it all. At zero the player passes out: the day ends, a tenth of their money goes, and they wake beside their own bed. Nothing in the world deals damage yet; the F3 panel has a button that does.
 - **Tuning:** when run from the editor, F3 opens a panel with a slider for each of the drawn gun's handling numbers. Changes apply at once; Save writes them to the weapon's resource file.
 - Weapons are data (`WeaponData`: reach, damage, cone widths, timings, sounds): revolver (balanced), rifle (long, slow), shotgun (short cone). Anything can be shot by giving it a `Hurtbox`.
@@ -229,3 +230,15 @@ Everything hangs off one mechanism: **actions emit world events, and only NPCs w
 | **M11** | Polish | Real art pass, audio, UI pass, balance, settings, export builds. |
 
 Each milestone ends in a playable build and a commit.
+
+### Next up, in this order
+
+Agreed on December 30, 2026. One step at a time, each finished before the next.
+
+1. **Revolver aiming and the tool bar.** Done. Shoulder aim with a crosshair, shots in 3D, and the tool bar always on screen.
+2. **Solid terrain.** Steep slopes stop or slide the player. Rocks, logs, crates and porches can be jumped on and stood on. Low ledges can be climbed.
+3. **Inventory with the character.** Simple slots as now. The rancher stands beside the pack, and hats, shirts, vests, boots, gun belts and weapons are dragged onto them. Clothes show in the world.
+4. **Searching containers.** Contents are revealed one at a time while the world keeps running, then dragged to the pack or tool bar. Randomized loot in some containers comes later.
+5. **A bigger world with better places.** Built one at a time: an abandoned mine first, then a bandit camp. A native village is on hold.
+
+When the player's health runs out they wake at the doctor's office in town, who charges some cash. Not built yet. For now they still wake at home.

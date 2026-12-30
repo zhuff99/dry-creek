@@ -153,7 +153,7 @@ namespace DryCreek
                     animals[3].position=new(13,0,-3);
                     pos=new(13,0,-1.7f);
                     Wildlife(.1f); Wildlife(.8f); Require(state.health==8,"snake bite");
-                    Shoot(Vector3.back); Require(state.Count(Tool.Meat)==1,"snake loot");
+                    ShootAt(animals[3].position+Vector3.up*.25f); Require(state.Count(Tool.Meat)==1 && toppled[3]>0,"snake loot");
                     state.minutes=1320; pos=Vector3.zero; Wildlife(.05f);
                     Require(attacked && animals[0].gameObject.activeSelf,"night attack");
                     pos=new(0,0,6);
@@ -163,9 +163,8 @@ namespace DryCreek
                     Require(state.plots.FindAll(p=>p.plant!=Plant.None).Count<plants,"coyote path to crops");
                     pos=new(-9.74f,0,-1);
                     face=Vector3.forward;
-                    AimCone();
-                    Require(Trace(face,out _)==7,"bottle aim");
-                    Shoot(face); Require(life[7]==0,"practice rail");
+                    ShootAt(animals[7].position+Vector3.up*.3f); Require(life[7]==0 && markKill,"practice rail");
+                    CheckShooting(Require);
                     Dawn(true); Require(state.day==3 && state.damage==0 && place==Place.Cabin,"pass out and repair");
                     break;
                 case 133:
@@ -538,7 +537,7 @@ namespace DryCreek
                     armed=aiming=true; view.Equip(tool,true); view.Closer(5.2f); break;
                 case 550:
                     Require(view.GunLevel>.98f,"revolver raised");
-                    view.Shoot(pos,face,gun.reach); break;
+                    view.Shoot(Barrel+face*20,0); break;
                 case 553: Require(view.GunLevel>1.02f,"recoil"); ScreenCapture.CaptureScreenshot("revolver.png"); break;
                 case 580:
                     Require(Mathf.Abs(view.GunLevel-1)<.02f,"recoil settles");
@@ -784,10 +783,9 @@ namespace DryCreek
                 case 957:
                     Change(Place.Ranch,new(20,0,0),Vector3.right);
                     armed=aiming=true; view.Equip(tool,true);
-                    view.Draw(state,pos,face,false,true,0);
-                    var sight=PointAt(cam.ScreenPointToRay(Pointer),true);
-                    for(int i=0;i<28;i++) view.Draw(state,pos,face,false,true,1f/60);
-                    Require(cam.fieldOfView<45 && Vector3.Dot(sight-pos,face)>0,"shoulder aim points forward");
+                    for(int i=0;i<40;i++) { view.Draw(state,pos,face,false,true,1f/60); Aim(); }
+                    spread=gun.steady;
+                    Require(cam.fieldOfView<45 && Vector3.Dot(shotLine,Vector3.right)>.9f && view.GunReady,"shoulder aim points forward");
                     break;
                 case 966: ScreenCapture.CaptureScreenshot("third-aim.png"); break;
                 case 967:
@@ -992,7 +990,7 @@ namespace DryCreek
                 else
                 {
                     riding=view.riding=false; pos=new(13,0,-27.8f);
-                    footVelocity=Vector3.forward*4.54f;
+                    footVelocity=Vector3.forward*3.9f;
                 }
                 StartJump();
                 bool cleared=false;
@@ -1058,6 +1056,59 @@ namespace DryCreek
             }
             require(crossed && clean && (HorseAt-pos).magnitude<2,"whistle routes through pasture gate");
             state=previous; winded=false; called=0; riding=false; view.riding=false;
+        }
+
+        // Real shots across the country: range, height, cover, clean hits, game and who is off limits.
+        void CheckShooting(Action<bool,string> Require)
+        {
+            Vector3 home=pos,look=face;
+            void Rounds() { state.loaded=6; cooldown=reload=trigger=0; }
+            Vector3 On(float x) => new(x,0,Country.Road(x));
+            Vector3 Place(int i,Vector3 at,int hearts) { at.y=Country.Ground(at.x,at.z); animals[i].position=at; animals[i].rotation=Quaternion.Euler(0,90,0); animals[i].gameObject.SetActive(true); life[i]=hearts; toppled[i]=0; return at; }
+            pos=On(100); Rounds();
+            var near=Place(0,On(112),2);
+            ShootAt(near+Vector3.up*.5f); Require(life[0]==1 && !markKill && anger[0]>0,"a body shot wounds a coyote at 12 paces");
+            ShootAt(near+Vector3.up*.5f); Require(life[0]==0 && toppled[0]>0 && markKill,"a second one drops it");
+            near=Place(1,On(108),2);
+            ShootAt(animals[1].TransformPoint(0,.69f,-.62f)); Require(life[1]==0,"a clean shot to the head drops a coyote");
+            near=Place(2,On(108),2);
+            ShootAt(near+Vector3.up*1.9f); Require(life[2]==2,"a high shot goes over");
+            Topple(.5f); Require(Mathf.Abs(Mathf.DeltaAngle(animals[1].eulerAngles.z,84))<2,"it falls on its side");
+            Topple(9); Require(!animals[0].gameObject.activeSelf && animals[2].gameObject.activeSelf,"and is gone after a while");
+            Require(state.loaded==2,"every shot uses a round");
+            // Rock, over it and into it.
+            Country.Growth rock=default;
+            foreach(var g in Country.Wild) if(g.kind==Country.Flora.Grey && g.size>1 && Country.RanchDistance(g.x,g.z)>12 && Country.TownDistance(g.x,g.z)>12 &&
+                !Hits(new Vector3(g.x-1.6f,Country.Ground(g.x,g.z)+.35f,g.z),out _)) { rock=g; break; }
+            var middle=new Vector3(rock.x,Country.Ground(rock.x,rock.z),rock.z);
+            float into=Wall(middle+new Vector3(-1.6f,.35f,0),Vector3.right,1.5f,out var stuff);
+            Require(into<1.5f && stuff==Country.Stuff.Stone,"a rock stops a bullet");
+            Require(!Country.Struck(rock.x,middle.y+rock.size+.3f,rock.z,out _),"and one passes over it");
+            // Hunting.
+            view.RestoreGame(); Rounds();
+            var game=view.Game(0); game.gameObject.SetActive(true); int meat=state.Count(Tool.Meat);
+            var stand=On(100)+Vector3.right*9; stand.y=Country.Ground(stand.x,stand.z); game.position=stand;
+            ShootAt(game.TransformPoint(0,1.2f,-.78f)); Require(!view.GameAlive(0) && state.Count(Tool.Meat)==meat+2,"pronghorn hunted for meat");
+            view.RestoreGame(); Require(view.GameAlive(0),"the herd is whole again in the morning");
+            // Never the horse, Gus or anyone in town.
+            Require(Target(view.Gus.position+new Vector3(-3,1,0),Vector3.right,9,out _,out _)>=Gentle,"Gus is off limits");
+            pos=Street(-10,0); Rounds(); sight=Sight.Open; armed=aiming=true; Fire(); Require(state.loaded==6,"no gunfire in town");
+            pos=On(100); sight=Sight.Friend; Fire(); Require(state.loaded==6,"no gunfire at friends");
+            sight=Sight.Open; shotLine=Vector3.right; spread=gun.steady; Fire(); Require(state.loaded==5 && spread>gun.steady,"recoil opens the crosshair");
+            state.loaded=0; state.reserve=Mathf.Max(4,state.reserve); Fire(); Require(filling && state.loaded==0,"an empty revolver starts loading");
+            for(int i=0;i<9 && filling;i++) { reload=0; Load(); } Require(state.loaded>=4 && !filling,"reload fills the cylinder");
+            // The crosshair and the bullet agree, uphill and down, at any distance.
+            view.SetFollow(true,pos,Vector3.right); int near_=0;
+            for(int step=0;step<24;step++)
+            {
+                view.Draw(state,pos,face,false,true,1f/60); view.Orbit(0,step<12?-1.6f:2.2f,0);
+                Aim(); if(!view.Following || step<4) continue;
+                var ray=cam.ScreenPointToRay(new Vector3(Screen.width*.5f,Screen.height*.5f)); var spot=Barrel+shotLine*(mark-Barrel).magnitude;
+                Require(Vector3.Cross(ray.direction,spot-ray.origin).magnitude<.05f,"the bullet goes where the crosshair points"); near_++;
+            }
+            Require(near_>10,"shoulder aim checked");
+            var watch=System.Diagnostics.Stopwatch.StartNew(); for(int i=0;i<200;i++) Aim(); Debug.Log("Aiming costs "+(watch.Elapsed.TotalMilliseconds/200).ToString("0.000")+" ms");
+            armed=aiming=filling=false; view.Equip(tool,false); view.aimPitch=0; view.SetFollow(false,home,look); pos=home; face=look; Rounds();
         }
     }
 }

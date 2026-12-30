@@ -231,7 +231,7 @@ namespace DryCreek
             float lean=-3-10*mount.Run-mount.Bob*34-rise*64-16*jump.tuck;
             body.localRotation=Quaternion.Euler(lean+kick*.16f,twist+mount.Bank*8,mount.Bank*13);
             body.localPosition=Vector3.up*.55f-body.localRotation*(Vector3.up*.55f);
-            head.localRotation=Quaternion.Euler(-lean*.78f,mount.Bank*17,-mount.Bank*8);
+            head.localRotation=Quaternion.Euler(-lean*.78f+pitched*.6f*Smooth(aimed),mount.Bank*17,-mount.Bank*8);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;

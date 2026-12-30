@@ -133,24 +133,24 @@ namespace DryCreek
         public static List<Country.Block> Solids()
         {
             var list=new List<Country.Block>();
-            void Box(float x,float z,float w,float d) => list.Add(new(x,z,w,d));
-            void On(Lot l,float along,float outward,float w,float d)
+            void Box(float x,float z,float w,float d,float h=1.2f) => list.Add(new(x,z,w,d,h));
+            void On(Lot l,float along,float outward,float w,float d,float h=1.2f)
             {
-                var p=l.At(along,outward); bool side=l.turn%180!=0; Box(p.x,p.z,side?d:w,side?w:d);
+                var p=l.At(along,outward); bool side=l.turn%180!=0; Box(p.x,p.z,side?d:w,side?w:d,h);
             }
             foreach(var l in Lots)
             {
                 // The smithy works out of an open front.
                 float open=l.kind==Kind.Smithy?2.9f:0;
-                On(l,0,-(l.d+open)/2,l.w/2+.28f,(l.d-open)/2+.28f);
+                On(l,0,-(l.d+open)/2,l.w/2+.28f,(l.d-open)/2+.28f,1+3.3f*l.floors);
                 if(l.kind==Kind.Smithy) { foreach(int s in new[]{-1,1}) On(l,s*(l.w/2-.1f),-open/2,.28f,open/2); On(l,-2.6f,-1.9f,1.25f,.85f); On(l,1.35f,-1.35f,.5f,.45f); }
                 if(l.Home) { On(l,l.w*.32f*(l.look%2==0?1:-1),-l.d-3.4f,.95f,.95f); }
             }
-            foreach(var r in Rails) Box(r.x,r.z,.98f,.2f);
+            foreach(var r in Rails) list.Add(new(r.x,r.z,.98f,.2f,1,Country.Stuff.Open));
             foreach(var (x,z) in Lamps) list.Add(new(x,z,.2f));
-            foreach(var t in Trees) list.Add(new(t.x,t.z,.16f+.24f*t.size));
-            list.Add(new(WellX,WellZ,1.21f,1.21f)); list.Add(new(TankX,TankZ,1.9f,1.9f));
-            Box(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f);
+            foreach(var t in Trees) list.Add(new(t.x,t.z,.16f+.24f*t.size,-1,2.6f*t.size));
+            list.Add(new(WellX,WellZ,1.21f,1.21f)); list.Add(new(TankX,TankZ,1.9f,1.9f,7));
+            Box(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f,3.4f);
             foreach(var p in TownBuild.Props) if(p.w>0) Box(p.x,p.z,p.w,p.d);
             foreach(int s in new[]{-1,1}) list.Add(new(Gate,s*6.3f,.35f));
             for(float z=-118;z<82;z+=22) list.Add(new(Rail+4.4f,z,.22f));

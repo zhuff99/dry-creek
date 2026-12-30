@@ -14,7 +14,7 @@ namespace DryCreek
         void OpenJournal()
         {
             ClosePanels(); journal=true; receipt=""; noticeUntil=0;
-            view.Selection(null); HideCone(); Play("Menu8");
+            view.Selection(null); Play("Menu8");
         }
 
         void MarkOrder(TownOrder order)

@@ -299,11 +299,13 @@ namespace DryCreek
             public readonly Flora kind; public readonly float x,z,size,detail;
             public Growth(Flora kind,float x,float z,float size,float detail) { this.kind=kind; this.x=x; this.z=z; this.size=size; this.detail=detail; }
         }
+        // What a bullet kicks up. It passes between the rails of anything open.
+        public enum Stuff { Dirt, Wood, Stone, Water, Open }
         // A post when d is below zero, otherwise a box of half width w and half depth d.
         public readonly struct Block
         {
-            public readonly float x,z,w,d;
-            public Block(float x,float z,float w,float d=-1) { this.x=x; this.z=z; this.w=w; this.d=d; }
+            public readonly float x,z,w,d,h; public readonly Stuff of;
+            public Block(float x,float z,float w,float d=-1,float h=2.4f,Stuff of=Stuff.Wood) { this.x=x; this.z=z; this.w=w; this.d=d; this.h=h; this.of=of; }
             public bool Hit(float a,float b)
             {
                 a-=x; b-=z;
@@ -389,25 +391,25 @@ namespace DryCreek
                 growth[cz*ChunksWide+cx].Add(g);
                 switch(g.kind)
                 {
-                    case Flora.Tree: Solid(new(g.x,g.z,.16f+.24f*g.size)); break;
-                    case Flora.Pine: case Flora.Snag: Solid(new(g.x,g.z,.16f+.16f*g.size)); break;
-                    case Flora.Cactus: Solid(new(g.x,g.z,.32f)); break;
-                    case Flora.Log: foreach(float t in new[]{-.8f,0,.8f}) Solid(new(g.x+t*(float)Math.Cos(g.size),g.z+t*(float)Math.Sin(g.size),.42f)); break;
-                    case Flora.Red: case Flora.Grey: if(g.size>.42f) Solid(new(g.x,g.z,.2f+g.size*.86f)); break;
+                    case Flora.Tree: Solid(new(g.x,g.z,.16f+.24f*g.size,-1,2.6f*g.size)); break;
+                    case Flora.Pine: case Flora.Snag: Solid(new(g.x,g.z,.16f+.16f*g.size,-1,(g.kind==Flora.Pine?3.2f:1.9f)*g.size)); break;
+                    case Flora.Cactus: Solid(new(g.x,g.z,.32f,-1,1.85f*g.size)); break;
+                    case Flora.Log: foreach(float t in new[]{-.8f,0,.8f}) Solid(new(g.x+t*(float)Math.Cos(g.size),g.z+t*(float)Math.Sin(g.size),.42f,-1,.42f)); break;
+                    case Flora.Red: case Flora.Grey: if(g.size>.42f) Solid(new(g.x,g.z,.2f+g.size*.86f,-1,g.size*.92f,Stuff.Stone)); break;
                 }
             }
             foreach(var b in Buttes) for(int i=0;i<3;i++)
             {
                 // The foot of a butte is wider than it is deep.
                 float squash=.72f+.4f*RanchLand.Noise(Array.IndexOf(Buttes,b),4,71);
-                Solid(new(b.x+(i-1)*b.r*.32f,b.z,b.r*1.14f*(squash<.95f?.93f:1)));
+                Solid(new(b.x+(i-1)*b.r*.32f,b.z,b.r*1.14f*(squash<.95f?.93f:1),-1,b.h,Stuff.Stone));
             }
-            for(int i=0;i<Sites.Length;i++) foreach(var b in Landmarks.Solids(i)) Solid(new(Sites[i].x+b.x,Sites[i].z+b.z,b.w,b.d));
-            foreach(var b in DryCreek.Town.Solids()) Solid(new(TownX+b.x,TownZ+b.z,b.w,b.d));
+            for(int i=0;i<Sites.Length;i++) foreach(var b in Landmarks.Solids(i)) Solid(new(Sites[i].x+b.x,Sites[i].z+b.z,b.w,b.d,b.h,b.of));
+            foreach(var b in DryCreek.Town.Solids()) Solid(new(TownX+b.x,TownZ+b.z,b.w,b.d,b.h,b.of));
             foreach(var s in Signs) Solid(new(s.x,s.z,.3f,.3f));
             // Ranch fences, with a gate east onto the road and another south onto the range.
-            Solid(new(30.64f,-19.4f,.4f,17.55f)); Solid(new(30.64f,4.95f,.4f,3.1f)); Solid(new(-30.64f,-14.3f,.4f,22.6f));
-            foreach(int s in new[]{-1,1}) Solid(new(s*16.4f,-36.64f,14.6f,.4f));
+            Solid(new(30.64f,-19.4f,.4f,17.55f,1,Stuff.Open)); Solid(new(30.64f,4.95f,.4f,3.1f,1,Stuff.Open)); Solid(new(-30.64f,-14.3f,.4f,22.6f,1,Stuff.Open));
+            foreach(int s in new[]{-1,1}) Solid(new(s*16.4f,-36.64f,14.6f,.4f,1,Stuff.Open));
             Solid(new(-9.5f,-41.4f,1.4f,.8f));
             foreach(var e in new[]{MinX+1.2f,MaxX-1.6f}) Solid(new(e,Road(e),.5f,2.3f));
         }
@@ -424,6 +426,24 @@ namespace DryCreek
             }
             var bin=blocks[(int)((z-South)/Bin)*BinsWide+(int)((x-West)/Bin)];
             if(bin!=null) foreach(var b in bin) if(b.Hit(x,z)) return true;
+            return false;
+        }
+
+        // Whether a point in the air is inside something solid. Rocks round off toward the top.
+        public static bool Struck(float x,float y,float z,out Stuff of)
+        {
+            Prepare(); of=default;
+            if(x<=West || z<=South || x>=East || z>=North) return true;
+            var bin=blocks[(int)((z-South)/Bin)*BinsWide+(int)((x-West)/Bin)];
+            if(bin!=null) foreach(var b in bin)
+            {
+                if(b.of==Stuff.Open || !b.Hit(x,z)) continue;
+                float up=(y-Surface(b.x,b.z))/b.h;
+                if(up>=1) continue;
+                float dx=x-b.x,dz=z-b.z;
+                if(up>0 && b.of==Stuff.Stone && b.d<0 && b.h<3.5f && dx*dx+dz*dz>b.w*b.w*(1-up*up)) continue;
+                of=b.of; return true;
+            }
             return false;
         }
 

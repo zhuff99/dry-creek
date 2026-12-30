@@ -27,7 +27,7 @@ Outdoors, move the mouse to look around. **W** moves toward the view, **A/D** mo
 
 Tap **Space** outdoors to jump on foot or horseback. Keep moving into the jump to clear ranch fences, small rocks and stumps. A run-up gives you more distance. You can steer a little in the air. Land before using a tool, aiming, mounting or dismounting.
 
-For chores, turn toward a plot and look down. Check the highlighted tile before using a tool. Hold **Alt** for a free pointer, the full tool bar and clickable shortcuts. Opening the backpack, a menu or construction mode also frees the pointer. Indoors you get a cutaway view of the room.
+For chores, turn toward a plot and look down. Check the highlighted tile before using a tool. The tool bar stays on screen. Pick a slot with **1 to 9**, or hold **Alt** for a free pointer and clickable shortcuts. Opening the backpack, a menu or construction mode also frees the pointer. Indoors you get a cutaway view of the room.
 
 Press **F5** outdoors to switch between third person and the original overhead camera. The setting is saved separately from your ranch. **Escape → Camera** also lets you choose the view, sensitivity, zoom speed and vertical inversion.
 
@@ -65,7 +65,7 @@ Crops, buildings and pastures stay on ranch land. A tree that stands between you
 
 ## The revolver
 
-Press **Q** to draw or holster, hold the right mouse button to raise and aim, and left click to fire. Hold **R** to load a round at a time. The cylinder turns with every shot and the barrel kicks and settles.
+Press **Q** to draw or holster, hold the right mouse button to raise and aim, and left click to fire. The crosshair shows how far a shot can stray. It closes in when you stand still and opens when you move or fire. It turns red on a target, and becomes a cross when something blocks the barrel or you are pointing at a friend. Bullets follow the crosshair uphill and down for 60 tiles, and rocks, trunks, walls and hills stop them. Head shots count double. Pronghorn can be hunted for meat and return the next morning. Nobody can be shot, and the revolver will not fire in town. Press **R** to reload. Firing interrupts it. The cylinder turns with every shot and the barrel kicks and settles.
 
 ## Construction
 
@@ -200,12 +200,12 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | WASD | Walk relative to the camera |
 | J | Open the town journal, check goods and deadlines, or turn in a delivery. Time pauses while reading. |
 | V | Check today's weather and tomorrow's forecast. |
-| Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
+| Hold Shift while moving | Sprint outdoors at about twice walking speed without spending energy. Using a tool, aiming or reloading slows you down. |
 | Space | Jump outdoors on foot or horseback. |
 | M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
 | Right click with hoe | Return empty tilled soil to bare ground for construction |
 | Mouse, wheel, C | Look around, zoom, recenter outdoors. In overhead view, hold the middle button to orbit. With a saw equipped, middle click removes a piece. |
-| Hold Alt | Free the pointer and show the tool bar in third person |
+| Hold Alt | Free the pointer in third person |
 | F5 | Switch outdoor camera views |
 | 1–9, Tab | Equip a slot, open or close the backpack |
 | Right-click food or drink in the backpack | Use one portion |
@@ -226,7 +226,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | F, R, G in the barn | Feed, water and gather produce. Click an animal to pet it. |
 | Hammer | Click a damaged piece or press F by the front door. One wood repairs one point. |
 | E, Shift, Z, F with a horse | Ride, dismount or hitch. Gallop. Whistle. Feed, water and brush. |
-| Q, hold right mouse, left mouse, hold R | Draw or holster, aim, fire on the ranch, reload one cartridge at a time |
+| Q, hold right mouse, left mouse, R | Draw or holster, aim, fire outside town, reload |
 | H | Open or close the field guide. A and D or the wheel turn the page, W and S change tabs. |
 | Escape | Close what is open, or open the settings |
 

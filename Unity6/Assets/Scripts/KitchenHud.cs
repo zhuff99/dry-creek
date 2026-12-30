@@ -14,7 +14,7 @@ namespace DryCreek
             ClosePanels(); cooking=true; useChest=false; noticeUntil=0;
             kitchenNote="";
             chosenDish=System.Array.Find(KitchenRecipe.All,r=>state.HasIngredients(r,false))??KitchenRecipe.All[0];
-            BookMaterials(); HideCone(); Play("Menu8");
+            BookMaterials(); Play("Menu8");
         }
 
         void PrepareMeal(bool eat)
