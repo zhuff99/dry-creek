@@ -178,7 +178,7 @@ Shader "DryCreek/Frontier"
                 if(_Mode>4.5)
                 {
                     // Inventory pictures have their own fixed lamp.
-                    float3 m=normalize(p.normal)*(IsFlat(p.kind)?IS_FRONT_VFACE(side,1,-1):1);
+                    float3 m=normalize(p.normal+float3(0,1e-5,0))*(IsFlat(p.kind)?IS_FRONT_VFACE(side,1,-1):1);
                     float lit=saturate(dot(m,normalize(float3(-.45,.75,-.6)))*.6+.4);
                     float glint=pow(saturate(dot(m,normalize(float3(-.35,.6,-.9)))),24)*.22;
                     return half4(p.paint*(float3(.36,.36,.46)+float3(1.18,1.06,.88)*lit)+glint,1);
@@ -200,7 +200,7 @@ Shader "DryCreek/Frontier"
                 float4 land=Land(w.xz);
                 float up=w.y-land.a;
                 bool ranch=OnRanch(w.xz);
-                float3 n=normalize(p.normal);
+                float3 n=normalize(p.normal+float3(0,1e-5,0));
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 float3 toEye=normalize(_WorldSpaceCameraPos-w);
                 float reach=distance(w,_WorldSpaceCameraPos);
@@ -252,7 +252,7 @@ Shader "DryCreek/Frontier"
                         albedo=lerp(albedo,blade,turf*.86);
                         albedo*=lerp(.70,1,smoothstep(2.1,3.3,abs(Creek(uv))));
                         // Slopes too steep for soil show the layers of stone.
-                        float bare=smoothstep(.84,.68,normalize(p.normal).y);
+                        float bare=smoothstep(.84,.68,normalize(p.normal+float3(0,1e-5,0)).y);
                         float strata=Noise(float2(w.y*1.7+Noise(uv*.3)*1.6,3.1));
                         albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*(.8+.35*mid),bare);
                     }
@@ -412,7 +412,7 @@ Shader "DryCreek/Frontier"
             half4 Normals(Point p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
                 if(_Mode<1.5) CutAway(p.world,p.kind,p.pos.xy);
-                float3 n=normalize(p.normal);
+                float3 n=normalize(p.normal+float3(0,1e-5,0));
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 // Trails and pebbles lie flat, so their thin sides must not collect shade.
                 if(_Room<.5 && !IsLeaf(p.kind) && !IsSoft(p.kind) && !IsEarth(p.kind) && p.world.y<.04 && p.world.y>-.005) n=float3(0,1,0);

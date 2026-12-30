@@ -9,6 +9,20 @@ namespace DryCreek
         const int Ash=0xb2713f, Grip=0x7d4427, Steel=0xc3ced0, Iron=0x59656f, Tin=0x93a9ae, Dark=0x3f4a54,
             Brass=0xe9b04c, Sack=0xe9d3a4, Twine=0x9a6a3c, Gold=0xffc24a, Red=0xc23f2e, Green=0x6f9440, Cream=0xfff0cd;
 
+        // Worn tools are dull and rusty, iron ones clean, and steel ones bright with a brass collar.
+        public static Model Edge(Model m,Tool tool,int level)
+        {
+            if(tool!=DryCreek.Tool.Axe && tool!=DryCreek.Tool.Pick && tool!=DryCreek.Tool.Scythe) return m;
+            for(int i=0;i<m.colors.Count;i++)
+            {
+                if(m.colors[i]==Steel) m.colors[i]=level==1?0x9c8a7c:level==2?0xb9c6ca:0xeaf6fb;
+                else if(m.colors[i]==Iron) m.colors[i]=level==1?0x7a5a49:level==2?0x59656f:0x34506b;
+                else if(m.colors[i]==Ash && level==1) m.colors[i]=0x96694a;
+            }
+            if(level==3) { m.Rod(P(0,0,-.50f),P(0,0,-.55f),.046f,.046f,Brass,10); m.Rod(P(0,0,-.44f),P(0,0,-.46f),.042f,.042f,Brass,10); }
+            return m;
+        }
+
         public static Model Tool(Tool tool)
         {
             var m=new Model();

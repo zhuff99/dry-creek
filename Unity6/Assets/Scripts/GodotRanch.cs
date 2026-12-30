@@ -88,6 +88,7 @@ namespace DryCreek
                     p.wet=(bool?)el.Element("watered")??false;
                 }
             }
+            game.Root();
         }
 
         public static RanchState Read(string json)

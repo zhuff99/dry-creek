@@ -71,7 +71,7 @@ namespace DryCreek
         void Unlock()
         {
             foreach(var tool in new[]{Tool.Hoe,Tool.Water,Tool.Axe,Tool.Pick,Tool.Hammer,Tool.Scythe,Tool.Saw}) Supply(tool,1);
-            state.well=state.expanded=true; state.repairs=state.mending=false;
+            state.BestTools(); state.well=state.expanded=true; state.repairs=state.mending=false;
             state.damage=0;
             foreach(var p in state.plots) p.broken=0;
             state.energy=state.limit=100; state.water=RanchState.Capacity;
@@ -95,7 +95,7 @@ namespace DryCreek
             sample.cash=2500; sample.wood=99; sample.stone=99; sample.fiber=60;
             sample.minutes=570;
             foreach(var p in sample.plots)
-                if(p.x>=1 && p.x<=18 && p.z<=-8 && p.z>=-25) p.obstacle=Obstacle.None;
+                if(p.x==1 && p.z==-8) { sample.Raze(1,-25,18,18); break; }
             void Put(Piece k,int x,int z,int rotation=0,int paint=0)
             {
                 if(!sample.PlacePiece(k,x,z,rotation,paint)) throw new InvalidOperationException("Demo layout "+k+" at "+x+","+z);

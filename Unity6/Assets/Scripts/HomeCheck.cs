@@ -50,7 +50,7 @@ namespace DryCreek
                 case 2:
                     noticeUntil=0; state.minutes=570;
                     var old=Decode("{\"version\":1,\"day\":3,\"plots\":[{\"x\":4,\"z\":-4}],\"axe\":true,\"reserve\":11,\"cornSeed\":7,\"beans\":4}");
-                    Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==6,"prototype save import");
+                    Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==7,"prototype save import");
                     for(int i=1;i<icons.Length;i++) Require(icons[i]!=null,"icon "+i);
                     break;
                 case 7:
@@ -170,7 +170,7 @@ namespace DryCreek
                 case 141:
                     var oldFarm=RanchState.Start(false);
                     var upgraded=Decode(JsonUtility.ToJson(oldFarm));
-                    Require(upgraded.version==6 && upgraded.plots.Count==1956 && upgraded.Own(Tool.Saw),"Homestead save expansion");
+                    Require(upgraded.version==7 && upgraded.plots.Count==1956 && upgraded.Own(Tool.Saw),"Homestead save expansion");
                     Change(Place.Ranch,Vector3.zero,Vector3.back);
                     noticeUntil=0; state.minutes=620;
                     float energy=state.energy;
@@ -212,7 +212,7 @@ namespace DryCreek
                         var tile=state.At(x,z);
                         while(tile.obstacle!=Obstacle.None)
                         {
-                            var t=tile.obstacle==Obstacle.Oak?Tool.Axe:tile.obstacle==Obstacle.Stone?Tool.Pick:Tool.Scythe;
+                            var t=Growth.Of(tile.obstacle).tool;
                             Require(state.Work(tile,t),"shed site preparation");
                         }
                         view.Refresh(tile);
@@ -234,7 +234,7 @@ namespace DryCreek
                     for(int z=-16;z< -12;z++)
                     {
                         var plot=state.At(x,z);
-                        plot.obstacle=Obstacle.None; view.Refresh(plot);
+                        state.Raze(x,z,1,1); foreach(var g in state.plots) if(Math.Abs(g.x-x)<2 && Math.Abs(g.z-z)<2) view.Refresh(g);
                     }
                     state.wood=18; state.stone=6; state.plan=Piece.Barn;
                     state.fiber=30; state.water=20;
@@ -298,12 +298,12 @@ namespace DryCreek
                     for(int x=7;x<=17;x++)
                     for(int z=-16;z<=-11;z++)
                     {
-                        var p=state.At(x,z); p.obstacle=Obstacle.None; view.Refresh(p);
+                        state.Raze(x,z,1,1); foreach(var g in state.plots) if(Math.Abs(g.x-x)<2 && Math.Abs(g.z-z)<2) view.Refresh(g);
                     }
                     Change(Place.Ranch,new(10,0,-17.35f),Vector3.forward);
                     Select(Array.FindIndex(state.bag,s=>s.item==Tool.Saw));
                     cooldown=0; layingPasture=true; SitePasture(10,-16,false);
-                    Require(Decode(JsonUtility.ToJson(state).Replace("\"version\":6","\"version\":4")).herd.Count==5,"stockyard save upgrade");
+                    Require(Decode(JsonUtility.ToJson(state).Replace("\"version\":7","\"version\":4")).herd.Count==5,"stockyard save upgrade");
                     break;
                 case 277:
                     mapOpen=true; DrawMap();
@@ -368,8 +368,8 @@ namespace DryCreek
                 case 373: ScreenCapture.CaptureScreenshot("winter-ledger.png"); break;
                 case 375:
                     ClosePanels();
-                    var v5=Decode(JsonUtility.ToJson(state).Replace("\"version\":6","\"version\":5"));
-                    Require(v5!=null && v5.version==6 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
+                    var v5=Decode(JsonUtility.ToJson(state).Replace("\"version\":7","\"version\":5"));
+                    Require(v5!=null && v5.version==7 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
                     EnterDev();
                     Require(sandbox && !Save() && state!=original && state.hay==43,"dev copy cannot save");
                     god=wealth=freeBuild=true; state.health=2; state.water=0; ApplyDev();
@@ -530,6 +530,16 @@ namespace DryCreek
                     pos=SiteSpot(Country.Mine); int gold=state.Count(Tool.Nugget);
                     Interact(true); Require(state.Count(Tool.Nugget)==gold+3,"ore cart");
                     pos=SiteSpot(Country.Lookout); Interact(true); Require(state.surveyed,"survey from the hill");
+                    // Ruth's forge, and a giant brought down with what she makes.
+                    int purse=state.cash; state.cash=600; state.wood=60; state.stone=60; state.minutes=660;
+                    UseStreet(MainStreet.Door(4),2.85f); Require(place==Place.Smithy,"blacksmith entry");
+                    Use(0,.1f); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
+                    ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"blacksmith return");
+                    var elder=state.plots.Find(p=>p.obstacle==Obstacle.Giant);
+                    Require(elder!=null && Solid(RanchView.Spot(elder)+new Vector3(.8f,0,0)),"giants are solid");
+                    while(elder.obstacle!=Obstacle.None) { state.energy=state.limit=100; Require(state.Work(elder,Tool.Axe),"chop the giant"); }
+                    view.Refresh(elder); state.cash=purse;
+                    var reread=Decode(JsonUtility.ToJson(state)); Require(reread.axeLevel==3 && reread.At(elder.x,elder.z).obstacle==Obstacle.None,"tool levels are saved");
                     pos=SiteSpot(Country.Camp); var gus=view.Gus.position; gus.y=0; Head(gus,1.7f); Interact(true); Require(notice.StartsWith("Gus"),"talk to Gus from "+pos);
                     state.horse.hitched=false;
                     // From all around the camp, rocks and creek and all.

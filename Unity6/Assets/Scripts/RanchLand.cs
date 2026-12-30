@@ -81,7 +81,7 @@ namespace DryCreek
                 if(i>=0) chest[i]=new Stack(t,1);
                 else drops.Add(new Loose{area=Place.Cabin,x=0,z=-1,stack=new Stack(t,1)});
             }
-            version=6;
+            if(version<7) Overgrow();
         }
 
         // Future buildings can use the same contiguous footprint check as today's single-tile plans.
@@ -92,7 +92,7 @@ namespace DryCreek
             for(int dx=0;dx<width;dx++)
             {
                 var tile=At(x+dx,z+dz);
-                if(tile==null || tile.tilled || tile.obstacle!=Obstacle.None || tile.piece!=Piece.None) return false;
+                if(tile==null || tile.tilled || tile.obstacle!=Obstacle.None || tile.piece!=Piece.None || Giant(tile)!=null) return false;
             }
             return true;
         }

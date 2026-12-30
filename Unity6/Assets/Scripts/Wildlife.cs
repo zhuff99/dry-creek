@@ -138,7 +138,7 @@ namespace DryCreek
             {
                 var at=pos+step*line;
                 var p=state.At(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z));
-                if(!Country.Ranch(at.x,at.z) && Country.Blocked(at.x,at.z) || p!=null && (p.obstacle==Obstacle.Oak || p.obstacle==Obstacle.Stone) ||
+                if(!Country.Ranch(at.x,at.z) && Country.Blocked(at.x,at.z) || p!=null && Growth.Of(p.obstacle).solid ||
                     Mathf.Abs(at.x+4.6f)<2.46f && at.z>2.35f && at.z<6.3f ||
                     Mathf.Abs(at.x-10.4f)<1.72f && Mathf.Abs(at.z-2.83f)<1.09f)
                 { reach=step; break; }

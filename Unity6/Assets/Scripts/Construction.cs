@@ -103,6 +103,7 @@ namespace DryCreek
                 var p=At(x+dx,z+dz);
                 if(p==null) return "Keep roads and water clear";
                 if(p.tilled || p.obstacle!=Obstacle.None) return "Clear the ground first";
+                if(Giant(p)!=null) return "Too close to the "+Growth.Of(p.under.obstacle).name.ToLower();
                 if(p.piece!=Piece.None && (moving==null || Anchor(p)!=moving)) return "Already occupied";
             }
             if(moving!=null || freedom) return "";

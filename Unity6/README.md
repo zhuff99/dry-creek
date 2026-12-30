@@ -95,7 +95,17 @@ You can sell animals through the ledger after collecting their produce. Sales re
 
 The ranch has 1,956 workable tiles. Head west to Cottonwood Grove, east into Red Rock Flats, or follow the center lane south to the pasture and Willow Pond. Press **M** for a live survey of the property. Click the map to place a marker and follow the direction and distance in the lower right corner. Right click the map to clear it.
 
-The starting kit includes an axe, pickaxe, scythe and saw. Existing ranches receive any missing tools once, in free pack slots or the cabin chest. Hold the left mouse button to chop trees, break rocks or cut brush. Keep the wood for construction. Cleared land stays clear after saving. The center trail, cross trail, creek, pond and dooryard stay protected.
+The starting kit includes a worn axe, pickaxe and scythe, and a saw. Hold the left mouse button to chop trees, break rocks or cut brush. Keep the wood and stone for construction. Cleared land stays clear after saving. The center trail, cross trail, creek, pond and dooryard stay protected.
+
+About a fifth of what stands on the ranch is too much for worn tools. Take them to **Ruth Reed**, the blacksmith at the east end of Main Street, from 8 AM to 6 PM.
+
+| Tool | Worn | Iron | Steel |
+| --- | --- | --- | --- |
+| Axe | Saplings, aspens, oaks, pines, dead trees | Old stumps, old oaks. $140, 10 wood, 10 stone | Giant cottonwoods. $380, 25 wood, 25 stone |
+| Pickaxe | Loose rocks, rocks | Sandstone slabs, boulders. $140, 10 wood, 10 stone | Rock outcrops. $380, 25 wood, 25 stone |
+| Scythe | Brush, prickly pear, crops | Thorny thickets. $90, 6 wood, 6 stone | |
+
+A better tool also clears smaller things in fewer swings. **Giant cottonwoods and rock outcrops hold the 3 × 3 tiles around them.** Nothing can be planted or built there until they come down. The survey map draws anything you can't clear yet in a darker color.
 
 To build a **field shed**, clear a 2 × 2 patch, collect 12 wood, press **B** and choose **Ranch → Field shed**. Move outside the footprint and click when the preview turns green. Press **E** beside the shed to access your cabin chest. With the saw, point at any corner and press **X** to remove the shed. The contents stay in your cabin.
 
@@ -105,7 +115,7 @@ Choose **Continue Unity** to wake beside the bed on your Unity ranch. **Godot ra
 
 Use **E** at the porch to enter the cabin, by the chest under the window to store supplies, and at the front steps to go outside. The dresser opens your backpack. From 8 PM, use **E** beside the bed to sleep, collect shipments, finish repairs and save. Hold **T** to speed up the day. Passing out at 2 AM or losing all health costs a tenth of the cash you are carrying.
 
-Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The other storefronts and the badlands road past town are closed in this version.
+Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The blacksmith keeps the same hours as the carpenter. The sheriff, the saloon and the badlands road past town are closed in this version.
 
 ## Controls
 

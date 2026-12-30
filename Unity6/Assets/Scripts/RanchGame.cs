@@ -136,7 +136,7 @@ namespace DryCreek
         static RanchState Decode(string json)
         {
             var s=JsonUtility.FromJson<RanchState>(json);
-            if(s==null || s.plots==null || s.plots.Count==0 || s.day<1 || s.version<1 || s.version>6 || s.hay<0) return null;
+            if(s==null || s.plots==null || s.plots.Count==0 || s.day<1 || s.version<1 || s.version>7 || s.hay<0) return null;
             if(s.version==1) s.ImportBag(JsonUtility.FromJson<LegacyInventory>(json));
             if(s.bag?.Length!=27 || s.selected<0 || s.selected>=9) return null;
             foreach(var array in new[]{s.bag,s.chest??Array.Empty<Stack>()})
@@ -147,14 +147,14 @@ namespace DryCreek
             if(s.chest.Length!=18) return null;
             if(s.plan<Piece.Fence || s.plan>Piece.Barn || s.plan==Piece.Foundation) s.plan=Piece.Fence;
             foreach(var p in s.plots)
-                if(p==null || p.piece<Piece.None || p.piece>Piece.Arbor || p.plant<Plant.None || p.plant>Plant.Hay || s.At(p.x,p.z)!=p) return null;
+                if(p==null || p.obstacle<Obstacle.None || (int)p.obstacle>=Growth.Count || p.piece<Piece.None || p.piece>Piece.Arbor || p.plant<Plant.None || p.plant>Plant.Hay || s.At(p.x,p.z)!=p) return null;
             foreach(var d in s.drops)
                 if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Watch || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             if(s.version<3) s.ExpandRanch();
             s.JoinMaps();
-            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse()) return null;
-            s.version=6;
+            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools()) return null;
+            if(s.version<7) s.Overgrow(); else s.Root();
             s.FindPastures();
             return s;
         }
@@ -394,7 +394,10 @@ namespace DryCreek
             if(Mathf.Abs(Mathf.Abs(x)-6.2f)<.24f && z< -2.54f && z> -6.45f) return true;
             if(Mathf.Abs(z-7.4f)<.26f && Mathf.Abs(x)>1.75f && Mathf.Abs(x)<10.25f) return true;
             Plot p=state.At(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
-            return p!=null && (p.obstacle==Obstacle.Oak || p.obstacle==Obstacle.Stone ||
+            // Giants are too wide to squeeze past on the next tile.
+            var giant=state.Giant(p);
+            if(giant!=null && (at-RanchView.Spot(giant)).sqrMagnitude<(giant.obstacle==Obstacle.Outcrop?1.7f:.95f)) return true;
+            return p!=null && (Growth.Of(p.obstacle).solid ||
                 !Plans.Walkable(p.piece) && (animal || p.piece!=Piece.Gate) &&
                 (!ignorePieces || state.Anchor(p)?.piece is Piece.Barn or Piece.Silo or Piece.Trough ||
                  Plans.Processor(state.Anchor(p)?.piece??Piece.None)));
@@ -425,10 +428,9 @@ namespace DryCreek
                 var candidate=state.At(x,z);
                 if(candidate==null) continue;
                 if(candidate.plant==Plant.None && candidate.obstacle==Obstacle.None && candidate.piece==Piece.None) continue;
-                float height=candidate.piece==Piece.Barn || candidate.piece==Piece.Shed || candidate.piece==Piece.Foundation?2.05f:candidate.piece!=Piece.None ? 1.1f : candidate.obstacle==Obstacle.Oak ? 2.45f :
-                    candidate.obstacle!=Obstacle.None ? .65f :
+                float height=candidate.piece==Piece.Barn || candidate.piece==Piece.Shed || candidate.piece==Piece.Foundation?2.05f:candidate.piece!=Piece.None ? 1.1f : candidate.obstacle!=Obstacle.None ? Growth.Of(candidate.obstacle).height :
                     .18f+candidate.growth*(candidate.plant==Plant.Corn?.31f:.21f);
-                var bounds=new Bounds(RanchView.Spot(candidate)+Vector3.up*height*.5f,new Vector3(.58f,height,.58f));
+                var bounds=new Bounds(RanchView.Spot(candidate)+Vector3.up*height*.5f,Growth.Of(candidate.obstacle).giant?new Vector3(1.9f,height,1.9f):candidate.obstacle==Obstacle.Boulder || candidate.obstacle==Obstacle.Slab?new Vector3(.95f,height,.95f):new Vector3(.58f,height,.58f));
                 if(bounds.IntersectRay(ray,out float dist) && dist<first)
                 {
                     first=dist;
@@ -441,6 +443,8 @@ namespace DryCreek
             {
                 state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); return;
             }
+            // Pointing anywhere at a giant means the giant, unless you are measuring the ground around it.
+            if((tool==Tool.Axe || tool==Tool.Pick) && state.Giant(p)!=null) p=state.Giant(p);
             if(p==null) return;
             Vector3 delta=RanchView.Spot(p)-pos;
             if(delta.magnitude>2.8f)
@@ -460,8 +464,8 @@ namespace DryCreek
             if(state.Winter && p.plant==Plant.Hay && !p.Ripe) target="Hay    /    Dormant until spring";
             if(p.obstacle!=Obstacle.None)
             {
-                string need=p.obstacle==Obstacle.Oak?"Axe":p.obstacle==Obstacle.Stone?"Pickaxe":"Scythe";
-                target=need+"    /    "+p.Status();
+                var kind=Growth.Of(p.obstacle); int left=state.Swings(p);
+                target=kind.name+"    /    "+(!state.Able(p.obstacle)?Growth.Needs(p.obstacle):tool!=kind.tool?"Use your "+RanchState.Names[(int)kind.tool].ToLower():left+(left==1?" swing left":" swings left"));
             }
             if(tool==Tool.Hoe && p.tilled && p.plant==Plant.None)
             {
@@ -492,7 +496,9 @@ namespace DryCreek
                 view.Chips(q,debris);
                 if(q.obstacle==Obstacle.None)
                 {
-                    Tell(debris==Obstacle.Oak?"+3 wood":debris==Obstacle.Stone?"+2 stone":"+1 fiber",1.35f);
+                    var kind=Growth.Of(debris);
+                    Tell("+"+kind.count+" "+RanchState.Names[(int)kind.gives].ToLower()+(debris==Obstacle.Outcrop?"    /    +1 gold nugget":kind.giant?"    /    Its ground is yours now":""),kind.giant?4:1.35f);
+                    if(kind.giant) view.Refresh(q);
                     fx="Bonus3";
                 }
             }

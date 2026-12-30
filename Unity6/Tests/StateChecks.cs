@@ -83,9 +83,9 @@ static class StateChecks
         home.minutes=1560;
         Check(!home.CanSleep && RanchState.Open(Place.Store,360) && !RanchState.Open(Place.Workshop,479) &&
             RanchState.Open(Place.Workshop,480) && !RanchState.Open(Place.Workshop,1080),"Business hours and pass out");
-        foreach(Place area in new[]{Place.Cabin,Place.Store,Place.Workshop})
+        foreach(Place area in new[]{Place.Cabin,Place.Store,Place.Workshop,Place.Smithy})
         {
-            var model=area==Place.Cabin?Rooms.Cabin():Rooms.Shop(area==Place.Workshop);
+            var model=area==Place.Cabin?Rooms.Cabin():Rooms.Shop(area);
             Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f),area+" mesh and doorway");
             for(int z=-28;z<=0;z++) if(Rooms.Blocked(area,0,z/10f)) throw new Exception("Blocked entry "+area);
         }
@@ -212,8 +212,7 @@ static class StateChecks
         Check(farm.SellAnimal(calf) && !farm.SellAnimal(calf) && farm.BuyAnimal(true).pen==0,"Animal sale frees pen");
         Check(Rooms.Inside(Place.Barn) && !Rooms.Blocked(Place.Barn,0,-4.3f) && Rooms.Blocked(Place.Barn,-2,0),"Barn aisle and doorway");
         Check(BarnModels.Outside(0).points.Count>1000 && BarnModels.Interior().points.Count>1000,"Barn meshes");
-        for(int x=7;x<14;x++)
-        for(int z=-24;z<=-19;z++) farm.At(x,z).obstacle=Obstacle.None;
+        farm.Raze(7,-24,7,6);
         farm.wood=22;
         Check(!farm.BuildPasture(10,-24) && farm.wood==22,"Pasture material check");
         farm.wood=23;
@@ -337,7 +336,7 @@ static class StateChecks
         stable.hay=2; stable.fiber=0; stable.water=5;
         stable.TendHorse();
         Check(steed.Cared && stable.hay==1 && stable.water==4,"Feed and water a horse");
-        Check(stable.At(13,-18)!=null,"Post site"); stable.At(13,-18).obstacle=Obstacle.None; stable.At(13,-19).obstacle=Obstacle.None;
+        Check(stable.At(13,-18)!=null,"Post site"); stable.Raze(13,-19,1,2);
         stable.At(13,-18).piece=Piece.Hitch;
         steed.x=290; steed.z=20; stable.Dawn(false);
         Check(steed.area==Place.Ranch && steed.hitched && Math.Abs(steed.x-13)<.01f && Math.Abs(steed.z+19.15f)<.01f,"Home to your own hitching post");
@@ -354,6 +353,50 @@ static class StateChecks
         Check(Sound(Frontier.Landscape()) && Sound(MainStreet.Street()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
         foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
         Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
+        // Growth and rock: something of every kind, none of it out of reach for good.
+        var wilds=RanchState.Start();
+        for(int k=1;k<Growth.Count;k++)
+        {
+            var kind=(Obstacle)k; var info=Growth.Of(kind);
+            int seen=wilds.plots.FindAll(t=>t.obstacle==kind).Count;
+            Check(seen>0 && Growth.Of(kind).level<=RanchState.BestLevel(info.tool),info.name+" x"+seen);
+            for(int hits=0;hits<info.hits;hits+=2)
+                if(!Sound(FarmModels.Tile(new Plot{x=20,z=-10,obstacle=kind,hits=hits}))) Check(false,"Model of "+info.name);
+        }
+        int easy=0,all=0,held=0;
+        foreach(var t in wilds.plots)
+        {
+            if(RanchGrowth.Yard(t.x,t.z)) { if(t.obstacle>Obstacle.Brush) Check(false,"The yard stays easy"); }
+            if(t.obstacle!=Obstacle.None) { all++; if(wilds.Able(t.obstacle)) easy++; }
+            if(wilds.Giant(t)!=null) held++;
+        }
+        Console.WriteLine("Clearable with worn tools "+easy+" of "+all+", held by giants "+held);
+        Check(easy>all*.7f && easy<all*.93f && held>=45 && held<200,"Most of the ranch can be cleared at the start, but not all");
+        var again=RanchState.Start();
+        Check(again.plots.TrueForAll(t=>wilds.At(t.x,t.z).obstacle==t.obstacle),"The same wild land every time");
+        var giant=wilds.plots.Find(t=>t.obstacle==Obstacle.Giant); var root=wilds.At(giant.x+1,giant.z);
+        Check(wilds.Blocked(giant,Tool.Axe).StartsWith("Needs a steel axe") && !wilds.Work(giant,Tool.Axe) && wilds.Blocked(root,Tool.Hoe).Contains("giant cottonwood"),"A giant shrugs off a worn axe and holds its ground");
+        wilds.cash=1000; wilds.wood=99; wilds.stone=99;
+        Check(!wilds.OpenGround(root.x,root.z) && wilds.SiteError(Piece.Shed,root.x,root.z,0)!="","No building on giant roots");
+        Check(wilds.Improve(Tool.Axe) && wilds.cash==860 && wilds.wood==89 && wilds.stone==89 && wilds.Title(Tool.Axe)=="Iron axe","Iron axe");
+        Check(!wilds.Work(giant,Tool.Axe) && wilds.Improve(Tool.Axe) && !wilds.Improve(Tool.Axe) && wilds.cash==480,"Steel axe");
+        wilds.wood=0; int swings=0; while(giant.obstacle!=Obstacle.None && swings<20) { wilds.energy=100; wilds.limit=100; Check(wilds.Work(giant,Tool.Axe),"Swing at the giant"); swings++; }
+        Check(swings==10 && wilds.wood==24 && wilds.Giant(root)==null && wilds.Blocked(root,Tool.Hoe)=="" && wilds.OpenGround(root.x-1,root.z),"Felling a giant frees its ground");
+        var plain=wilds.plots.Find(t=>t.obstacle==Obstacle.Oak);
+        Check(wilds.Swings(plain)==1 && wilds.Work(plain,Tool.Axe) && plain.obstacle==Obstacle.None && wilds.wood==27,"Steel fells an oak in one swing");
+        var ledge=wilds.plots.Find(t=>t.obstacle==Obstacle.Outcrop);
+        Check(wilds.Improve(Tool.Pick) && wilds.cash==340 && wilds.ForgeError(Tool.Pick)=="Needs $380","Costs are checked");
+        wilds.BestTools(); wilds.stone=0;
+        for(int i=0;i<10;i++) { wilds.energy=wilds.limit=100; wilds.Work(ledge,Tool.Pick); }
+        Check(ledge.obstacle==Obstacle.None && wilds.stone==22 && wilds.Count(Tool.Nugget)==1,"Outcrop gives stone and gold");
+        // An older ranch: cleared land stays cleared, and nothing grows into what was built.
+        var older=RanchState.Start(false); older.version=7; older.ExpandRanch(); older.version=6;
+        older.Raze(-28,-34,20,8); var kept=older.At(-20,-30); kept.tilled=true;
+        int before=older.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count;
+        older.Overgrow();
+        Check(older.version==7 && kept.tilled && older.plots.TrueForAll(t=>t.x< -28 || t.x>-9 || t.z< -34 || t.z>-27 || t.obstacle==Obstacle.None) &&
+            older.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count<=before,"Older ranches grow wilder only where they were wild");
+        Check(older.ValidTools() && older.axeLevel==1,"Older ranches start with worn tools");
         // The country: one map, level where it must be, with a clear way to everything on it.
         var clock=System.Diagnostics.Stopwatch.StartNew();
         Country.Prepare();

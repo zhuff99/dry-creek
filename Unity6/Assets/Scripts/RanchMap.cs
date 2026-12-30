@@ -9,7 +9,7 @@ namespace DryCreek
         Plot pasturePin;
         int clearing;
         Texture2D chart;
-        int treeCount,rockCount,brushCount,openCount,usedCount;
+        int treeCount,rockCount,brushCount,openCount,usedCount,toughCount;
         Vector3? waypoint;
         const int Unit=10;
         static Color32 Ink(int rgb) => new((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
@@ -22,7 +22,8 @@ namespace DryCreek
             const int w=RanchLand.Width*Unit,h=RanchLand.Height*Unit;
             if(!chart) chart=new Texture2D(w,h,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Point};
             var dots=new Color32[w*h];
-            treeCount=rockCount=brushCount=openCount=usedCount=0;
+            treeCount=rockCount=brushCount=openCount=usedCount=toughCount=0;
+            var giants=new System.Collections.Generic.List<(int u,int v,bool tree)>();
             void Block(int x,int y,int width,int height,int color)
             {
                 Color32 c=Ink(color);
@@ -40,15 +41,21 @@ namespace DryCreek
                 if(RanchLand.Shore(x,z)<1.2f || z==8) baseColor=0x37888c;
                 Block(u,v,10,10,baseColor);
                 if(p==null) continue;
-                switch(p.obstacle)
+                // Giants fill the ground they hold. Anything your tools can't take yet is drawn darker.
+                var giant=state.Giant(p); bool able=state.Able(p.obstacle);
+                if(giant!=null) Block(u,v,10,10,Growth.Tree(giant.obstacle)?0x94a35c:0xc08f63);
+                if(!able) toughCount++;
+                switch(p.obstacle==Obstacle.None?Obstacle.None:Growth.Of(p.obstacle).tool==Tool.Axe?Obstacle.Oak:Growth.Of(p.obstacle).tool==Tool.Pick?Obstacle.Stone:Obstacle.Brush)
                 {
+                    case Obstacle.Oak when giant!=null: giants.Add((u,v,true)); treeCount++; break;
+                    case Obstacle.Stone when giant!=null: giants.Add((u,v,false)); rockCount++; break;
                     case Obstacle.Oak:
                         treeCount++;
-                        Block(u+4,v,2,5,0x593428); Block(u+1,v+3,8,5,0x265840);
-                        Block(u+3,v+6,4,4,0x3d7848); break;
+                        Block(u+4,v,2,5,0x593428); Block(u+1,v+3,8,5,able?0x265840:0x16362c);
+                        Block(u+3,v+6,4,4,able?0x3d7848:0x23503c); break;
                     case Obstacle.Stone:
                         rockCount++;
-                        Block(u+1,v+1,8,6,0x685757); Block(u+2,v+4,6,4,0x8d7b71); break;
+                        Block(u+1,v+1,8,6,able?0x685757:0x3f3238); Block(u+2,v+4,6,4,able?0x8d7b71:0x5f5050); break;
                     case Obstacle.Brush:
                         brushCount++;
                         Block(u+2,v+3,5,2,0x73712e); Block(u+4,v+4,2,4,0x656426); break;
@@ -62,6 +69,11 @@ namespace DryCreek
                         else openCount++;
                         break;
                 }
+            }
+            foreach(var (u,v,tree) in giants)
+            {
+                if(tree) { Block(u+3,v-6,4,10,0x593428); Block(u-7,v-1,24,13,0x16362c); Block(u-4,v+6,18,11,0x23503c); }
+                else { Block(u-7,v-5,24,13,0x3f3238); Block(u-3,v+2,16,12,0x5f5050); Block(u+2,v+6,4,3,0xe0b04c); }
             }
             foreach(var field in state.pastures)
             {
@@ -157,8 +169,9 @@ namespace DryCreek
             Row(2,"Trees   /   Axe",treeCount.ToString());
             Row(3,"Rocks   /   Pickaxe",rockCount.ToString());
             Row(4,"Brush   /   Scythe",brushCount.ToString());
-            Fill(new Rect(side,y+290,277,1),Muted);
-            Text(side,y+305,290,"Working the land",20,Gold,true);
+            Row(5,"Need a better tool",toughCount.ToString());
+            Fill(new Rect(side,y+301,277,1),Muted);
+            Text(side,y+309,290,"Working the land",20,Gold,true);
             string[] lines={state.pastures.Count>0?"Pastures   "+state.pastures.Count+"    /    Gold gates":"Hold left click to clear debris.","Shift + click to cut a row of brush.","Hoe to till. Right click to level.","Equip the saw and press B to build.",
                 built?"Click the red barn to mark its door.":barnPin!=null?"Click the cyan plot for a barn site.":"Clear a 5 × 4 plot for a barn."};
             if(layingPasture) lines=new[]{

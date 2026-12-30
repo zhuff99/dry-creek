@@ -11,7 +11,7 @@ namespace DryCreek
             new[]{"So you took on that old ranch by the river.","Amos buys most anything you can grow.","Fence your field, or the coyotes will eat it.","There's no call for that here!"},
             new[]{"A coyote pelt fetches $35 at the store.","Rattlers warn you first. Back off and they will too.","Old Gus pans the creek south of the road. He knows every trail.","Easy now, friend."},
             new[]{"Undertaking is steady work out here.","The saloon opens any day now, they tell me.","You look healthy. A pity.","By all means. I charge by the foot."},
-            new[]{"Forge is hot, but I'm booked up for now.","Bring me your tools once I've got the iron.","Hear those coyotes last night? I did.","I've made better than that. Put it away."}
+            new[]{"My sister Ruth runs the forge. She'll put a better edge on a tired tool.","Old stumps want iron. The giants out your way want steel.","Hear those coyotes last night? I did.","I've made better than that. Put it away."}
         };
         public static float Door(int i) => (i-2)*7.6f;
         public static int NearestDoor(float x) => Math.Max(0,Math.Min(4,(int)Math.Round(x/7.6f)+2));
@@ -113,8 +113,8 @@ namespace DryCreek
             var m=FarmModels.Body();
             for(int t=0;t<m.colors.Count;t++)
             {
-                if(m.colors[t]==0x297d86) m.colors[t]=new[]{0x973644,0x476858,0x2e384d,0x734133,0x486786,0x834026}[i];
-                if(m.colors[t]==0xffbd55 && i!=1) m.colors[t]=i==2?Dark:Timber;
+                if(m.colors[t]==0x297d86) m.colors[t]=new[]{0x973644,0x476858,0x2e384d,0x734133,0x486786,0x834026,0x8c3f2f}[i];
+                if(m.colors[t]==0xffbd55 && i!=1 && i!=6) m.colors[t]=i==2?Dark:Timber;
             }
             for(int s=-1;s<=1;s+=2)
             {
@@ -122,6 +122,8 @@ namespace DryCreek
                 m.Post(s*.319f,0,.551f,.433f,.093f,0xd08b5b,7);
             }
             if(i==0) m.Post(0,0,.111f,.479f,.493f,0x833044,12,.56f);
+            // A leather apron.
+            if(i==6) { m.Box(0,.82f,-.235f,.40f,.62f,.05f,0x6b4632); m.Box(0,.50f,-.245f,.46f,.34f,.05f,0x5a392a); m.Box(0,.93f,-.268f,.22f,.13f,.03f,0x7d5540); }
             if(i==2) m.Post(0,0,1.6f,.471f,.301f,Dark,12);
             return m;
         }

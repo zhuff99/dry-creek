@@ -73,7 +73,7 @@ namespace DryCreek
                     {
                         if(place==Place.Cellar) Door(Place.Cabin,trapdoor,Vector3.back);
                         else if(home) Door(Place.Ranch,new(-4.6f,0,.32f),Vector3.back);
-                        else Door(Place.Ranch,Street(MainStreet.Door(place==Place.Store?1:3),2.6f),Vector3.back);
+                        else Door(Place.Ranch,Street(MainStreet.Door(place==Place.Store?1:place==Place.Smithy?4:3),2.6f),Vector3.back);
                     }
                 }
                 else if(place==Place.Cabin)
@@ -108,7 +108,7 @@ namespace DryCreek
                 else if(pos.z>-.59f)
                 {
                     bool open=RanchState.Open(place,state.minutes);
-                    prompt=open ? place==Place.Store?"E    Trade with Amos":"E    Hire Elias" : "Closed for the day";
+                    prompt=open ? place==Place.Store?"E    Trade with Amos":place==Place.Smithy?"E    Have Ruth improve a tool":"E    Hire Elias" : "Closed for the day";
                     if(press && open) { shopping=true; noticeUntil=0; Play("Accept4"); }
                 }
                 return press && prompt!="";
@@ -126,10 +126,10 @@ namespace DryCreek
                 int i=MainStreet.NearestDoor(at.x);
                 if(at.z>2 && at.z<3.8f && Mathf.Abs(at.x-MainStreet.Door(i))<1.4f)
                 {
-                    Place shop=i==1?Place.Store:Place.Workshop;
-                    bool open=(i==1 || i==3) && RanchState.Open(shop,state.minutes);
+                    Place shop=i==1?Place.Store:i==4?Place.Smithy:Place.Workshop;
+                    bool open=(i==1 || i>=3) && RanchState.Open(shop,state.minutes);
                     prompt=open?"E    "+MainStreet.Signs[i]:MainStreet.Signs[i]+
-                        (i==1?"    /    6 AM to 8 PM":i==3?"    /    8 AM to 6 PM":"    /    Closed");
+                        (i==1?"    /    6 AM to 8 PM":i>=3?"    /    8 AM to 6 PM":"    /    Closed");
                     if(press && open)
                     {
                         if(armed) Tell("Press Q to holster your revolver first.");

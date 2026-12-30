@@ -49,7 +49,7 @@ namespace DryCreek
                 for(int dz=0;dz<PastureDepth && cost<best;dz++)
                 {
                     var p=At(x+dx,z+dz);
-                    if(p==null || p.piece!=Piece.None || p.tilled) { cost=int.MaxValue; break; }
+                    if(p==null || p.piece!=Piece.None || p.tilled || !Able(p.obstacle) || Giant(p)!=null) { cost=int.MaxValue; break; }
                     if(p.obstacle==Obstacle.None) continue;
                     count++;
                     cost+=15+p.HitsNeeded*3;

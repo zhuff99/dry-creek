@@ -4,7 +4,7 @@ using static DryCreek.Model;
 namespace DryCreek
 {
     // Ranch covers everything outdoors. Town is only still found in older saves.
-    public enum Place { Ranch, Cabin, Town, Store, Workshop, Barn, Cellar }
+    public enum Place { Ranch, Cabin, Town, Store, Workshop, Barn, Cellar, Smithy }
 
     // Interior coordinates are shared by the model, movement and interaction tests.
     public static class Rooms
@@ -12,7 +12,7 @@ namespace DryCreek
         const int Walnut=0x613629, Cedar=0x9c542e, Honey=0xc68141, Black=0x30202a,
             Gold=0xf5b548, Cream=0xffe3ad, Red=0xb33536, Green=0x296762, Slate=0x55505a;
 
-        public static bool Inside(Place area) => area==Place.Cellar || area==Place.Barn || area==Place.Cabin || area==Place.Store || area==Place.Workshop;
+        public static bool Inside(Place area) => area==Place.Cellar || area==Place.Barn || area==Place.Cabin || area==Place.Store || area==Place.Workshop || area==Place.Smithy;
 
         public static bool Blocked(Place room,float x,float z)
         {
@@ -248,20 +248,71 @@ namespace DryCreek
             return m;
         }
 
-        public static Model Shop(bool workshop)
+        // A coal hearth under a brick hood, bellows, an anvil on its stump and work waiting on the wall.
+        static void Forge(Model m)
         {
+            m.Box(-3.35f,.52f,2.95f,2.3f,1.04f,1.35f,0x7a4236);
+            for(int i=0;i<4;i++) for(int j=0;j<6;j++) m.Box(-4.33f+j*.39f+(i%2)*.1f,.14f+i*.255f,2.265f,.36f,.225f,.05f,new[]{0x8f4c3a,0xa35a43,0x7b4034}[(i+j)%3]);
+            m.Box(-3.35f,1.09f,2.95f,2.42f,.10f,1.46f,0x5c5558);
+            m.Box(-3.35f,1.13f,2.85f,1.35f,.06f,.85f,Black);
+            for(int i=0;i<26;i++) m.Rock(-3.35f+m.Rand(-.6f,.6f),1.18f,2.85f+m.Rand(-.36f,.36f),.10f,.075f,.09f,i%3==0?0xffb62e:i%3==1?0xff6a22:0x3a2628,5);
+            m.Box(-3.35f,2.42f,3.12f,1.9f,.24f,1.1f,0x8f4c3a); m.Box(-3.35f,2.75f,3.2f,1.5f,.44f,.95f,0xa35a43); m.Box(-3.35f,3.2f,3.3f,1.05f,.6f,.75f,0x7b4034);
+            foreach(int s in new[]{-1,1}) m.Box(-3.35f+s*1.0f,1.75f,3.3f,.24f,1.3f,.7f,0x8f4c3a);
+            // Bellows.
+            m.Box(-1.75f,.98f,2.95f,.86f,.07f,.62f,Honey,0,0,8); m.Box(-1.75f,1.32f,2.95f,.86f,.07f,.62f,Honey,0,0,-9);
+            for(int i=0;i<4;i++) m.Box(-1.80f,1.05f+i*.07f,2.95f,.72f+i%2*.08f,.055f,.52f+i%2*.08f,i%2==0?Walnut:0x7f4a35);
+            m.Rod(P(-2.15f,1.14f,2.95f),P(-2.75f,1.12f,2.92f),.075f,.035f,Slate,8); m.Rod(P(-1.35f,1.38f,2.95f),P(-.82f,1.62f,2.95f),.03f,.03f,Walnut,7);
+            // Anvil, on the counter side of the room.
+            m.Post(2.35f,2.55f,0,.62f,.40f,Walnut,12); m.Post(2.35f,2.55f,.18f,.07f,.42f,Slate,12);
+            m.Box(2.35f,.70f,2.55f,.62f,.14f,.40f,0x4d5560); m.Box(2.35f,.83f,2.55f,.36f,.16f,.26f,0x4d5560); m.Box(2.38f,.99f,2.55f,.84f,.18f,.33f,0x6d7882);
+            m.Rod(P(1.98f,1.0f,2.55f),P(1.48f,1.05f,2.55f),.135f,.02f,0x6d7882,9);
+            m.Rod(P(2.2f,1.13f,2.42f),P(2.72f,1.13f,2.72f),.03f,.03f,Honey,7); m.Box(2.2f,1.14f,2.42f,.13f,.12f,.24f,Slate,0,30);
+            // Slack tub.
+            m.Post(3.95f,2.85f,0,.78f,.46f,Cedar,14); m.Post(3.95f,2.85f,.12f,.07f,.48f,Slate,14); m.Post(3.95f,2.85f,.58f,.07f,.48f,Slate,14); m.Post(3.95f,2.85f,.76f,.03f,.41f,0x3f7f8c,14);
+            // Tools and horseshoes on the wall.
+            m.Box(1.2f,2.55f,3.6f,3.9f,.10f,.10f,Walnut); 
+            for(int i=0;i<7;i++)
+            {
+                float x=-.45f+i*.55f;
+                m.Rod(P(x,2.55f,3.52f),P(x,1.55f+i%3*.16f,3.52f),.028f,.024f,i%2==0?Honey:Slate,7);
+                if(i%2==0) m.Box(x,1.52f+i%3*.16f,3.50f,.26f,.13f,.07f,0x6d7882); else m.Box(x+.07f,1.56f+i%3*.16f,3.50f,.07f,.22f,.05f,0x6d7882);
+            }
+            for(int i=0;i<4;i++) for(int k=0;k<6;k++)
+            {
+                double a=(k-.5)*Math.PI/5-.31,b=a+Math.PI/5; float x=3.55f+i%2*.55f,y=2.05f+i/2*.55f;
+                m.Rod(P(x+.16f*(float)Math.Cos(a),y+.18f*(float)Math.Sin(a),3.55f),P(x+.16f*(float)Math.Cos(b),y+.18f*(float)Math.Sin(b),3.55f),.030f,.030f,0x7b8791,6);
+            }
+        }
+
+        public static Model Shop(Place kind)
+        {
+            bool workshop=kind==Place.Workshop,smithy=kind==Place.Smithy;
             var m=new Model();
-            Shell(m,workshop?0x864a2c:Green);
-            Window(m,0);
+            Shell(m,smithy?Slate:workshop?0x864a2c:Green);
+            if(smithy) Forge(m); else Window(m,0);
             for(int i=-1;i<=1;i+=2)
             {
-                Shelf(m,i*3.51f,3.14f);
+                if(!smithy) Shelf(m,i*3.51f,3.14f);
                 for(int j=0;j<3;j++) Chest(m,i*4.29f,1.13f-j*1.12f);
             }
             m.Box(0,.525f,1.31f,8.13f,1.05f,.905f,Cedar);
             for(int i=-6;i<=6;i++) m.Box(i*.603f,.54f,.837f,.534f,.85f,.084f,Walnut);
             m.Box(0,1.106f,1.31f,8.34f,.16f,1.16f,Honey);
-            if(workshop)
+            if(smithy)
+            {
+                // One finished edge of each kind laid out on the counter.
+                m.Box(2.2f,1.20f,1.3f,1.9f,.03f,.75f,Red);
+                for(int k=0;k<3;k++)
+                {
+                    float x=1.6f+k*.6f;
+                    m.Rod(P(x,1.25f,1.02f),P(x+.1f,1.25f,1.62f),.026f,.024f,Honey,7);
+                    if(k==0) m.Box(x+.02f,1.25f,1.58f,.24f,.05f,.15f,0xdfeef2); else if(k==1) m.Rod(P(x-.17f,1.25f,1.56f),P(x+.33f,1.25f,1.56f),.03f,.012f,0xdfeef2,6);
+                    else m.Box(x-.06f,1.25f,1.62f,.36f,.03f,.06f,0xdfeef2,0,-14);
+                }
+                for(int i=0;i<5;i++) m.Rod(P(-2.9f+i*.16f,1.22f,1.05f),P(-2.9f+i*.16f,1.22f,1.65f),.045f,.045f,i%2==0?Slate:0x6d7882,6);
+                m.Box(-1.2f,1.25f,1.35f,.55f,.13f,.4f,Walnut); m.Box(-1.2f,1.33f,1.35f,.5f,.03f,.36f,Cream);
+            }
+            else if(workshop)
             {
                 for(int j=0;j<4;j++) m.Box(-2.3f,1.241f+j*.126f,1.33f,2.21f,.118f,.659f,Honey,0,j*3);
                 m.Box(1.836f,1.26f,1.21f,.148f,.13f,.96f,Walnut,0,37);

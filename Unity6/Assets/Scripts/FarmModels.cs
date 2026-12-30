@@ -52,11 +52,11 @@ namespace DryCreek
         }
         const int Canvas=0xf7dfb7;
 
-        public static Model Held(Tool tool, bool gun)
+        public static Model Held(Tool tool, bool gun, int level=1)
         {
             var m=new Model();
             if(gun) return Sidearm.Frame();
-            if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Tool(tool);
+            if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Edge(ItemModels.Tool(tool),tool,level);
             return m;
         }
 
@@ -126,33 +126,7 @@ namespace DryCreek
                 }
                 return m;
             }
-            switch(p.obstacle)
-            {
-                case Obstacle.Oak:
-                    Frontier.Tree(m,0,0,.83f+RanchLand.Noise(p.x,p.z,8)*.36f-p.hits*.105f);
-                    if(p.hits>0) m.Box(0,.56f,0,.29f,.105f,.386f,0xe6aa61);
-                    return m;
-                case Obstacle.Stone:
-                    float size=RanchLand.Noise(p.x,p.z,4);
-                    int tone=p.x>13 && p.z>RanchLand.Cross?(size>.45f?0xb96a46:0x95533a):0x857779;
-                    m.Rock(0,.2f,0,.46f+size*.09f,.32f+size*.54f,.48f,p.hits==0?tone:0x68565b,6);
-                    m.Rock(.35f,.14f,-.14f,.24f,.21f,.23f,0xa38a71,5);
-                    if(size>.48f) m.Rock(-.31f,.11f,.23f,.246f,.33f,.19f,tone,5);
-                    return m;
-                case Obstacle.Brush:
-                    float tint=RanchLand.Noise(p.x,p.z,9);
-                    m.sway=.17f;
-                    for(int i=0;i<34;i++)
-                    {
-                        float x=m.Rand(-.37f,.37f),z=m.Rand(-.33f,.33f),h=m.Rand(.21f,.54f)+tint*.25f;
-                        var tip=P(x*1.4f,h,z*1.3f);
-                        int c=i%3==0?0x648433:tint<.53f?0x8ca43e:0xc39739;
-                        m.Tri(P(x-.055f,0,z),P(x+.055f,0,z),tip,Mix(c,0xe0c46a,i%5*.09f));
-                        m.Tri(P(x,0,z-.05f),P(x,0,z+.05f),tip,c);
-                        if(i<4 && tint>.66f) m.Rock(tip.X,h,tip.Z,.076f,.089f,.063f,tint>.84f?0xf79032:0xffdf81,5);
-                    }
-                    return m;
-            }
+            if(p.obstacle!=Obstacle.None) { GrowthModels.Build(m,p); return m; }
             if(!p.tilled) return m;
             m.Box(0,.026f,0,.985f,.067f,.985f,p.wet?0x51332c:0x925239);
             for(int j=-1;j<=1;j++) m.Rock(j*.307f,.063f,0,.162f,.063f,.49f,p.wet?0x68412f:0xb86f46,7);

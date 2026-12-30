@@ -214,7 +214,7 @@ namespace DryCreek
 
         public bool CanSleep => minutes>=1200 && minutes<1560;
         public static bool Open(Place area,float minutes) => area==Place.Store ? minutes>=360 && minutes<1200 :
-            area==Place.Workshop && minutes>=480 && minutes<1080;
+            (area==Place.Workshop || area==Place.Smithy) && minutes>=480 && minutes<1080;
         public static int Lumber(Piece piece) => Plans.Info(piece).wood;
         public bool CanBuild(Plot p) => p!=null && SiteError(plan,p.x,p.z,0)=="" && plan<=Piece.Barn;
         public bool Construct(Plot p) => CanBuild(p) && PlacePiece(plan,p.x,p.z,0);

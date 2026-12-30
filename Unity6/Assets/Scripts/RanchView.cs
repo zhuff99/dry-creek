@@ -163,7 +163,9 @@ namespace DryCreek
                     (byte)Mathf.Min(255,(rgb&255)*tone),kind);
                 colors[i]=colors[i+1]=colors[i+2]=ink;
                 if(normals[i]!=Vector3.zero) continue;
-                var face=Vector3.Cross(v[i+1]-v[i],v[i+2]-v[i]).normalized;
+                // Enlarged first: Unity rounds the direction of anything as small as a thorn down to nothing.
+                var face=Vector3.Cross((v[i+1]-v[i])*1000,(v[i+2]-v[i])*1000).normalized;
+                if(face==Vector3.zero) face=Vector3.up;
                 // Blades of grass borrow the light of the ground they stand on.
                 if(kind<=Model.Leaf) face=((face.y<0?-face:face)*.45f+Vector3.up).normalized;
                 normals[i]=normals[i+1]=normals[i+2]=face;
@@ -204,7 +206,7 @@ namespace DryCreek
             chipTime=.43f;
             for(int i=0;i<chips.Length;i++)
             {
-                chips[i].gameObject.SetActive(i/6==(int)type-1);
+                chips[i].gameObject.SetActive(i/6==(Growth.Of(type).tool==Tool.Axe?0:Growth.Of(type).tool==Tool.Pick?1:2));
                 chips[i].position=Spot(plot)+Vector3.up*.37f;
                 chips[i].localScale=Vector3.one;
             }
@@ -236,7 +238,7 @@ namespace DryCreek
             else Fill(tile.GetComponent<MeshFilter>().sharedMesh,FarmModels.Tile(p,ranch));
             MillSails(p,tile);
             var renderer=tile.GetComponent<MeshRenderer>();
-            if(p.obstacle==Obstacle.Oak)
+            if(Growth.Tree(p.obstacle) && p.obstacle!=Obstacle.Stump)
             {
                 var flags=new MaterialPropertyBlock();
                 flags.SetFloat("_Tree",1);

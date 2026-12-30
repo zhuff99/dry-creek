@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace DryCreek
 {
     public enum Plant { None, Corn, Beans, Hay }
-    public enum Obstacle { None, Oak, Stone, Brush }
+    // Part of the save format. Growth.cs describes each one. Append new kinds at the end.
+    public enum Obstacle { None, Oak, Stone, Brush, Sapling, Pine, Aspen, Snag, Stump, Elder, Giant, Rubble, Slab, Boulder, Outcrop, Thicket, Pear }
 
     [Serializable]
     public class Plot
@@ -18,15 +19,16 @@ namespace DryCreek
         public bool tilled, wet;
         public Plant plant;
         public Obstacle obstacle;
+        [NonSerialized] public Plot under;  // The giant whose roots reach this ground, if any.
         public int Days => plant == Plant.Corn ? 4 : 3;
         public bool Ripe => plant != Plant.None && growth >= Days;
         public bool Thirsty => dry >= 2 && !wet;
-        public int HitsNeeded => obstacle == Obstacle.Oak ? 3 : obstacle == Obstacle.Stone ? 2 : 1;
+        public int HitsNeeded => Math.Max(1,Growth.Of(obstacle).hits);
 
         public string Status()
         {
             if (obstacle != Obstacle.None)
-                return obstacle + "   /   " + (HitsNeeded - hits) + " hits left";
+                return Growth.Of(obstacle).name;
             if (Ripe) return plant==Plant.Hay?"Hay ready    /    Scythe to cut 4 portions":"Pick " + plant;
             if (plant == Plant.None) return tilled ? (wet ? "Watered soil" : "Tilled soil") : "Open ground";
             return plant + "   " + growth + "/" + Days + "   /   " +
@@ -132,13 +134,15 @@ namespace DryCreek
                 return t==Tool.Scythe && Own(t)?"":"Use a scythe to cut hay";
             if (p.Ripe) return Room(p.plant==Plant.Corn?Tool.Ear:Tool.Pintos)<(p.plant==Plant.Corn?2:3)?"Backpack full":"";
             if(p.piece!=Piece.None || t==Tool.None || t>Tool.Scythe && t!=Tool.HaySeed) return "Choose a tool";
-            if(p.obstacle!=Obstacle.None && p.hits+1>=p.HitsNeeded &&
-                Room(p.obstacle==Obstacle.Oak?Tool.Wood:p.obstacle==Obstacle.Stone?Tool.Stone:Tool.Fiber)<(p.obstacle==Obstacle.Brush?1:p.obstacle==Obstacle.Oak?3:2)) return "Backpack full";
+            if(p.obstacle!=Obstacle.None && p.hits+Power(p.obstacle)>=p.HitsNeeded &&
+                Room(Growth.Of(p.obstacle).gives)<Growth.Of(p.obstacle).count) return "Backpack full";
             if (p.obstacle != Obstacle.None)
             {
-                Tool required = p.obstacle == Obstacle.Oak ? Tool.Axe : p.obstacle == Obstacle.Stone ? Tool.Pick : Tool.Scythe;
-                if (t != required) return "Use " + required;
+                Tool required = Growth.Of(p.obstacle).tool;
+                if (t != required) return "Use your " + Names[(int)required].ToLower();
+                if (!Able(p.obstacle)) return Growth.Needs(p.obstacle)+". The blacksmith in town can forge one.";
             }
+            else if(Giant(p)!=null) return "The "+Growth.Of(p.under.obstacle).name.ToLower()+" holds this ground. Clear it first.";
             else if (Winter && (t==Tool.HaySeed || p.plant==Plant.Hay)) return "Hay grows from spring through fall";
             else if (t == Tool.Hoe && p.tilled) return "Already tilled";
             else if (t != Tool.Hoe && !p.tilled) return "Till with the hoe first";
@@ -188,10 +192,12 @@ namespace DryCreek
                 case Tool.Corn: cornSeed--; p.plant = Plant.Corn; break;
                 case Tool.Beans: beanSeed--; p.plant = Plant.Beans; break;
                 default:
-                    if (++p.hits < p.HitsNeeded) break;
-                    if (p.obstacle == Obstacle.Oak) wood += 3;
-                    else if (p.obstacle == Obstacle.Stone) stone += 2;
-                    else fiber++;
+                    p.hits+=Power(p.obstacle);
+                    if (p.hits < p.HitsNeeded) break;
+                    var kind=Growth.Of(p.obstacle);
+                    Add(kind.gives,kind.count);
+                    // There is a little gold in the big outcrops.
+                    if(p.obstacle==Obstacle.Outcrop && !Add(Tool.Nugget,1)) drops.Add(new Loose{area=Place.Ranch,x=p.x,z=p.z,stack=new Stack(Tool.Nugget,1)});
                     p.obstacle = Obstacle.None;
                     p.hits = 0;
                     if(pastures!=null) FindPastures();

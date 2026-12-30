@@ -10,9 +10,39 @@ namespace DryCreek
         readonly List<Texture2D> photos=new();
         bool pictured;
 
+        readonly Texture2D[,] edges=new Texture2D[3,4];
+        static int EdgeRow(Tool t) => t==Tool.Axe?0:t==Tool.Pick?1:t==Tool.Scythe?2:-1;
+        Texture2D Icon(Tool item) => Icon(item,state.Level(item));
+        Texture2D Icon(Tool item,int level)
+        {
+            int row=EdgeRow(item);
+            return row>=0 && edges[row,level]?edges[row,level]:icons[(int)item];
+        }
+
         void PictureItems()
         {
             pictured=true;
+            Pictures(take =>
+            {
+                for(int i=1;i<icons.Length;i++)
+                {
+                    var item=(Tool)i;
+                    // Long tools lie across the frame. Everything else sits at a slight angle.
+                    bool tool_=item!=Tool.None && item<=Tool.Saw && item!=Tool.Corn && item!=Tool.Beans && item!=Tool.Water;
+                    var turn=item==Tool.Water?Quaternion.Euler(-14,68,0):tool_?Quaternion.Euler(0,0,-44)*Quaternion.Euler(0,item==Tool.Hoe?38:72,0):
+                        item==Tool.Wood?Quaternion.Euler(-22,34,0):Quaternion.Euler(-20,24,0);
+                    int row=EdgeRow(item);
+                    for(int level=1;row>=0 && level<=RanchState.BestLevel(item);level++) edges[row,level]=take(ItemModels.Edge(ItemModels.Icon(item),item,level),turn);
+                    var photo=row>=0?edges[row,1]:take(ItemModels.Icon(item),turn);
+                    // Keep the old icon if the graphics device could not take the picture.
+                    if(photo) icons[i]=photo;
+                }
+            });
+        }
+
+        // Sets up a small studio, lends out its camera, and packs it away again.
+        void Pictures(System.Action<System.Func<Model,Quaternion,Texture2D>> session)
+        {
             var rig=new GameObject("Item camera"){hideFlags=HideFlags.HideAndDontSave};
             var lens=rig.AddComponent<Camera>();
             lens.enabled=false; lens.orthographic=true; lens.cullingMask=1<<PhotoLayer;
@@ -22,15 +52,17 @@ namespace DryCreek
             lens.targetTexture=film;
             lens.transform.SetPositionAndRotation(new Vector3(0,0,-10),Quaternion.identity);
             var before=RenderTexture.active;
-            for(int i=1;i<icons.Length;i++)
+            session(Take);
+            RenderTexture.active=before;
+            lens.targetTexture=null;
+            DestroyImmediate(rig);
+            film.Release(); Destroy(film);
+
+            Texture2D Take(Model model,Quaternion turn)
             {
-                var item=(Tool)i;
-                var subject=view.Make("Item",ItemModels.Icon(item),Vector3.zero,view.World,5);
+                var subject=view.Make("Item",model,Vector3.zero,view.World,5);
                 subject.gameObject.layer=PhotoLayer;
-                // Long tools lie across the frame. Everything else sits at a slight angle.
-                bool tool_=item!=Tool.None && item<=Tool.Saw && item!=Tool.Corn && item!=Tool.Beans && item!=Tool.Water;
-                subject.rotation=item==Tool.Water?Quaternion.Euler(-14,68,0):tool_?Quaternion.Euler(0,0,-44)*Quaternion.Euler(0,item==Tool.Hoe?38:72,0):
-                    item==Tool.Wood?Quaternion.Euler(-22,34,0):Quaternion.Euler(-20,24,0);
+                subject.rotation=turn;
                 var mesh=subject.GetComponent<MeshFilter>().sharedMesh.vertices;
                 // Tight bounds of the turned mesh, not its box.
                 Vector3 low=Vector3.one*99,high=-low;
@@ -39,19 +71,15 @@ namespace DryCreek
                 lens.orthographicSize=Mathf.Max(.1f,Mathf.Max(high.x-low.x,high.y-low.y)*.53f);
                 lens.Render();
                 RenderTexture.active=film;
-                var photo=new Texture2D(PhotoSize,PhotoSize,TextureFormat.RGBA32,true){name=item+" picture",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
+                var photo=new Texture2D(PhotoSize,PhotoSize,TextureFormat.RGBA32,true){name="Picture",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
                 photo.ReadPixels(new Rect(0,0,PhotoSize,PhotoSize),0,0);
-                // Keep the old icon if the graphics device could not take the picture.
                 bool seen=photo.GetPixel(PhotoSize/2,PhotoSize/2).a>0 || System.Array.Exists(photo.GetPixels32(),c=>c.a>0);
                 view.Discard(subject);
-                if(!seen) { Destroy(photo); continue; }
+                if(!seen) { Destroy(photo); return null; }
                 photo.Apply(true);
-                photos.Add(photo); icons[i]=photo;
+                photos.Add(photo);
+                return photo;
             }
-            RenderTexture.active=before;
-            lens.targetTexture=null;
-            DestroyImmediate(rig);
-            film.Release(); Destroy(film);
         }
     }
 }

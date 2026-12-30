@@ -5,7 +5,7 @@ namespace DryCreek
     public sealed partial class RanchView
     {
         Place place;
-        readonly Transform[] layers = new Transform[7];
+        readonly Transform[] layers = new Transform[8];
         readonly Transform[] flames = new Transform[8];
         readonly Transform[] people = new Transform[4];
 
@@ -48,11 +48,11 @@ namespace DryCreek
                         new(2.96f+(i-3)*.149f,.39f,2.73f+.07f*(i%2)),parent,2);
                 }
             }
-            else if(area==Place.Store || area==Place.Workshop)
+            else if(area==Place.Store || area==Place.Workshop || area==Place.Smithy)
             {
                 bool shop=area==Place.Store;
-                Make(shop?"General store":"Workshop",Rooms.Shop(!shop),Vector3.zero,parent);
-                Make(shop?"Amos Pruitt":"Elias Boone",MainStreet.Person(shop?4:5),new(0,.26f,2.64f),parent).localScale=Vector3.one*1.12f;
+                Make(shop?"General store":area.ToString(),Rooms.Shop(area),Vector3.zero,parent);
+                Make(shop?"Amos Pruitt":area==Place.Smithy?"Ruth Reed":"Elias Boone",MainStreet.Person(shop?4:area==Place.Smithy?6:5),new(0,.26f,2.64f),parent).localScale=Vector3.one*1.12f;
             }
         }
 
