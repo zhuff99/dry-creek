@@ -142,9 +142,6 @@ namespace DryCreek
             {
                 float x=-11.82f+i*.74f,h=1.919f+.032f*i*i;
                 m.Box(x,h,5.01f,.76f,.032f,.032f,Dark,0,0,i*5);
-                int dye=i%2==0?Canvas:i==1?Teal:Red;
-                m.Box(x,h-.43f,5,.54f,.91f,.045f,dye,3,0,i*4);
-                m.Box(x,h-.771f,4.95f,.539f,.062f,.047f,dye==Canvas?Teal:Canvas,3,0,i*4);
                 for(int s=-1;s<=1;s+=2) m.Box(x+s*.18f,h,4.96f,.043f,.18f,.059f,Pine);
             }
             // Saw logs, stacked hay and a field sentinel.

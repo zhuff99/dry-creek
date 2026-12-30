@@ -50,7 +50,7 @@ namespace DryCreek
             materials.Add(new Material(Resources.Load<Shader>("Haze")){hideFlags=HideFlags.DontSave});
             root=new GameObject("Dry Creek  /  ranch").transform;
             if(preview) root.gameObject.hideFlags=HideFlags.HideAndDontSave;
-            SculptAnimals();
+            SculptAnimals(); SculptCritters();
             CreatePlaces();
             ranch.FindPastures();
             CreatePastureView();
@@ -83,7 +83,7 @@ namespace DryCreek
             Damage(state.damage); Lamps();
             player=new GameObject("Rancher").transform;
             player.SetParent(root,false);
-            CreateAmbience();
+            CreateWild();
             cowboy=Assemble(player,state.worn);
             body=cowboy.part[Trunk]; head=cowboy.part[Face]; lids=cowboy.part[Lashes]; sheathed=cowboy.part[Sheath];
             for(int i=0;i<2;i++) { arms[i]=cowboy.part[Sleeve+i]; elbows[i]=cowboy.part[Forearm+i]; legs[i]=cowboy.part[Thigh+i]; knees[i]=cowboy.part[Shin+i]; boots[i]=cowboy.part[Foot+i]; }
@@ -416,14 +416,13 @@ namespace DryCreek
             DressRancher();
             if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
             if(!outdoors) return;
-            DrawCountry(light,pos,dt);
+            DrawCountry(light,pos,dt); DrawWild(light,pos,dt);
             // Nobody can see the windmill from town.
             if(Country.RanchDistance(pos.x,pos.z)>110) return;
             DrawPastures(dt);
             foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*(39+Wind*95));
             Scatter(dt);
             rotor.Rotate(0,0,-dt*(43+Wind*112));
-            DrawAmbience(light,pos);
             for(int i=0;i<smoke.Length;i++)
             {
                 float t=Mathf.Repeat(Time.time*.31f+i/(float)smoke.Length,1);

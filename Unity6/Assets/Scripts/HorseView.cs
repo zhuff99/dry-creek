@@ -265,59 +265,5 @@ namespace DryCreek
             meshes.Remove(mesh);
             Object.DestroyImmediate(part.gameObject); Object.DestroyImmediate(mesh);
         }
-
-        // Fireflies over the grass on warm nights and a tumbleweed or two on the wind.
-        readonly Transform[] sparks=new Transform[26],weeds=new Transform[2];
-        void CreateAmbience()
-        {
-            for(int i=0;i<sparks.Length;i++)
-            {
-                var m=new Model();
-                m.Box(0,0,0,.045f,.045f,.045f,0xf6ff8a);
-                sparks[i]=Make("Firefly",m,Vector3.zero,null,2);
-                sparks[i].gameObject.SetActive(false);
-            }
-            for(int i=0;i<weeds.Length;i++)
-            {
-                var m=new Model();
-                for(int k=0;k<46;k++)
-                {
-                    var a=Tumble(m); var b=Tumble(m);
-                    m.Rod(a,b,.014f,.009f,k%2==0?0xa87d49:0xc79c5e,4);
-                }
-                weeds[i]=Make("Tumbleweed",m,Vector3.zero);
-            }
-        }
-        static System.Numerics.Vector3 Tumble(Model m)
-        {
-            var v=new System.Numerics.Vector3(m.Rand(-1,1),m.Rand(-1,1),m.Rand(-1,1));
-            return System.Numerics.Vector3.Normalize(v)*m.Rand(.24f,.33f);
-        }
-
-        void DrawAmbience(float light,Vector3 pos)
-        {
-            bool warm=light<.35f && !ranch.Winter && Rain+DustLoad+Snow<.05f;
-            for(int i=0;i<sparks.Length;i++)
-            {
-                float t=Time.time*.23f+i*7.3f;
-                float glow=Mathf.Sin(Time.time*(1.1f+i%5*.23f)+i*2.1f);
-                bool on=warm && glow>.1f;
-                sparks[i].gameObject.SetActive(on);
-                if(!on) continue;
-                // Scattered over the grove and the pond.
-                float x=i%2==0?-19+i%7*2.1f:-20+i%9*1.4f,z=i%2==0?-4-i%6*1.9f:-21-i%5*2;
-                sparks[i].position=new(x+Mathf.Sin(t)*2.2f,.65f+.45f*Mathf.Sin(t*1.7f),z+Mathf.Cos(t*.8f)*2.2f);
-                sparks[i].localScale=Vector3.one*(glow*1.25f);
-            }
-            for(int i=0;i<weeds.Length;i++)
-            {
-                float cycle=Time.time*.024f+i*.47f,t=Mathf.Repeat(cycle,1);
-                float x=Mathf.Lerp(-36,36,t),hop=Mathf.Abs(Mathf.Sin(Time.time*2.3f+i));
-                float z=(i==0?-.55f:-17.1f)+Mathf.Sin(t*19)*.3f;
-                weeds[i].gameObject.SetActive(!ranch.Winter && Rain+Snow<.05f);
-                weeds[i].position=new(x,.31f+hop*.26f,z);
-                weeds[i].rotation=Quaternion.Euler(0,0,-x*150);
-            }
-        }
     }
 }

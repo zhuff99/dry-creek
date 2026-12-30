@@ -19,29 +19,7 @@ Shader "DryCreek/Frontier"
         CBUFFER_START(UnityPerMaterial)
             float _Mode, _Hurt, _Tree, _Open;
         CBUFFER_END
-        float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
-        float4 _Lamp,_Hall;
-        float4 _FrontSky, _FrontWind, _FrontAir; // cover, rain, fog, dust / snow, wind, lightning, dampness
-        // Painted by Country.cs over everything outdoors: distance off the track, grass, red rock, height.
-        TEXTURE2D(_CountryMap); SAMPLER(sampler_CountryMap);
-        float4 _CountryBox;
-        float4 Land(float2 at)
-        {
-            if(_Room>.5) return float4(6,0,0,0);
-            return SAMPLE_TEXTURE2D_LOD(_CountryMap,sampler_CountryMap,(at-_CountryBox.xy)*_CountryBox.zw,0);
-        }
-        // Country.CreekLine, repeated.
-        float CreekLine(float x)
-        {
-            return 10.5-72*smoothstep(58,196,x)+2.2*sin(x*.07)*smoothstep(45,70,x);
-        }
-        // Signed distance from the middle of the creek.
-        float Creek(float2 at)
-        {
-            float slope=CreekLine(at.x+.5)-CreekLine(at.x-.5);
-            return (at.y-CreekLine(at.x))/sqrt(1+slope*slope);
-        }
-        bool OnRanch(float2 at) { return abs(at.x)<30.7 && at.y>-36.7 && at.y<8.4; }
+        #include "Country.hlsl"
 
         // Vertex alpha says what a surface is. See the constants in Model.cs.
         struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
@@ -52,32 +30,14 @@ Shader "DryCreek/Frontier"
         bool IsRock(float kind) { return abs(kind*255-250)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
 
-        float Hash(float2 uv)
-        {
-            float3 p = frac(uv.xyx * float3(.1431,.1243,.1921));
-            p += dot(p, p.yzx+15.17);
-            return frac((p.x+p.y)*p.z);
-        }
-        float Noise(float2 uv)
-        {
-            float2 cell=floor(uv), f=frac(uv);
-            f=f*f*(3-2*f);
-            return lerp(lerp(Hash(cell),Hash(cell+float2(1,0)),f.x),
-                lerp(Hash(cell+float2(0,1)),Hash(cell+float2(1,1)),f.x),f.y);
-        }
-        float Fbm(float2 uv)
-        {
-            return Noise(uv)*.55+Noise(uv*2.13+17.3)*.29+Noise(uv*4.37+41.7)*.16;
-        }
-
         // Every pass must bend leaves the same way or their shadows and shading would come loose.
         float3 Breeze(float3 w,float kind)
         {
             if(!IsLeaf(kind)) return w;
             float t=_Time.y*1.55+dot(w.xz,float2(.42,.31));
-            float gust=.55+.45*sin(_Time.y*.36+dot(w.xz,float2(.07,.05)));
+            float blow=Gust(w.xz),gust=.42+.95*blow;
             float2 push=float2(sin(t)+.42*sin(t*2.3+w.z*1.9),.6*cos(t*.83+w.x*1.3));
-            push+=float2(.76,.18)*_FrontWind.y;
+            push+=float2(.76,.18)*(_FrontWind.y+.9*blow);
             w.xz+=push*gust*(kind/.784)*(.5+.34*_FrontWind.y)*saturate(w.y-Land(w.xz).a);
             return w;
         }
@@ -165,21 +125,6 @@ Shader "DryCreek/Frontier"
                 float age=frac(_Time.y*2.4+seed*15);
                 float r=length(frac(tile)-.5+.31*(float2(seed,frac(seed*81))-.5));
                 return (1-smoothstep(.012,.05,abs(r-age*.39)))*(1-age)*_FrontSky.y;
-            }
-
-            float3 Air(float3 color,float3 at,float reach)
-            {
-                float haze=max(smoothstep(38,165,reach)*.84,smoothstep(165,228,reach));
-                float mist=max(_FrontSky.z,_FrontSky.w*.88);
-                if(mist>.001)
-                {
-                    float distancePastPlayer=reach-distance(_WorldSpaceCameraPos,_Lamp.xyz);
-                    float bank=Noise(at.xz*.095-float2(.09,.014)*_Time.y);
-                    float density=.17+.19*bank+.68*smoothstep(-3,31,distancePastPlayer);
-                    haze=max(haze,saturate(density*mist));
-                }
-                color=lerp(color,_FrontAir.rgb,haze);
-                return color*(1+_FrontWind.z)+float3(.17,.22,.32)*_FrontWind.z;
             }
 
             float3 Water(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
@@ -289,6 +234,8 @@ Shader "DryCreek/Frontier"
                         turf=smoothstep(.20,.62,turf+(mid-.5)*.34+(fine-.5)*.42);
                         float3 blade=lerp(float3(.235,.300,.070),float3(.420,.430,.120),saturate(fine*.75+broad*.4));
                         blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
+                        // Gusts lay the grass over and show its pale side.
+                        blade*=1+.24*(Gust(uv)-.3)*saturate(1.4-reach/70);
                         albedo=lerp(albedo,blade,turf*.86);
                         albedo*=lerp(.70,1,smoothstep(2.1,3.3,abs(Creek(uv))));
                         // Slopes too steep for soil show the layers of stone.

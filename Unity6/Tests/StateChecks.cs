@@ -29,6 +29,23 @@ static class StateChecks
         Check(seen.Count==looks.Count,"No two people look alike");
     }
 
+    static void Wild()
+    {
+        foreach(Fowl f in Enum.GetValues(typeof(Fowl)))
+            Check(Sound(Critters.Bird(f,false)) && Sound(Critters.Bird(f,true)) && Sound(Critters.Wing(f,-1)) && Sound(Critters.Wing(f,1)) && Critters.Size(f)>0,"Model of a "+f);
+        Check(Sound(Critters.Rabbit(true)) && Sound(Critters.Rabbit(false)) && Sound(Critters.PrairieDog()) && Sound(Critters.Trout()) && Sound(Critters.Ring()) && Sound(Critters.Midge()) && Sound(Critters.Gauze()),"Small animals");
+        for(int i=0;i<=Critters.Butterflies;i++) Check(Sound(Critters.Flutter(i,-1)) && Sound(Critters.Flutter(i,1)),"Butterfly "+i);
+        for(int i=0;i<3;i++) Check(Sound(Critters.Hopper(i)) && Sound(Critters.Lizard(i)) && Sound(Critters.Dragonfly(i%2)) && Sound(Critters.Burrow(i)),"Bugs and burrows "+i);
+        Check(Critters.Colonies.Length>=4,"Prairie dog towns");
+        for(int i=0;i<Critters.Colonies.Length;i++)
+        {
+            var dug=Critters.Dig(i); bool clear=dug.Length==Critters.Burrows;
+            foreach(var h in dug) clear&=Country.Inside(h.x,h.z) && !Country.Blocked(h.x,h.z) && Country.RoadDistance(h.x,h.z)>0 && Country.CreekDistance(h.x,h.z)>2 && Country.TownDistance(h.x,h.z)>0 && !Country.Ranch(h.x,h.z);
+            Check(clear,"Burrows on open ground in town "+i);
+        }
+        int low=0; foreach(var g in Country.Wild) if(g.kind<=Country.Flora.Snag && Country.Top(g).Y<Country.Lie(g.x,g.z)+.5f) low++;
+        Check(low==0,"Perches in the crowns of trees, "+low+" too low");
+    }
     static bool Sound(Model m) => m.points.Count==m.normals.Count && m.points.Count==m.colors.Count*3 &&
         m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
         m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
@@ -893,6 +910,7 @@ static class StateChecks
         var green=RanchState.Start(); green.Milestones(); Check(green.goals==0,"A new ranch has no goals ticked");
         green.At(2,-4).plant=Plant.Corn; green.Milestones(); Check(green.Goal(1) && !green.Goal(0),"Planting ticks one goal");
         green.At(2,-4).ClearPlant(); green.Dawn(false); green.Milestones(); Check(green.Goal(1) && green.Goal(3) && !green.Goal(8),"Goals stay ticked");
+        Wild();
         Seated();
         Console.WriteLine(count + " checks passed.");
     }

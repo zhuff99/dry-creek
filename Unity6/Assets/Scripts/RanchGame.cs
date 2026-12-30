@@ -97,7 +97,7 @@ namespace DryCreek
         {
             if(rainLoop) Destroy(rainLoop.clip);
             if(windLoop) Destroy(windLoop.clip);
-            if(thunder) Destroy(thunder);
+            if(thunder) Destroy(thunder); foreach(var c in heard.Values) if(c) Destroy(c);
             view?.Dispose();
             DisposeHud();
             if(chart) Destroy(chart);

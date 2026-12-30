@@ -21,7 +21,7 @@ namespace DryCreek
 
         public void Shoot(Vector3 end,int kick)
         {
-            Fire();
+            Fire(); Startle(player.position,70);
             streakFrom=muzzle.position; streakTo=end; streakAge=0;
             punchTo+=1.5f; sidewaysTo+=Random.Range(-.45f,.45f);
             if(kick<0) return;

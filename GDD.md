@@ -231,6 +231,17 @@ Everything hangs off one mechanism: **actions emit world events, and only NPCs w
 
 Each milestone ends in a playable build and a commit.
 
+### A living country
+
+Built on December 30, 2026, after the open country still felt dead to walk through. Everything here keeps to wherever the rancher is, so the whole map feels lived in for the cost of one meadow.
+
+- **Birds.** Eight kinds of flocks peck, hop, perch, paddle and take off when somebody comes near or fires a gun. Vultures and a hawk circle, and geese and ravens cross high up.
+- **Small game.** Cottontails, a roadrunner, lizards, prairie dog towns with lookouts, and trout that jump.
+- **Bugs.** Butterflies, dragonflies and grasshoppers by day. Moths at the lamps and fireflies at night.
+- **Wind.** Gusts cross the country in waves that bend grass and leaves, carry tumbleweeds, dust and leaves, and move the washing and the town flags.
+- **Ground.** Real blades of grass, straw on dry land and five kinds of wildflowers in patches. They part around the rancher and change with the seasons. The ranch itself stays dirt until the player plants grass.
+- **Sound.** Birdsong, crickets, cicadas, frogs, owls and far coyotes come from where they are. Boots sound different on dirt, grass, boards, water and snow.
+
 ### Next up, in this order
 
 Agreed on December 30, 2026. One step at a time, each finished before the next.

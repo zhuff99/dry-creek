@@ -244,6 +244,18 @@ namespace DryCreek
         {
             int kind=(int)(N(x,z,23)*(kinds-.01f)); m.Stamp(Kept(key+kind,k => grow(k,kind)),P(x,0,z),turn<0?N(x,z,21)*6.28f:turn,size,size,paint);
         }
+        // The highest point of a tree, a snag or a cactus, measured from its foot.
+        static readonly Dictionary<int,V> crowns=new();
+        public static V Crown(Country.Flora kind,float x,float z,float size,float detail)
+        {
+            int tier=Tier(detail),pick; Model m; float tall=size;
+            if(kind==Country.Flora.Tree) { pick=100+(int)(N(x,z,23)*5.99f)*4+tier; int k=(pick-100)/4; m=Kept(pick,q => Cottonwood(q,k,tier)); tall*=.92f+.16f*N(x,z,24); }
+            else if(kind==Country.Flora.Pine) { pick=200+(int)(N(x,z,23)*3.99f)*4+tier; int k=(pick-200)/4; m=Kept(pick,q => Pine(q,k,tier)); tall*=.92f+.2f*N(x,z,24); }
+            else if(kind==Country.Flora.Snag) { int k=(int)(N(x,z,23)*3.99f); pick=300+k; m=Kept(pick,q => Snag(q,k)); }
+            else { int k=(int)(N(x,z,23)*5.99f); pick=330+k; m=Kept(pick,q => Saguaro(q,k,false)); }
+            V top; lock(crowns) if(!crowns.TryGetValue(pick,out top)) { top=m.points[0]; foreach(var p in m.points) if(p.Y>top.Y) top=p; crowns[pick]=top; }
+            float a=N(x,z,21)*6.28f,c=(float)Math.Cos(a),s=(float)Math.Sin(a); return P((top.X*c-top.Z*s)*size,top.Y*tall,(top.X*s+top.Z*c)*size);
+        }
         public static void Dead(Model m,float x,float z,float h) => Set(m,300,4,Snag,x,z,h,Tint(0,0,(N(x,z,22)-.5f)*.2f));
         public static void Birch(Model m,float x,float z,float n) { int leaf=Mix(0x9fae3e,0xe6ae38,n); Set(m,310,3,Aspen,x,z,1,Tint(Mix(0x465a28,leaf,.22f),Mix(leaf,0xf8dd7e,.35f))); }
         public static void Brush(Model m,float x,float z,float s,bool far=false) { float hue=N(x,z,22); Set(m,far?420:320,5,(k,i) => Sage(k,i,far),x,z,s,Tint(Mix(0x4d5d47,0x5a6141,hue),Mix(0xb5bf95,0xb0ae72,hue))); }

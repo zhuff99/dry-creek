@@ -21,7 +21,7 @@ namespace DryCreek
             (6,GoodsPage,GoodsTable),(6,CookingPage,CookbookPage),
             (7,HorseBuy,HorseCare),
             (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,DiningPage,TrailFoodPage),(8,BoardPage,JournalPage),
-            (9,Trails,Places),
+            (9,Trails,Places),(9,WildThings,WildSigns),
             (10,Nights,Gunplay),
             (11,DayPage,YearPage),(11,WeatherPage,RainPage)};
         (int tab,Action left,Action right)[] spreads;
@@ -490,6 +490,28 @@ namespace DryCreek
             Point("Work uses it up. It comes back when you stop for a moment.");
             Point("The <b>white mark</b> on the bar is the most you can get back to. Hard work lowers it until you sleep.");
             Point("Walking, running, riding and shooting are free.");
+        }
+
+        void WildThings()
+        {
+            Heading("Wild things");
+            Row(104,("quail","Quail"),("prairie dog","Prairie dog"),("rabbit","Cottontail"));
+            Para("Birds, bugs and small game live all over the country. Leave them be or watch them. They do no harm to your crops.");
+            Point("Birds fly up when you come close. <b>Walk</b>, and you can get nearer than at a run.");
+            Point("Prairie dogs stand guard at their burrows. They bark and dive when you walk up. Wait a little way off and they come back.");
+            Point("Trout jump in the creek and in your pond.");
+        }
+
+        void WildSigns()
+        {
+            Heading("What you see and hear");
+            Point("A gunshot puts up every bird for a long way round.");
+            Point("Butterflies come out on fair days, moths and fireflies after dark.");
+            Point("Birds sing most at dawn. Crickets, owls and far coyotes belong to the night, and frogs to the water.");
+            Point("Gusts lay the grass over as they cross the prairie.");
+            cy+=6; Title2("Through the year");
+            Point("Wildflowers are thickest in spring and thin out by fall.");
+            Point("In winter the bugs are gone and most small birds with them. Ravens and magpies stay.");
         }
 
         void WeatherPage()

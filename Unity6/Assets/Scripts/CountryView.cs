@@ -39,6 +39,7 @@ namespace DryCreek
             }
             Shader.SetGlobalTexture("_CountryMap",paint);
             Shader.SetGlobalVector("_CountryBox",new Vector4(Country.West,Country.South,1/(Country.MapWidth*Country.Texel),1/(Country.MapHeight*Country.Texel)));
+            Shader.SetGlobalVector("_TownBox",new Vector4(Country.TownX+Town.West,Country.TownX+Town.East,Country.TownZ+Town.South,Country.TownZ+Town.North));
             int count=Country.ChunksWide*Country.ChunksDeep*2; plates=new MeshRenderer[count];
             land??=new Mesh[count];
             if(baking==null)

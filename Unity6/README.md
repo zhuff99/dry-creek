@@ -31,6 +31,19 @@ For chores, turn toward a plot and look down. Check the highlighted tile before 
 
 Press **F5** outdoors to switch between third person and the original overhead camera. The setting is saved separately from your ranch. **Escape → Camera** also lets you choose the view, sensitivity, zoom speed and vertical inversion.
 
+## Birds, bugs and wind
+
+The country is alive wherever you walk or ride.
+
+- Meadowlarks, bluebirds, goldfinches, robins, magpies, ravens, ducks and quail live around you. They fly up when you come close, and a gunshot startles all of them for about 70 paces. Vultures, a hawk, geese and ravens pass overhead.
+- Cottontails, lizards, a roadrunner and prairie dog towns share the land. Trout jump in the creek and the pond.
+- Butterflies, dragonflies and grasshoppers come out on fair days, moths and fireflies after dark.
+- Gusts of wind bend the grass, and move leaves, dust, tumbleweeds, the washing on your line and the flags at the school and the depot.
+- Grass and wildflowers grow outside your fences and change with the seasons. Your ranch stays dirt.
+- Birdsong, crickets, frogs, owls and your own footsteps use the **Effects** volume in the settings.
+
+None of it changes your crops, animals or saves. The code is in `Living.cs`, `Breezes.cs`, `Critters.cs` and `NatureSound.cs`, with `Turf.shader`, `Drift.shader` and `Country.hlsl`.
+
 ## Weather and watering
 
 Press **V** or click the weather symbol below your money to check today and tomorrow. The forecast pauses time. Conditions can change at 6 AM, 10 AM, 2 PM, 6 PM and 10 PM. Reloading the same morning keeps the forecast. On a new ranch, the first rain arrives at 2 PM.

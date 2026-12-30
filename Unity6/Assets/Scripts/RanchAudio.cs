@@ -24,7 +24,7 @@ namespace DryCreek
             river.clip=Resources.Load<AudioClip>("Sounds/river_loop");
             river.loop=true;
             if(!capture) river.Play();
-            InitWeatherSound();
+            InitWeatherSound(); InitNature();
         }
 
         // Shape noise into rain patter, low gusts and one rolling rumble.
@@ -63,7 +63,7 @@ namespace DryCreek
         {
             float shelter=title || summaryTime>0?0:Outdoors?1:.22f;
             rainLoop.volume=Mathf.MoveTowards(rainLoop.volume,view.Rain*.47f*shelter*prefs.effects,dt*.52f);
-            windLoop.volume=Mathf.MoveTowards(windLoop.volume,view.Wind*.44f*shelter*prefs.effects,dt*.42f);
+            windLoop.volume=Mathf.MoveTowards(windLoop.volume,(view.Wind*.44f+.035f+(Outdoors?.10f*view.Gust(pos):0))*shelter*prefs.effects,dt*.42f);
             if(view.TakeThunder() && shelter>0) sound.PlayOneShot(thunder,.48f*shelter);
         }
 
@@ -75,7 +75,7 @@ namespace DryCreek
 
         void AudioTick(float dt)
         {
-            WeatherSound(dt);
+            WeatherSound(dt); NatureSound(dt);
             float riverDistance=Mathf.Min(Country.CreekDistance(pos.x,pos.z)-2,(Mathf.Sqrt(RanchLand.Shore(pos.x,pos.z))-1)*6+3);
             float near=place==Place.Ranch && !title ? Mathf.Clamp01(1-riverDistance/12):0;
             river.volume=Mathf.Lerp(river.volume,.63f*near*near*prefs.effects,4*dt);

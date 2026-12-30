@@ -515,6 +515,12 @@ namespace DryCreek
         // Everything wild, for the checks.
         public static IEnumerable<Growth> Wild { get { Prepare(); foreach(var list in growth) foreach(var g in list) yield return g; } }
 
+        // The very top of a tree or a cactus, where a bird would sit.
+        public static V Top(Growth g)
+        {
+            float reach=.1f+.22f*g.size,under=Math.Min(Lie(g.x,g.z),Math.Min(Math.Min(Lie(g.x-reach,g.z),Lie(g.x+reach,g.z)),Math.Min(Lie(g.x,g.z-reach),Lie(g.x,g.z+reach))));
+            return P(g.x,under-.03f,g.z)+Foliage.Crown(g.kind,g.x,g.z,g.size,g.detail);
+        }
         // Far is the version seen from a long way off: the same shapes with a fraction of the detail.
         public static void Stand(Model m,Growth g,bool far=false)
         {

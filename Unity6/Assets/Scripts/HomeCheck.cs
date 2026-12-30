@@ -61,6 +61,23 @@ namespace DryCreek
             var older=System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(state),"\"worn\":\\[[^\\]]*\\],?",""); var plain=Decode(older); Require(older.IndexOf("\"worn\"")<0 && plain!=null && plain.Armed && plain.Wearing(Worn.Hat)==Tool.TrailHat,"older saves start dressed and armed");
             ClosePanels(); state.worn=Garment.Starting(); state.bag=had; state.drops.RemoveRange(drops,state.drops.Count-drops); view.Equip(tool,false);
         }
+        (int birds,int flying,int bugs,int game) calm;
+        // Every animal voice and footstep, played once with the sound output paused.
+        void Voices()
+        {
+            float hour=state.minutes; capture=false;
+            try
+            {
+                InitNature(); voices.Wait(); int asked=0;
+                void Ask(Cry cry,int kind) { view.cries.Clear(); throats[nextThroat%throats.Length].clip=null; view.cries.Add((cry,pos,kind)); NatureSound(.02f); asked++; if(!throats[(nextThroat-1)%throats.Length].clip) throw new InvalidOperationException("No sound for "+cry+" "+kind); }
+                foreach(Cry cry in Enum.GetValues(typeof(Cry))) if(cry!=Cry.Song && cry!=Cry.Step) Ask(cry,0);
+                foreach(var f in new[]{Fowl.Meadowlark,Fowl.Bluebird,Fowl.Goldfinch,Fowl.Robin,Fowl.Quail}) Ask(Cry.Song,(int)f); for(int i=0;i<5;i++) for(int k=0;k<6;k++) Ask(Cry.Step,i);
+                foreach(float at in new[]{420f,720f,1320f}) { state.minutes=at; frog=owl=peckers=farOff=chorus=-1; NatureSound(.02f); }
+                foreach(var name in voices.Result.Keys) if(!Voice(name)) throw new InvalidOperationException("Silent voice "+name);
+                Debug.Log("Voices "+heard.Count+", asked "+asked);
+            }
+            finally { capture=true; state.minutes=hour; foreach(var s in throats) s.Stop(); crickets.Stop(); cicadas.Stop(); }
+        }
         void CheckRoute(int frame)
         {
             void Require(bool ok,string label)
@@ -637,9 +654,16 @@ namespace DryCreek
                 case 621: mapOpen=false; Require(!InTown && place==Place.Ranch,"map closes"); break;
                 case 622:
                     // A timed stretch of the open range with vertical sync off.
-                    Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36);
+                    Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36); state.minutes=720;
                     QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;
                 case 635: timer=Time.realtimeSinceStartup; break;
+                case 790: calm=view.Alive; view.Startle(pos,70); break;
+                case 834:
+                {
+                    // Birds and small game live round the rancher, and a shot puts the birds up.
+                    var wary=view.Alive; Debug.Log("Living things "+calm+", after a shot "+wary);
+                    Require(calm.birds>=8 && wary.flying>calm.flying,"birds about, and startled"); break;
+                }
                 case 835:
                     Debug.Log("Average frame "+((Time.realtimeSinceStartup-timer)*5).ToString("0.00")+" ms at "+Screen.width+" x "+Screen.height);
                     Change(Place.Ranch,new(0,0,-6),Vector3.back); noticeUntil=bannerUntil=0;
@@ -648,6 +672,7 @@ namespace DryCreek
                     float noon=state.minutes; prefs.day=2; Pass(1,false); float slow=state.minutes-noon;
                     noon=state.minutes; prefs.day=1; Pass(1,false); Require(Mathf.Abs(state.minutes-noon-slow*2)<.01f,"longer days");
                     OpenSettings(); Require(paused && settingsOpen && !guideOpen,"settings open"); break;
+                case 836: Voices(); break;
                 case 838: ScreenCapture.CaptureScreenshot("settings.png"); break;
                 case 840: confirmQuit=true; break;
                 case 842: ScreenCapture.CaptureScreenshot("settings-quit.png"); break;
