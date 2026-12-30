@@ -3,6 +3,7 @@ using static DryCreek.Model;
 
 namespace DryCreek
 {
+    // Ranch covers everything outdoors. Town is only still found in older saves.
     public enum Place { Ranch, Cabin, Town, Store, Workshop, Barn, Cellar }
 
     // Interior coordinates are shared by the model, movement and interaction tests.

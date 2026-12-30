@@ -11,12 +11,10 @@ namespace DryCreek
         public static Model Landscape()
         {
             var m = new Model();
-            // The banks have a walkable flat lip and a bevel down to the water.
-            m.Box(0,-0.6f,-45.5f,190,1.2f,108,0xdba161);
-            m.Box(0,-0.6f,56,190,1.2f,87,0xe5ac66);
+            // Level ground inside the fences. Country draws the rest, creek bed included.
+            m.Box(0,-0.6f,-15,65,1.2f,45,0xdba161);
             for (int side=-1; side<=1; side+=2)
             {
-                m.Box(0,-0.24f,10.5f+side*1.85f,190,0.44f,0.85f,0xbd7946,side*-23);
                 for (int i=0;i<100;i++)
                 {
                     float x=m.Rand(-32,32), z=10.5f+side*m.Rand(1.78f,2.25f);
@@ -25,8 +23,8 @@ namespace DryCreek
                 }
             }
             // Wagon trail and dusty tracks.
-            m.Box(0,.006f,0,190,.018f,1.9f,0xedbd7b);
-            m.Box(0,.012f,3.8f,1.7f,.014f,9.2f,0xedbd7b);
+            m.Box(0,.006f,0,65,.018f,1.9f,0xedbd7b);
+            m.Box(0,.012f,3.35f,1.7f,.014f,8.3f,0xedbd7b);
             for (int i=0;i<148;i++)
             {
                 m.Box(m.Rand(-31,31),.021f,(i%2==0?.57f:-.57f)+m.Rand(-.046f,.046f),
@@ -88,7 +86,7 @@ namespace DryCreek
             {
                 for(int i=south;i<8;i+=2)
                     if(side<0 || i>=2 || i< -2) RangeFence(m,side*30.64f,i,side*30.64f,i+2);
-                for(int i=0;i<15;i++) RangeFence(m,i*2*side,-36.64f,(i+1)*2*side,-36.64f);
+                for(int i=1;i<15;i++) RangeFence(m,i*2*side,-36.64f,(i+1)*2*side,-36.64f);
             }
             // A low bank of sandstone, reeds, flowering pads and a small plank landing.
             m.offset=P(RanchLand.PondX,0,RanchLand.PondZ);

@@ -15,7 +15,7 @@ namespace DryCreek
             float a=(x-PondX)/4.65f,b=(z-PondZ)/3.48f;
             return a*a+b*b;
         }
-        public static bool AtWater(float x,float z) => z>7.48f || Shore(x,z)<2.17f;
+        public static bool AtWater(float x,float z) => Country.CreekDistance(x,z)<3.02f || Shore(x,z)<2.17f;
         public static bool Field(int x,int z)
         {
             if(Math.Abs(x)>=Edge || z<=South || z>=7 || Math.Abs(z)<2 || x==0 || z==Cross) return false;

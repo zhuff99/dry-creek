@@ -20,6 +20,26 @@ Shader "DryCreek/Frontier"
         CBUFFER_END
         float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
         float4 _Lamp;
+        // Painted by Country.cs over everything outdoors: distance off the track, grass, red rock, height.
+        TEXTURE2D(_CountryMap); SAMPLER(sampler_CountryMap);
+        float4 _CountryBox;
+        float4 Land(float2 at)
+        {
+            if(_Room>.5) return float4(6,0,0,0);
+            return SAMPLE_TEXTURE2D_LOD(_CountryMap,sampler_CountryMap,(at-_CountryBox.xy)*_CountryBox.zw,0);
+        }
+        // Country.CreekLine, repeated.
+        float CreekLine(float x)
+        {
+            return 10.5-72*smoothstep(58,196,x)+2.2*sin(x*.07)*smoothstep(45,70,x);
+        }
+        // Signed distance from the middle of the creek.
+        float Creek(float2 at)
+        {
+            float slope=CreekLine(at.x+.5)-CreekLine(at.x-.5);
+            return (at.y-CreekLine(at.x))/sqrt(1+slope*slope);
+        }
+        bool OnRanch(float2 at) { return abs(at.x)<30.7 && at.y>-36.7 && at.y<8.4; }
 
         // Vertex alpha says what a surface is. See the constants in Model.cs.
         struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
@@ -54,7 +74,7 @@ Shader "DryCreek/Frontier"
             float t=_Time.y*1.55+dot(w.xz,float2(.42,.31));
             float gust=.55+.45*sin(_Time.y*.36+dot(w.xz,float2(.07,.05)));
             float2 push=float2(sin(t)+.42*sin(t*2.3+w.z*1.9),.6*cos(t*.83+w.x*1.3));
-            w.xz+=push*gust*(kind/.784)*.5*saturate(w.y);
+            w.xz+=push*gust*(kind/.784)*.5*saturate(w.y-Land(w.xz).a);
             return w;
         }
 
@@ -62,13 +82,15 @@ Shader "DryCreek/Frontier"
         // Walls open completely. A tree keeps its whole shape and only turns see-through over the rancher.
         float Showing(float3 w,float kind)
         {
+            if(IsEarth(kind) || _Mode>.5 && _Mode<1.5) return 1;
+            float up=w.y-Land(w.xz).a;
             float3 sight=normalize(_WorldSpaceCameraPos-_Lamp.xyz);
             float3 rel=w-_Lamp.xyz;
             float along=dot(rel,sight);
             float radius=length(rel-sight*along);
             if(_Tree>.5 || IsLeaf(kind))
-                return lerp(1,lerp(.42,1,smoothstep(.55,1.5,radius)),smoothstep(.35,1.1,along)*smoothstep(.3,.8,w.y));
-            if(along<1.15 || w.y<.3) return 1;
+                return lerp(1,lerp(.42,1,smoothstep(.55,1.5,radius)),smoothstep(.35,1.1,along)*smoothstep(.3,.8,up));
+            if(along<1.15 || up<.3) return 1;
             return smoothstep(.72,1.25,radius);
         }
         // A fixed, even pattern. It never changes from one frame to the next.
@@ -129,11 +151,13 @@ Shader "DryCreek/Frontier"
             float3 Water(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
             {
                 float2 uv=w.xz;
-                bool creek=uv.y>0;
+                bool pond=abs(uv.x+16)<7 && abs(uv.y+25)<6;
+                float across=Creek(uv);
+                bool creek=!pond && abs(across)<4;
                 float2 flow=creek?float2(_Time.y*.62,0):float2(.08,.05)*_Time.y;
                 float h=Ripple(uv,flow);
                 float3 n=normalize(float3(h-Ripple(uv+float2(.07,0),flow),creek?.17:.3,h-Ripple(uv+float2(0,.07),flow)));
-                float edge=creek?abs(uv.y-10.5)/1.62:length((uv-float2(-16,-25))/float2(4.65,3.48));
+                float edge=creek?abs(across)/1.62:pond?length((uv-float2(-16,-25))/float2(4.65,3.48)):.62;
                 float3 tint=lerp(float3(.010,.105,.150),float3(.060,.360,.320),smoothstep(.25,1.02,edge+(h-.5)*.35));
                 float3 light=sky*.75+sun.color*sun.shadowAttenuation*clouds*.62*saturate(sun.direction.y);
                 float3 color=tint*light*1.25;
@@ -173,6 +197,9 @@ Shader "DryCreek/Frontier"
 
                 bool leaf=IsLeaf(p.kind), glow=IsGlow(p.kind), inside=_Room>.5;
                 float3 w=p.world;
+                float4 land=Land(w.xz);
+                float up=w.y-land.a;
+                bool ranch=OnRanch(w.xz);
                 float3 n=normalize(p.normal);
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 float3 toEye=normalize(_WorldSpaceCameraPos-w);
@@ -181,7 +208,7 @@ Shader "DryCreek/Frontier"
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
                 bool earth=IsEarth(p.kind);
-                bool ground=earth || !leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005;
+                bool ground=earth || !leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -200,24 +227,22 @@ Shader "DryCreek/Frontier"
                     float broad=Fbm(uv*.21), mid=Noise(uv*4.7), fine=Noise(uv*21);
                     float road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),abs(uv.y+17))));
                     // Trails fray into the sand instead of ending on a ruled line.
-                    float edge=_Range>.5?min(abs(uv.y)-.95,min(uv.y>0?max(abs(uv.x)-.85,uv.y-8.4):max(abs(uv.x)-.48,-36-uv.y),
-                        max(abs(uv.y+17)-.48,abs(uv.x)-30))):abs(uv.y)-1.85;
+                    float edge=ranch?min(abs(uv.y)-.95,min(uv.y>0?max(abs(uv.x)-.85,uv.y-7.9):max(abs(uv.x)-.48,-37-uv.y),
+                        max(abs(uv.y+17)-.48,abs(uv.x)-30))):land.r;
                     float ragged=edge+(Noise(uv*2.7+11)-.5)*.34+(fine-.5)*.16;
-                    float3 trail=float3(.846,.509,.198),sand=_Range>.5?float3(.708,.356,.120):float3(.708,.352,.117);
-                    if(!earth && abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
+                    float3 trail=float3(.846,.509,.198),sand=float3(.708,.356,.120);
+                    if(earth) albedo=lerp(albedo,trail,smoothstep(.10,-.10,ragged));
+                    else if(abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
                     // Packed earth, drifted sand and small stones.
                     albedo*=(.80+.25*broad+.10*mid+.08*fine)*float3(.97,.95,1.02);
-                    albedo=lerp(albedo,albedo*float3(.86,.75,.66),smoothstep(.50,.72,Fbm(uv*.13+7))*.8*road);
+                    albedo=lerp(albedo,albedo*float3(.86,.75,.66),smoothstep(.50,.72,Fbm(uv*.13+7))*.8*(ranch?road:smoothstep(-.1,.6,edge)));
                     albedo=lerp(albedo,albedo*float3(1.10,1.06,.98),smoothstep(.70,.86,Noise(uv*float2(1.1,2.7)+3)));
-                    if(_Range>.5 && (earth || abs(w.y)<.001 && (w.z<8.5 || w.z>12.6)))
+                    if(earth || abs(w.y)<.001)
                     {
                         float patchiness=sin(uv.x*.52+sin(uv.y*.77))+cos(uv.y*.68+sin(uv.x*.41))+.64*sin(uv.x*2.0+uv.y*1.36);
-                        float lush=max(smoothstep(6,17,-uv.x),smoothstep(9,28,-uv.y));
-                        lush=max(lush,smoothstep(12.6,16,uv.y)*.8);
-                        // The tracks stop at the fence. Grass thins out toward the red rock.
-                        float past=max(smoothstep(30,31.5,abs(uv.x)),max(smoothstep(36,37.5,-uv.y),smoothstep(12,13,uv.y)));
-                        lush*=smoothstep(.75,2,abs(uv.y))*max(past,smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17)));
-                        float dry=smoothstep(29,44,uv.x+(broad-.5)*18);
+                        // Grass thins out toward the red rock and stays off the tracks.
+                        float lush=land.g*(ranch?smoothstep(.75,2,abs(uv.y))*smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17)):smoothstep(-.1,1.1,edge));
+                        float dry=smoothstep(0,1,land.b+(broad-.5)*1.2*saturate(land.b*8));
                         lush*=1-.85*dry;
                         albedo=lerp(albedo,albedo*float3(1.04,.68,.55),dry*.8);
                         float turf=lush*(smoothstep(-1.45,1.62,patchiness)*.78+.22);
@@ -225,7 +250,11 @@ Shader "DryCreek/Frontier"
                         float3 blade=lerp(float3(.235,.300,.070),float3(.420,.430,.120),saturate(fine*.75+broad*.4));
                         blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
                         albedo=lerp(albedo,blade,turf*.86);
-                        albedo*=lerp(1,.70,smoothstep(7.2,8.4,uv.y)*(1-smoothstep(12.6,13.8,uv.y)));
+                        albedo*=lerp(.70,1,smoothstep(2.1,3.3,abs(Creek(uv))));
+                        // Slopes too steep for soil show the layers of stone.
+                        float bare=smoothstep(.84,.68,normalize(p.normal).y);
+                        float strata=Noise(float2(w.y*1.7+Noise(uv*.3)*1.6,3.1));
+                        albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*(.8+.35*mid),bare);
                     }
                     float gap=.05;
                     float2 slope=float2(Noise((uv+float2(gap,0))*6.3),Noise((uv+float2(0,gap))*6.3))-Noise(uv*6.3);
@@ -234,7 +263,7 @@ Shader "DryCreek/Frontier"
                 else if(!leaf && !IsSoft(p.kind) && !glow)
                     albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));
                 // Layered sandstone on the distant bluffs.
-                if(!inside && !leaf && !earth && w.y>.3 && (abs(w.x)>38 || w.z>22 || w.z<-44))
+                if(!inside && !ranch && IsFlat(p.kind) && !earth && up>.3 && p.paint.r>p.paint.b*2.2 && land.r<20 && abs(w.x-300)>26)
                 {
                     float band=w.y*2.1+Noise(w.xz*.4)*1.2;
                     albedo*=.84+.30*smoothstep(.25,.75,Noise(float2(band,3.7)));
@@ -251,9 +280,9 @@ Shader "DryCreek/Frontier"
                 {
                     float drift=sin(w.x*.91+w.z*.63)*.09+cos(w.z*1.79)*.06;
                     float snow=smoothstep(.54,.95,n.y+drift);
-                    float path=smoothstep(.32,1.25,min(abs(w.x),min(abs(w.z),abs(w.z+17))));
+                    float path=ranch?smoothstep(.32,1.25,min(abs(w.x),min(abs(w.z),abs(w.z+17)))):smoothstep(-.6,.5,land.r);
                     // It brushes off people, horses and cattle.
-                    if(!IsSoft(p.kind)) albedo=lerp(albedo,float3(.77,.88,1),snow*(w.y<.05?.52+.42*path:.65));
+                    if(!IsSoft(p.kind)) albedo=lerp(albedo,float3(.77,.88,1),snow*(earth || w.y<.05?.52+.42*path:.65));
                 }
 
                 float facing=dot(n,sun.direction);
@@ -282,7 +311,7 @@ Shader "DryCreek/Frontier"
                 }
 
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
-                if(!ground) ambient*=lerp(.72,1,smoothstep(0,.7,w.y));
+                if(!ground) ambient*=lerp(.72,1,smoothstep(0,.7,up));
                 float3 color=albedo*(ambient+sun.color*key);
                 if(leaf)
                 {
@@ -307,7 +336,7 @@ Shader "DryCreek/Frontier"
                     lantern=max(lantern,saturate(1-distance(w,_Posts[i].xyz)/4.8));
                 float porch=_Range>.5?saturate(1-distance(w,float3(-4.6,1,2))/4.8):0;
                 color+=dark*albedo*float3(2.3,1.30,.50)*(lantern*lantern+porch*porch)*ao.indirectAmbientOcclusion;
-                float haze=smoothstep(32,72,reach)*.80;
+                float haze=max(smoothstep(38,165,reach)*.84,smoothstep(165,228,reach));
                 float3 air=lerp(float3(.050,.066,.165),float3(.84,.70,.56),_SunUp);
                 air=lerp(air,float3(.95,.42,.20),_Evening*.63);
                 air=lerp(air,float3(.62,.79,.94),_Frost*_SunUp);

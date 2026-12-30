@@ -9,21 +9,22 @@ namespace DryCreek
         public static readonly string[] Folk={"Ada Finch","Wes Tully","Silas Crane","Tobias Reed"};
         public static readonly string[][] Lines={
             new[]{"So you took on that old ranch by the river.","Amos buys most anything you can grow.","Fence your field, or the coyotes will eat it.","There's no call for that here!"},
-            new[]{"A coyote pelt fetches $35 at the store.","Rattlers warn you first. Back off and they will too.","The road east runs to the badlands. It's washed out.","Easy now, friend."},
+            new[]{"A coyote pelt fetches $35 at the store.","Rattlers warn you first. Back off and they will too.","Old Gus pans the creek south of the road. He knows every trail.","Easy now, friend."},
             new[]{"Undertaking is steady work out here.","The saloon opens any day now, they tell me.","You look healthy. A pity.","By all means. I charge by the foot."},
             new[]{"Forge is hot, but I'm booked up for now.","Bring me your tools once I've got the iron.","Hear those coyotes last night? I did.","I've made better than that. Put it away."}
         };
         public static float Door(int i) => (i-2)*7.6f;
         public static int NearestDoor(float x) => Math.Max(0,Math.Min(4,(int)Math.Round(x/7.6f)+2));
         const int Timber=0x874b2c,Dark=0x402936,Trim=0xffce84;
-        public static bool Blocked(float x,float z)
+        // Measured from the middle of the street, like everything here. Country puts the town on the map.
+        public static Country.Block[] Solids()
         {
-            bool Near(float a,float b,float w,float d) => Math.Abs(x-a)<w && Math.Abs(z-b)<d;
-            return Math.Abs(x)>21.5f || z>3.71f || z< -11 || Near(-4,-5,1.21f,1.21f)
-                || Near(-15,-4.4f,1.21f,1.21f) || Near(17.2f,-6.4f,2.05f,1.33f)
-                || Near(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f)
-                || Array.Exists(Rails,r=>Near(r,RailZ,.98f,.2f))
-                || Near(12,-8,2.91f,2.49f) || Near(-10,-8,2.91f,2.49f);
+            var list=new System.Collections.Generic.List<Country.Block>{new(-4,-5,1.21f,1.21f),new(-15,-4.4f,1.21f,1.21f),new(17.2f,-6.4f,2.05f,1.33f),
+                new(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f),new(12,-8,2.91f,2.49f),new(-10,-8,2.91f,2.49f)};
+            foreach(float x in Rails) list.Add(new(x,RailZ,.98f,.2f));
+            for(int i=0;i<5;i++) list.Add(new(Door(i),6.5f,3.4f,2.79f));
+            foreach(int s in new[]{-1,1}) list.Add(new(s*19.43f,1.47f,.31f,.31f));
+            return list.ToArray();
         }
 
         // Public hitching rails on the south side of the street.
@@ -35,13 +36,11 @@ namespace DryCreek
             var m=new Model();
             HorseModels.Livery(m);
             foreach(float x in Rails) HorseModels.Rail(m,x,RailZ);
-            m.Box(0,-.35f,0,96,.7f,84,0xdba060);
             Frontier.Sign(m,-19.43f,1.47f,-1);
             Frontier.Sign(m,19.43f,1.47f,1);
-            m.Box(0,.008f,0,54,.025f,3.7f,0xedbb77);
             for(int i=0;i<1800;i++)
             {
-                float x=m.Rand(-34,34),z=m.Rand(-16,18);
+                float x=m.Rand(-25,25),z=m.Rand(-13,11);
                 m.Rock(x,.019f,z,m.Rand(.04f,.32f),.018f,.09f,i%2==0?0xc89257:0xf1c28b,5);
             }
             for(int i=0;i<112;i++) m.Box(-19.98f+i*.36f,.061f,3.03f,.349f,.118f,1.91f,i%3==0?0xc5874c:0xd99a59);
@@ -77,14 +76,11 @@ namespace DryCreek
                 }
             }
             m.offset=default;
-            // Bluffs and a broken line of trees behind the street.
-            var far=new (float x,float z,float r,float h)[]{(-36,27,6,8),(-22,33,8,12),(-9,24,2.2f,8.5f),(3,34,7,9),(17,28,4,13),(27,35,9,10),(38,25,4,6)};
-            for(int i=0;i<far.Length;i++) Outskirts.Butte(m,far[i].x,far[i].z,far[i].r,far[i].h,i+40);
-            for(int i=0;i<34;i++)
+            // Lamps along the boardwalk.
+            for(int i=0;i<4;i++)
             {
-                float x=-40+i*2.4f+m.Rand(-1,1),z=m.Rand(11,17),h=m.Rand(.9f,2.1f);
-                if(RanchLand.Noise(i/3,5,81)<.34f) continue;
-                if(i%4==1) Outskirts.Pine(m,x,z,h,.7f); else Frontier.Tree(m,x,z,h,.8f);
+                float x=Door(i)+3.8f;
+                m.Post(x,1.72f,0,2.35f,.07f,Dark,8); m.Post(x,1.72f,2.35f,.05f,.15f,Dark,8); m.Post(x,1.72f,2.4f,.3f,.105f,0xffda82,8); m.Post(x,1.72f,2.7f,.12f,.17f,Dark,8,.2f);
             }
             foreach(int x in new[]{-10,12})
             {

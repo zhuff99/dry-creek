@@ -167,6 +167,7 @@ namespace DryCreek
             view.Draw(state,pos,face,false,false,0);
         }
 
+        int devStop;
         void DevPanel()
         {
             float x=Width/2-452,y=Height/2-306;
@@ -237,7 +238,15 @@ namespace DryCreek
                     state.FindPastures(); devNote="Nearby debris cleared. Crops and structures preserved.";
                 }
             }
-            if(Key(1,5,"Back to farmhouse","›")) { Change(Place.Ranch,Vector3.zero,Vector3.back); devNote="Home on the ranch."; }
+            if(Button(new(x+312,y+382,136,45),"Ranch","›")) { Change(Place.Ranch,Vector3.zero,Vector3.back); devNote="Home on the ranch."; }
+            if(Button(new(x+453,y+382,136,45),"Next place","›"))
+            {
+                // Steps through town and every place in the country.
+                int n=devStop++%(Country.Sites.Length+1);
+                var to=n==0?Street(-17,-.6f):SiteSpot(n-1)+Vector3.back*(n-1==Country.Bridge?0:1.2f);
+                for(int i=0;i<8 && Solid(to);i++) to.z-=.6f;
+                Change(Place.Ranch,to,Vector3.forward); devNote=n==0?"Main Street.":Country.Sites[n-1].name+".";
+            }
             if(Key(2,5,"Reset to demo ranch","›")) DemoRanch();
             Center(y+451,devNote,15,Gold);
             Center(y+484,"God mode restores health, stamina, water and ammo. The panel pauses play.",15,Muted);

@@ -34,7 +34,7 @@ namespace DryCreek
             view.Equip(tool,false);
             justDropped.Clear();
             Parcels(false);
-            if(place==Place.Town) Stroll();
+            if(Outdoors) { Stroll(); country=OnRanch?"River Ranch":InTown?"Dry Creek":""; }
             view.Draw(state,pos,face,false,false,0);
         }
 
@@ -52,7 +52,7 @@ namespace DryCreek
                 var actor=view.Person(i);
                 actor.gameObject.SetActive(state.minutes<1200);
                 float t=state.minutes*.026f+i*2;
-                actor.position=new(-11+i*7+Mathf.Sin(t)*1.74f,0,.21f+Mathf.Cos(t*2)*1.53f);
+                actor.position=Street(-11+i*7+Mathf.Sin(t)*1.74f,.21f+Mathf.Cos(t*2)*1.53f);
                 var look=actor.position-pos;
                 actor.rotation=look.sqrMagnitude<4 && look.sqrMagnitude>.01f?
                     Quaternion.LookRotation(look):Quaternion.Euler(0,-58*Mathf.Cos(t),0);
@@ -73,7 +73,7 @@ namespace DryCreek
                     {
                         if(place==Place.Cellar) Door(Place.Cabin,trapdoor,Vector3.back);
                         else if(home) Door(Place.Ranch,new(-4.6f,0,.32f),Vector3.back);
-                        else Door(Place.Town,new(MainStreet.Door(place==Place.Store?1:3),0,2.6f),Vector3.back);
+                        else Door(Place.Ranch,Street(MainStreet.Door(place==Place.Store?1:3),2.6f),Vector3.back);
                     }
                 }
                 else if(place==Place.Cabin)
@@ -113,21 +113,18 @@ namespace DryCreek
                 }
                 return press && prompt!="";
             }
-            if(place==Place.Town)
+            if(InTown)
             {
-                if(pos.x< -21.1f && Mathf.Abs(pos.z)<1.65f)
-                { Door(Place.Ranch,new(RanchLand.Edge-1.3f,0,0),Vector3.left); return true; }
                 if(riding) { NearHorse(press); return press; }
-                if(Mathf.Abs(Mathf.Abs(pos.x)-19.43f)<1.48f && Mathf.Abs(pos.z-1.47f)<1.53f)
+                var at=pos-Street(0,0);
+                if(Mathf.Abs(Mathf.Abs(at.x)-19.43f)<1.48f && Mathf.Abs(at.z-1.47f)<1.53f)
                 {
                     prompt="E    Read the sign";
-                    if(press) Tell(pos.x<0?"West    /    The river ranch":"East    /    Badlands road washed out");
+                    if(press) Tell(at.x<0?"West    /    The river ranch, 4 miles":"East    /    Badlands road washed out");
                     return press;
                 }
-                if(pos.x< -17) prompt="West along the road    /    Home";
-                else if(pos.x>18) prompt="Badlands road washed out";
-                int i=MainStreet.NearestDoor(pos.x);
-                if(pos.z>2 && Mathf.Abs(pos.x-MainStreet.Door(i))<1.4f)
+                int i=MainStreet.NearestDoor(at.x);
+                if(at.z>2 && at.z<3.8f && Mathf.Abs(at.x-MainStreet.Door(i))<1.4f)
                 {
                     Place shop=i==1?Place.Store:Place.Workshop;
                     bool open=(i==1 || i==3) && RanchState.Open(shop,state.minutes);
@@ -151,8 +148,7 @@ namespace DryCreek
                 }
                 return press;
             }
-            if(pos.x>RanchLand.Exit && Mathf.Abs(pos.z)<1.65f)
-            { Door(Place.Town,new(-20.12f,0,0),Vector3.right); return true; }
+            if(!OnRanch) return Countryside(press);
             if(NearHorse(press)) return press;
             if(NearProduction(press)) return press;
             if(NearBarn(press)) return press;
@@ -212,7 +208,7 @@ namespace DryCreek
                 prompt="E    Read the sign";
                 if(press) Tell(pos.x>10?"East    /    Dry Creek, 4 miles":"North    /    River crossing and fresh water");
             }
-            else if(pos.x>9 && Mathf.Abs(pos.z)<1.6f || Vector3.Distance(pos,wagon)<3) prompt="East along the road    /    Main Street";
+            else if(pos.x>9 && Mathf.Abs(pos.z)<1.6f || Vector3.Distance(pos,wagon)<3) prompt="East along the road    /    Town, 4 miles";
             return press && prompt!="";
         }
 
@@ -237,7 +233,7 @@ namespace DryCreek
             {
                 var d=state.drops[i];
                 if(d.area!=place) continue;
-                var at=new Vector3(d.x,0,d.z);
+                var at=new Vector3(d.x,0,d.z); float level=Outdoors?Country.Ground(d.x,d.z):0;
                 if((at-pos).sqrMagnitude>1) justDropped.Remove(d);
                 else if(collect && !justDropped.Contains(d) && state.Add(d.stack.item,d.stack.count))
                 {
@@ -255,7 +251,7 @@ namespace DryCreek
                 }
                 var item=pickups[n++];
                 item.gameObject.SetActive(true);
-                item.position=at+Vector3.up*(.13f+.072f*Mathf.Sin(Time.time*3));
+                item.position=at+Vector3.up*(level+.13f+.072f*Mathf.Sin(Time.time*3));
             }
             for(;n<pickups.Count;n++) pickups[n].gameObject.SetActive(false);
         }

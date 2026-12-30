@@ -145,8 +145,7 @@ namespace DryCreek
             if(horse.coat<0 || horse.coat>=Horse.Coats.Length || horse.bond<0 || horse.bond>5) return false;
             if(!GoodName(horse.name)) horse.name=Horse.Names[horse.coat];
             if(float.IsNaN(horse.wind) || horse.wind<0 || horse.wind>100) horse.wind=horse.MaxWind;
-            bool lost=horse.area!=Place.Ranch && horse.area!=Place.Town || float.IsNaN(horse.x+horse.z+horse.heading) ||
-                Math.Abs(horse.x)>RanchLand.Edge || horse.z<RanchLand.South || horse.z>RanchLand.North;
+            bool lost=horse.area!=Place.Ranch || float.IsNaN(horse.x+horse.z+horse.heading) || !Country.Inside(horse.x,horse.z);
             if(lost) StableHorse();
             return true;
         }

@@ -4,138 +4,10 @@ using V = System.Numerics.Vector3;
 
 namespace DryCreek
 {
-    // The country around the ranch, drawn but never walked on. Woods to the west, red rock to the east,
-    // open grass to the south and groves along the far bank of the creek.
+    // Rock and wild growth. Country decides what stands where.
     public static class Outskirts
     {
-        const int Bark=0x6b4a38, Bleached=0xb9a68c, Timber=0x74482f, Dark=0x3d2a27, Sand=0xdba161, NorthSand=0xe5ac66,
-            Sandstone=0xb9613c;
-
-        // x, z, radius, height. Nothing close to the fence is tall enough to swallow the camera.
-        public static readonly (float x,float z,float r,float h)[] Buttes={
-            (42.5f,-10,4,7),(51,-23,6.5f,8),(39,-19.5f,1.25f,6),(44,-35,3.4f,4.4f),(60,-9,6,11),(46,20,4.4f,7),(62,29,9,12),(39.5f,25,1.7f,3.6f),
-            (-22,54,10,8.5f),(5,66,14,13),(28,48,6,6.4f),(35,61,2.7f,11),(-45,52,9,7.5f),(-62,38,8,11),(13,43,2.6f,3.1f),
-            (-64,-13,9,9),(-60,-38,7,6),(-66,19,6,8),(-31,-76,12,7),(9,-84,14,8),(42,-68,8,7),(24,-63,3,3.6f)};
-
-        static float Ease(float a,float b,float t)
-        {
-            t=Math.Max(0,Math.Min(1,(t-a)/(b-a)));
-            return t*t*(3-2*t);
-        }
-
-        static float Drift(float x,float z,int seed)
-        {
-            int cx=(int)Math.Floor(x),cz=(int)Math.Floor(z);
-            float fx=Ease(0,1,x-cx),fz=Ease(0,1,z-cz);
-            float Mixed(int row) => RanchLand.Noise(cx,row,seed)*(1-fx)+RanchLand.Noise(cx+1,row,seed)*fx;
-            return Mixed(cz)*(1-fz)+Mixed(cz+1)*fz;
-        }
-
-        // Distance beyond the fences and the creek.
-        static float Beyond(float x,float z)
-        {
-            float a=Math.Max(0,Math.Abs(x)-32.5f),b=z>0?Math.Max(0,z-13.6f):Math.Max(0,-38-z);
-            return (float)Math.Sqrt(a*a+b*b);
-        }
-
-        // Rolling ground. It sits just under the level ranch and climbs away from it, leaving the creek and the road open.
-        public static float Rise(float x,float z)
-        {
-            float d=Beyond(x,z);
-            float open=Ease(3.1f,9,Math.Abs(z-10.5f))*Ease(2.3f,7,Math.Abs(z));
-            float roll=.12f+2.5f*Drift(x*.075f,z*.075f,51)+.8f*Drift(x*.21f+9,z*.21f,52);
-            return -.05f+Ease(0,15,d)*open*roll+Math.Max(0,d-24)*.075f*open;
-        }
-
-        public static Model Land()
-        {
-            var m=new Model();
-            const float cell=2.5f;
-            V Point(int i,int j) { float x=-95+i*cell,z=-95+j*cell; return P(x,Rise(x,z),z); }
-            V Up(V p) => V.Normalize(P(Rise(p.X-.6f,p.Z)-Rise(p.X+.6f,p.Z),1.2f,Rise(p.X,p.Z-.6f)-Rise(p.X,p.Z+.6f)));
-            for(int j=0;j<76;j++)
-            for(int i=0;i<76;i++)
-            {
-                V a=Point(i,j),b=Point(i,j+1),c=Point(i+1,j+1),d=Point(i+1,j);
-                if(Math.Max(Math.Max(a.Y,b.Y),Math.Max(c.Y,d.Y))<=0) continue;
-                int tone=a.Z>10?NorthSand:Sand;
-                m.Land(a,b,c,Up(a),Up(b),Up(c),tone);
-                m.Land(a,c,d,Up(a),Up(c),Up(d),tone);
-            }
-            return m;
-        }
-
-        public static readonly string[] Sides={"West woods","East red rock","South grassland","North bank"};
-        static int Side(float x,float z)
-        {
-            // Ragged borders, so one kind of country runs into the next.
-            float wander=(Drift(x*.13f,z*.13f,61)-.5f)*14;
-            if(x>32+Math.Max(0,wander) && z>-60) return 1;
-            if(x<-32-Math.Max(0,-wander) && z>-60) return 0;
-            return z>8?3:2;
-        }
-
-        public static Model Growth(int side)
-        {
-            var m=new Model();
-            for(int j=0;j<50;j++)
-            for(int i=0;i<50;i++)
-            {
-                float Roll(int seed) => RanchLand.Noise(i+400,j+400,seed);
-                float x=-64+i*2.62f+(Roll(62)-.5f)*2.5f, z=-66+j*2.62f+(Roll(63)-.5f)*2.5f;
-                if(Side(x,z)!=side || !Free(x,z,.9f)) continue;
-                float d=Beyond(x,z);
-                float clump=Drift(x*.12f,z*.12f,64), pick=Roll(65), size=Roll(66);
-                bool room=(i+j)%2==0 && Free(x,z,1.5f);
-                m.offset=P(0,Math.Max(0,Rise(x,z))-.03f,0);
-                if(side==3 && z<16.5f && pick<.42f) { Reeds(m,x,z); continue; }
-                if(room && clump>(side==0?.40f:side==3?.50f:side==2?.66f:.86f))
-                {
-                    float h=.85f+size*1.05f, leaves=d<9?1:d<20?.62f:.4f;
-                    if(pick<(side==0?.56f:side==3?.28f:.45f)) Pine(m,x,z,h*1.05f,leaves);
-                    else if(pick>.95f) Snag(m,x,z,h);
-                    else Frontier.Tree(m,x,z,h,leaves);
-                    continue;
-                }
-                if(side==1)
-                {
-                    if(clump>.52f && pick<.55f) Boulders(m,x,z,.45f+size*size*1.7f,true);
-                    else if(pick<.10f) Frontier.Cactus(m,x,z,.7f+size*1.1f);
-                    else if(pick<.24f) Pear(m,x,z,.6f+size*.8f);
-                    else if(pick<.40f) Sage(m,x,z,.7f+size*.7f);
-                    else if(pick<.44f && d<20) Snag(m,x,z,.7f+size*.6f);
-                    else if(pick<.52f) Yucca(m,x,z,.6f+size*.6f);
-                    else if(pick<.70f) Boulders(m,x,z,.2f+size*.4f,true);
-                    continue;
-                }
-                if(pick<.05f) Boulders(m,x,z,.35f+size*1.1f,false);
-                else if(pick<.09f && side==2) Pear(m,x,z,.6f+size*.6f);
-                else if(pick<.105f && side==2) Frontier.Cactus(m,x,z,.7f+size*.7f);
-                else if(pick<.25f) Sage(m,x,z,.6f+size*.8f);
-                else if(pick<.28f && side==0) Log(m,x,z,size*6.2f);
-                else if(pick<.80f && d<26) Tufts(m,x,z,side==2?0x9a8d3f:0x6f8234);
-            }
-            m.offset=default;
-            for(int i=0;i<Buttes.Length;i++)
-            {
-                var b=Buttes[i];
-                if((b.x>32?1:b.x<-40?0:b.z>0?3:2)==side) Butte(m,b.x,b.z,b.r,b.h,i,Math.Max(-.05f,Rise(b.x,b.z)-.6f));
-            }
-            if(side==1) { Mine(m,36.3f,-10); Arch(m,39.5f,-28.5f); }
-            if(side==2) { Wreck(m,-9.5f,-41.4f); Skull(m,6.3f,-39.6f); }
-            m.offset=default;
-            return m;
-        }
-
-        // Clear of the ranch, the creek, the road, the rock towers and the landmarks.
-        public static bool Free(float x,float z,float margin)
-        {
-            if(Math.Abs(x)<31.6f+margin && z>-37.4f-margin && z<13.2f+margin*.4f) return false;
-            if(Math.Abs(z-10.5f)<2.6f+margin*.4f || Math.Abs(z)<1.7f+margin) return false;
-            foreach(var b in Buttes) if((b.x-x)*(b.x-x)+(b.z-z)*(b.z-z)<(b.r*1.45f+margin)*(b.r*1.45f+margin)) return false;
-            bool Near(float a,float b,float r) => (a-x)*(a-x)+(b-z)*(b-z)<r*r;
-            return !Near(35.2f,-10,3.4f) && !Near(39.5f,-28.5f,4) && !Near(-9.5f,-41.4f,2.8f) && !Near(6.3f,-39.6f,1.2f);
-        }
+        const int Bark=0x6b4a38, Bleached=0xb9a68c, Timber=0x74482f, Dark=0x3d2a27, Sandstone=0xb9613c;
 
         // Weathered sandstone: a skirt of rubble, a fluted cliff in layers, and a harder cap.
         public static void Butte(Model m,float x,float z,float r,float h,int seed,float y=0)
@@ -166,7 +38,7 @@ namespace DryCreek
                 double a=RanchLand.Noise(i,seed,75)*6.28;
                 float out_=r*(1.28f+.4f*RanchLand.Noise(i,seed,76)),s=.2f+.55f*RanchLand.Noise(i,seed,77);
                 float bx=x+out_*(float)Math.Cos(a),bz=z+out_*squash*(float)Math.Sin(a);
-                if(Math.Abs(bz)<2.3f || Math.Abs(bz-10.5f)<3) continue;
+                if(Country.CreekDistance(bx,bz)<3 || Country.RoadDistance(bx,bz)<2.3f || Country.TrailDistance(bx,bz)<1.4f) continue;
                 m.Rock(bx,y+.55f+s*.3f,bz,s,s*.8f,s*.9f,i%2==0?0xb56a45:0xcb8a58,6);
             }
         }
@@ -187,7 +59,7 @@ namespace DryCreek
         }
 
         // A dead tree, silver from the sun.
-        static void Snag(Model m,float x,float z,float h)
+        public static void Snag(Model m,float x,float z,float h)
         {
             float turn=RanchLand.Noise((int)(x*5),(int)(z*5),79)*6.28f;
             V top=P(x+.16f*h,2.1f*h,z);
@@ -201,7 +73,7 @@ namespace DryCreek
             }
         }
 
-        static void Log(Model m,float x,float z,float turn)
+        public static void Log(Model m,float x,float z,float turn)
         {
             float c=(float)Math.Cos(turn)*1.25f,s=(float)Math.Sin(turn)*1.25f;
             m.Rod(P(x-c,.16f,z-s),P(x+c,.2f,z+s),.24f,.17f,Bark,9);
@@ -210,7 +82,7 @@ namespace DryCreek
             for(int i=0;i<3;i++) Frontier.Grass(m,x+c*(i-1)*.7f+s*.25f,z+s*(i-1)*.7f-c*.25f,1.3f,0x5f7a35);
         }
 
-        static void Boulders(Model m,float x,float z,float size,bool red)
+        public static void Boulders(Model m,float x,float z,float size,bool red)
         {
             int n=1+(int)(m.Rand(0,3.4f));
             for(int i=0;i<n;i++)
@@ -221,7 +93,7 @@ namespace DryCreek
             }
         }
 
-        static void Sage(Model m,float x,float z,float s)
+        public static void Sage(Model m,float x,float z,float s)
         {
             int n=2+m.rng.Next(3);
             m.sway=.09f;
@@ -230,13 +102,13 @@ namespace DryCreek
             m.sway=0;
         }
 
-        static void Tufts(Model m,float x,float z,int color)
+        public static void Tufts(Model m,float x,float z,int color)
         {
             int n=3+m.rng.Next(6);
             for(int i=0;i<n;i++) Frontier.Grass(m,x+m.Rand(-1.2f,1.2f),z+m.Rand(-1.2f,1.2f),m.Rand(.7f,1.75f),Mix(color,0xc3a552,m.Rand(0,.6f)));
         }
 
-        static void Reeds(Model m,float x,float z)
+        public static void Reeds(Model m,float x,float z)
         {
             for(int i=0;i<4;i++) Frontier.Grass(m,x+m.Rand(-.6f,.6f),z+m.Rand(-.4f,.4f),m.Rand(1.7f,2.7f),0x58803f);
             for(int i=0;i<5;i++)
@@ -247,7 +119,7 @@ namespace DryCreek
         }
 
         // Prickly pear.
-        static void Pear(Model m,float x,float z,float s)
+        public static void Pear(Model m,float x,float z,float s)
         {
             m.round=true;
             for(int i=0;i<5;i++)
@@ -259,7 +131,7 @@ namespace DryCreek
             m.round=false;
         }
 
-        static void Yucca(Model m,float x,float z,float s)
+        public static void Yucca(Model m,float x,float z,float s)
         {
             m.sway=.03f;
             for(int i=0;i<20;i++)
@@ -275,7 +147,7 @@ namespace DryCreek
         }
 
         // A closed prospect: timbers, a dark mouth, and an ore cart left on its rails.
-        static void Mine(Model m,float x,float z)
+        public static void Mine(Model m,float x,float z)
         {
             m.offset=P(x,0,z);
             m.Box(.5f,.85f,0,.9f,1.7f,1.5f,0x1d1518);
@@ -295,23 +167,23 @@ namespace DryCreek
             for(int i=0;i<9;i++) m.Rock(m.Rand(-1.2f,1.5f),.07f,(i%2*2-1)*m.Rand(.75f,1.3f),.15f,.12f,.14f,0x94614a,5);
         }
 
-        static void Arch(Model m,float x,float z)
+        public static void Arch(Model m,float x,float z,float big=1)
         {
             m.offset=P(x,-.2f,z);
-            V At(int i) { double a=Math.PI*i/9; return P(-(float)Math.Cos(a)*.7f,4.3f*(float)Math.Pow(Math.Sin(a),.72),-(float)Math.Cos(a)*2.7f); }
+            V At(int i) { double a=Math.PI*i/9; return P(-(float)Math.Cos(a)*.7f*big,4.3f*big*(float)Math.Pow(Math.Sin(a),.72),-(float)Math.Cos(a)*2.7f*big); }
             for(int i=0;i<9;i++)
             {
-                float a=1.35f-.17f*Math.Min(i,9-i),b=1.35f-.17f*Math.Min(i+1,8-i);
+                float a=big*(1.35f-.17f*Math.Min(i,9-i)),b=big*(1.35f-.17f*Math.Min(i+1,8-i));
                 int tone=Mix(Sandstone,0xcc8152,m.Rand(0,1));
                 m.Rod(At(i),At(i+1)+P(0,.04f,0),a*m.Rand(.82f,1.05f),b*m.Rand(.82f,1.05f),tone,7);
                 // Rubble knits the courses together so it reads as one worn stone.
                 V mid=(At(i)+At(i+1))*.5f;
                 for(int k=0;k<4;k++) m.Rock(mid.X+m.Rand(-.75f,.75f)*a,mid.Y+m.Rand(-.45f,.55f)*a,mid.Z+m.Rand(-.6f,.6f)*a,a*m.Rand(.55f,.85f),a*m.Rand(.5f,.8f),a*m.Rand(.6f,.95f),Mix(tone,0xd79a62,m.Rand(0,.5f)),7);
             }
-            for(int i=0;i<8;i++) m.Rock(m.Rand(-1.6f,1.6f),.3f,(i%2*2-1)*m.Rand(1.8f,3.4f),m.Rand(.3f,.8f),m.Rand(.25f,.6f),m.Rand(.3f,.7f),0xb56a45,6);
+            for(int i=0;i<8;i++) m.Rock(m.Rand(-1.6f,1.6f),.3f,(i%2*2-1)*big*m.Rand(2.1f,3.2f),m.Rand(.3f,.8f),m.Rand(.25f,.6f),m.Rand(.3f,.7f),0xb56a45,6);
         }
 
-        static void Wheel(Model m,V at,V axle,float r)
+        public static void Wheel(Model m,V at,V axle,float r)
         {
             axle=V.Normalize(axle);
             V a=V.Normalize(V.Cross(axle,Math.Abs(axle.Y)<.9f?V.UnitY:V.UnitX)),b=V.Cross(a,axle);
@@ -322,7 +194,7 @@ namespace DryCreek
         }
 
         // Somebody's wagon that got no farther.
-        static void Wreck(Model m,float x,float z)
+        public static void Wreck(Model m,float x,float z)
         {
             m.offset=P(x,0,z);
             m.Box(0,.52f,0,2.6f,.1f,1.2f,Bleached,0,14,-13);
@@ -344,7 +216,7 @@ namespace DryCreek
             for(int i=0;i<7;i++) Frontier.Grass(m,m.Rand(-1.4f,1.6f),m.Rand(-.9f,.9f),m.Rand(1.2f,2.1f),0x9a8d3f);
         }
 
-        static void Skull(Model m,float x,float z)
+        public static void Skull(Model m,float x,float z)
         {
             m.offset=P(x,0,z); m.round=true;
             m.Loft(0,new[]{(.16f,.12f,.12f,.1f),(.17f,0f,.14f,.12f),(.11f,-.2f,.08f,.075f),(.07f,-.36f,.07f,.05f)},0xf1e4c8,12);

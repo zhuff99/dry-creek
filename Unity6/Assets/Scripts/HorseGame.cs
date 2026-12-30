@@ -13,7 +13,9 @@ namespace DryCreek
         AudioClip hoof,whistle;
 
         const float LiveryOpen=480,LiveryClose=1200;
-        static readonly Vector3 liveryGate=new(HorseModels.LiveryX,0,HorseModels.LiveryZ+3);
+        static readonly Vector3 liveryGate=Street(HorseModels.LiveryX,HorseModels.LiveryZ+3);
+        // Water slows you down, but nothing here is too deep to cross.
+        float Wading => Outdoors && Country.Ground(pos.x,pos.z)< -.3f?.55f:1;
         bool HorseHere => state.horse.owned && state.horse.area==place;
         Vector3 HorseAt => new(state.horse.x,0,state.horse.z);
 
@@ -47,21 +49,22 @@ namespace DryCreek
             });
         }
 
-        // Rails in town and beside the wagon, plus any hitching post you have built.
+        // Rails in town, at the station and beside the wagon, plus any hitching post you have built.
         bool Rail(Vector3 at,out Vector3 spot,out float heading)
         {
             spot=default; heading=0;
             float best=5.3f;
-            if(place==Place.Town)
+            if(!Outdoors) return false;
+            if(!Country.Ranch(at.x,at.z))
             {
-                foreach(float x in MainStreet.Rails)
+                var station=Country.Sites[Country.Station];
+                for(int i=0;i<3;i++)
                 {
-                    var p=new Vector3(x,0,MainStreet.RailZ+1.15f);
+                    var p=i<2?Street(MainStreet.Rails[i],MainStreet.RailZ+1.15f):new Vector3(station.x,0,station.z-2.05f);
                     if((p-at).sqrMagnitude<best) { best=(p-at).sqrMagnitude; spot=p; heading=180; }
                 }
                 return best<5.3f;
             }
-            if(place!=Place.Ranch) return false;
             var home=new Vector3(RanchState.RailX,0,RanchState.RailZ-1.15f);
             if((home-at).sqrMagnitude<best) { best=(home-at).sqrMagnitude; spot=home; }
             int cx=Mathf.RoundToInt(at.x),cz=Mathf.RoundToInt(at.z);
@@ -148,7 +151,7 @@ namespace DryCreek
             if(!gallop) h.Breathe(dt);
             if(fast && !gallop && !h.tired && h.wind<=0) Tell(h.name+" is winded.",1);
             sprinting=gallop;
-            var goal=move*(aiming?3.4f:gallop?13.2f:h.tired?6.4f:8.9f);
+            var goal=move*(aiming?3.4f:gallop?13.2f:h.tired?6.4f:8.9f)*Mathf.Lerp(1,Wading,.7f);
             pace=Vector3.MoveTowards(pace,goal,dt*(goal.sqrMagnitude<pace.sqrMagnitude?27:21));
             Vector3 delta=pace*dt;
             int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
@@ -164,7 +167,7 @@ namespace DryCreek
             h.x=pos.x; h.z=pos.z;
             Hoofbeats(pace.magnitude,dt,.34f);
             if(place==Place.Ranch && !h.watered && RanchLand.AtWater(pos.x,pos.z))
-            { h.watered=true; Play("Water10"); Tell(h.name+" drank from the "+(pos.z>0?"creek.":"pond.")); }
+            { h.watered=true; Play("Water10"); Tell(h.name+" drank from the "+(RanchLand.Shore(pos.x,pos.z)>2.2f?"creek.":"pond.")); }
         }
 
         void Hoofbeats(float speed,float dt,float volume)
@@ -176,13 +179,15 @@ namespace DryCreek
             sound.PlayOneShot(hoof,volume*UnityEngine.Random.Range(.75f,1));
         }
 
+        const float Earshot=130;
         void Whistle()
         {
             var h=state.horse;
             if(!h.owned || riding) return;
             sound.PlayOneShot(whistle,.5f);
-            if(!HorseHere) { Tell(h.name+" is "+(h.area==Place.Town?"in town.":"back at the ranch.")); return; }
-            h.hitched=false; called=14; spooked=0;
+            float far=(HorseAt-pos).magnitude;
+            if(far>Earshot) { Tell(h.name+" is too far off to hear you.    /    M shows where"); return; }
+            h.hitched=false; called=8+far/7; spooked=0;
         }
 
         void Spook()
@@ -217,12 +222,12 @@ namespace DryCreek
                 called-=dt;
                 if((at-pos).sqrMagnitude<3.4f) { called=0; stray=at; idle=9; return; }
                 speed=8.4f;
-                step=Vector3.MoveTowards(at,place==Place.Ranch?NextStep(at,pos):pos,speed*dt);
+                step=Vector3.MoveTowards(at,NextStep(at,pos,HorseRoute),speed*dt);
             }
             else
             {
                 idle-=dt;
-                view.grazingHorse=place==Place.Ranch && !state.Winter && idle>1.2f;
+                view.grazingHorse=!InTown && !state.Winter && idle>1.2f;
                 if((stray-at).sqrMagnitude<.02f)
                 {
                     if(idle>0) return;
@@ -298,7 +303,7 @@ namespace DryCreek
             if(!state.BuyHorse(coatPick,horseName)) { Play("Cancel2"); return; }
             Play("Coin2");
             var h=state.horse;
-            h.area=Place.Town; h.x=liveryGate.x+1.75f; h.z=liveryGate.z+.75f; h.heading=90; h.hitched=true;
+            h.area=Place.Ranch; h.x=liveryGate.x+1.75f; h.z=liveryGate.z+.75f; h.heading=90; h.hitched=true;
             LeaveLivery();
             Tell(h.name+" is yours!    E    Ride    /    Z    Whistle",6);
         }

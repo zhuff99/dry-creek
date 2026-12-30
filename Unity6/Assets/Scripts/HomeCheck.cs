@@ -26,6 +26,25 @@ namespace DryCreek
                 Require(!Solid(pos),"walkable approach "+place+" "+pos);
                 Interact(true);
             }
+            void UseStreet(float x,float z) => Use(Country.TownX+x,Country.TownZ+z);
+            void Walk(float x,float z) { pos=new(x,0,z); Require(!Solid(pos),"open ground "+pos); }
+            // Steers along a line the way a player would, one frame at a time.
+            float Head(Vector3 goal,float near)
+            {
+                float t=0;
+                while((goal-pos).sqrMagnitude>near*near && t<40) { MoveRancher((goal-pos).normalized,1f/60,false); t+=1f/60; }
+                Require(t<40,"way to "+goal+" from "+pos); return t;
+            }
+            float FollowRoad(bool home)
+            {
+                float t=0;
+                for(int i=0;i<=60;i++)
+                {
+                    float x=Mathf.Lerp(28,Country.TownX-20,(home?60-i:i)/60f);
+                    t+=Head(new(x,0,Country.Road(x)),1.2f);
+                }
+                return t;
+            }
             switch(frame)
             {
                 case 2:
@@ -65,12 +84,12 @@ namespace DryCreek
                     state.shipment=40; Use(-1.79f,1.23f);
                     Require(state.day==2 && state.cash==190 && state.minutes==360 && place==Place.Cabin && pos==Bedside,"overnight payout and wake");
                     Use(0,-2.8f); Require(place==Place.Ranch && !Solid(pos),"porch return");
-                    state.minutes=630; Use(30,0); Require(place==Place.Town,"Main Street");
-                    pos=new(-2,0,-2); view.ResetCamera(pos);
+                    state.minutes=630; Walk(28.5f,0); FollowRoad(false); Require(InTown,"Main Street on foot");
+                    pos=Street(-2,-2); view.ResetCamera(pos);
                     break;
                 case 70: ScreenCapture.CaptureScreenshot("street.png"); break;
                 case 74:
-                    Use(-7.6f,2.85f); Require(place==Place.Store,"store entry");
+                    UseStreet(-7.6f,2.85f); Require(place==Place.Store,"store entry");
                     pos=new(0,0,-.77f);
                     break;
                 case 87: ScreenCapture.CaptureScreenshot("store.png"); break;
@@ -79,14 +98,15 @@ namespace DryCreek
                     Require(shopping && state.Buy(0) && state.cornSeed==13,"store purchase"); break;
                 case 100: ScreenCapture.CaptureScreenshot("trading.png"); break;
                 case 102:
-                    ClosePanels(); Use(0,-2.7f); Require(place==Place.Town && !Solid(pos),"store return");
-                    Use(7.6f,2.85f); Require(place==Place.Workshop,"carpenter entry");
+                    ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"store return");
+                    UseStreet(7.6f,2.85f); Require(place==Place.Workshop,"carpenter entry");
                     Use(0,0); state.damage=3;
                     Require(shopping && state.Buy(9),"book repair");
                     ClosePanels(); break;
                 case 113: ScreenCapture.CaptureScreenshot("workshop.png"); break;
                 case 115:
-                    Use(0,-2.7f); Use(-21.27f,0); Require(place==Place.Ranch && !Solid(pos),"west road");
+                    Use(0,-2.7f); Require(InTown,"carpenter return");
+                    Change(Place.Ranch,new(29,0,0),Vector3.left);
                     Drop(state.Take(2,4),pos,true); Parcels();
                     Require(state.cornSeed==9 && state.drops.Count==1,"drop");
                     var saved=Decode(JsonUtility.ToJson(state));
@@ -429,7 +449,7 @@ namespace DryCreek
                 case 430:
                     title=false; noticeUntil=0;
                     state.cash=500; state.minutes=600; state.day=9;
-                    Change(Place.Town,new(-20,0,0),Vector3.right);
+                    Change(Place.Ranch,Street(-20,0),Vector3.right);
                     Use(liveryGate.x,liveryGate.z);
                     Require(livery && !state.horse.owned,"livery");
                     coatPick=1; horseName="Dusty"; break;
@@ -443,18 +463,18 @@ namespace DryCreek
                     horseName="Dusty"; BuyHorse();
                     Require(state.horse.owned && state.cash==260 && !livery && HorseHere && !Solid(HorseAt),"buy a horse");
                     var papers=Decode(JsonUtility.ToJson(state)).horse;
-                    Require(papers.name=="Dusty" && papers.coat==1 && papers.area==Place.Town && papers.hitched,"horse save");
+                    Require(papers.name=="Dusty" && papers.coat==1 && papers.x>250 && papers.hitched,"horse save");
                     Require(Decode(JsonUtility.ToJson(state).Replace("\"horse\"","\"gone\""))?.horse.owned==false,"saves from before horses");
                     pos=HorseAt+Vector3.forward*1.2f;
                     Interact(true); Require(riding,"mount");
-                    pos.z=0; float from=pos.x,breath=state.horse.wind;
+                    pos.z=Country.TownZ; float from=pos.x,breath=state.horse.wind;
                     for(int i=0;i<60;i++) MoveRancher(Vector3.left,1f/60,true);
                     Require(from-pos.x>9 && state.horse.wind<breath && HorseAt==pos,"gallop");
-                    pos.x=-2; noticeUntil=0; view.ResetCamera(pos); break;
+                    pos.x=Country.TownX-2; noticeUntil=0; view.ResetCamera(pos); break;
                 case 454: ScreenCapture.CaptureScreenshot("street-ride.png"); break;
                 case 456:
-                    pos=new(-21.6f,0,0); Interact(false);
-                    Require(place==Place.Ranch && riding && state.horse.area==Place.Ranch,"ride home");
+                    pos=Street(-22,0); float seconds=FollowRoad(true);
+                    Require(OnRanch && riding && HorseAt==pos && seconds>20 && seconds<60,"ride home in "+seconds.ToString("0")+" seconds");
                     pos=new(RanchState.RailX-.3f,0,1.2f);
                     Interact(true);
                     Require(!riding && state.horse.hitched && !Solid(pos) && Mathf.Abs(state.horse.x-RanchState.RailX)<.01f,"hitch at the rail");
@@ -495,7 +515,42 @@ namespace DryCreek
                     Require(Mathf.Abs(view.GunLevel-1)<.02f,"recoil settles");
                     armed=aiming=false; view.Equip(tool,false); break;
                 case 610: Require(view.GunLevel==0,"holstered"); break;
+                case 611:
+                    // Out along every trail to every place, on foot.
+                    foreach(var t in Country.Trails)
+                    {
+                        Walk(t[0],t[1]);
+                        for(int i=2;i<t.Length;i+=2) Head(new(t[i],0,t[i+1]),.8f);
+                        int there=Country.SiteAt(pos.x,pos.z);
+                        if(there<0) continue;
+                        Discover(); Require(state.Found(there),"find "+Country.Sites[there].name);
+                    }
+                    foreach(int i in new[]{Country.Station,Country.Bridge}) { pos=SiteSpot(i); Discover(); }
+                    Require(state.FoundCount==Country.Sites.Length,"every place found");
+                    pos=SiteSpot(Country.Mine); int gold=state.Count(Tool.Nugget);
+                    Interact(true); Require(state.Count(Tool.Nugget)==gold+3,"ore cart");
+                    pos=SiteSpot(Country.Lookout); Interact(true); Require(state.surveyed,"survey from the hill");
+                    pos=SiteSpot(Country.Camp); var gus=view.Gus.position; gus.y=0; Head(gus,1.7f); Interact(true); Require(notice.StartsWith("Gus"),"talk to Gus from "+pos);
+                    state.horse.hitched=false;
+                    // From all around the camp, rocks and creek and all.
+                    int came=0,tried=0;
+                    for(int i=0;i<12;i++)
+                    {
+                        var far=pos+Quaternion.Euler(0,i*30,0)*Vector3.forward*(18+i%3*13);
+                        if(!Country.Inside(far.x,far.z) || Solid(far,true)) continue;
+                        tried++; state.horse.x=far.x; state.horse.z=far.z; Whistle();
+                        for(int k=0;k<1500 && called>0;k++) HorseTick(1f/60);
+                        if((HorseAt-pos).magnitude<3) came++; else Debug.Log("Horse stuck at "+HorseAt+" coming from "+far);
+                    }
+                    Require(tried>6 && came==tried,"whistle across country "+came+" of "+tried);
+                    noticeUntil=bannerUntil=0; break;
                 case 612:
+                    Change(Place.Ranch,SiteSpot(Country.Camp)+new Vector3(.4f,0,-1.6f),Vector3.left); break;
+                case 616: ScreenCapture.CaptureScreenshot("camp.png"); break;
+                case 618: OpenMap(); break;
+                case 620: ScreenCapture.CaptureScreenshot("country-map.png"); break;
+                case 621: mapOpen=false; Require(!InTown && place==Place.Ranch,"map closes"); break;
+                case 622:
                     // A timed stretch of the open range with vertical sync off.
                     Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36);
                     QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;

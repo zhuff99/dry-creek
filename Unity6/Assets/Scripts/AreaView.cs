@@ -16,8 +16,10 @@ namespace DryCreek
                 var layer = new GameObject(((Place)i).ToString()).transform;
                 layer.SetParent(root,false);
                 layers[i]=layer;
-                layer.gameObject.SetActive(i==0);
+                layer.gameObject.SetActive(i==0 || i==(int)Place.Town);
             }
+            layers[(int)Place.Town].localPosition=new(Country.TownX,0,Country.TownZ);
+            Furnish(Place.Town);
         }
 
         public Transform Person(int index) => people[index];
@@ -59,15 +61,17 @@ namespace DryCreek
             layers[(int)place].gameObject.SetActive(false);
             place=next;
             Furnish(next);
+            layers[(int)Place.Town].gameObject.SetActive(next==Place.Ranch);
             if(hatch) hatch.gameObject.SetActive(ranch.expanded);
             layers[(int)place].gameObject.SetActive(true);
             player.rotation=Quaternion.LookRotation(-direction);
-            player.position=pos;
+            player.position=pos+Vector3.up*Height(pos);
+            if(!Rooms.Inside(next)) Stream(pos,70);
             held.gameObject.SetActive(!Rooms.Inside(place));
             tracer.gameObject.SetActive(false);
             Selection(null);
             ResetCamera(pos);
-            if(next==Place.Town) yaw=0;
+            if(!Rooms.Inside(next) && Country.Town(pos.x,pos.z)) yaw=0;
             if(Rooms.Inside(next)) { yaw=0; pitch=41; }
         }
 

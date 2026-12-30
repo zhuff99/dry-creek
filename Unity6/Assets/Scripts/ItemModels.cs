@@ -217,6 +217,17 @@ namespace DryCreek
                     Jar(m,0x93a95a,Green); m.round=true;
                     for(int i=0;i<5;i++) m.Ball((i%2==0?-1:1)*.085f,-.15f+.06f*i,-.12f,.06f,.075f,.06f,0xfff3d5);
                     break;
+                case DryCreek.Tool.Nugget:
+                    foreach(var (x,y,z,r) in new[]{(0f,0f,0f,.2f),(.15f,.07f,-.03f,.13f),(-.14f,-.05f,-.05f,.14f),(.05f,.15f,.02f,.1f),(-.06f,-.02f,-.15f,.1f)}) m.Rock(x,y,z,r,r*.8f,r*.9f,x>0?0xffc93f:0xe9a52a,7);
+                    break;
+                case DryCreek.Tool.Watch:
+                    m.round=true;
+                    m.Rod(P(0,-.04f,.04f),P(0,-.04f,-.04f),.25f,.25f,Steel,24); m.Rod(P(0,-.04f,-.04f),P(0,-.04f,-.055f),.205f,.205f,Cream,24);
+                    for(int i=0;i<12;i++) m.Box(.165f*(float)Math.Sin(i*.5236f),-.04f+.165f*(float)Math.Cos(i*.5236f),-.06f,.015f,i%3==0?.05f:.026f,.012f,Dark,0,0,-i*30);
+                    m.Box(.035f,.005f,-.066f,.02f,.12f,.012f,Dark,0,0,-38); m.Box(-.03f,-.085f,-.066f,.016f,.16f,.012f,Dark,0,0,-34);
+                    m.Rod(P(0,.2f,0),P(0,.28f,0),.035f,.04f,Steel,12);
+                    for(int i=0;i<7;i++) m.Ball(.05f+.055f*i,.31f-.004f*i*i,0,.03f,.022f,.02f,i%2==0?Steel:Tin);
+                    break;
                 case DryCreek.Tool.Aged: Wheel(m,0x9b5a2c,0xffd070); break;
             }
             return m;

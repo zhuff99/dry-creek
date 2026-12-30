@@ -22,7 +22,7 @@ namespace DryCreek
             string[] keys={"","Hoe","WateringCan","corn_seed","bean_seed","Axe","Pickaxe","Sickle","Hammer","saw","ear","pintos","Branch","Rock","Grass","coyote_pelt","Meat","revolver_rounds"};
             icons[(int)Tool.Egg]=ProduceIcon(true); icons[(int)Tool.Milk]=ProduceIcon(false);
             icons[(int)Tool.HaySeed]=HayIcon();
-            for(Tool t=Tool.Cheese;t<=Tool.Arbor;t++) icons[(int)t]=ProductIcon(t);
+            for(Tool t=Tool.Cheese;t<=Tool.Watch;t++) icons[(int)t]=ProductIcon(t);
             for(int i=1;i<keys.Length;i++)
             {
                 icons[i]=Resources.Load<Texture2D>("Items/"+keys[i]);
@@ -134,12 +134,13 @@ namespace DryCreek
             if(mapOpen)
             {
                 Fill(new Rect(0,0,Width,Height),new Color(.045f,.027f,.04f,.62f));
-                RanchMap(); GUI.matrix=old; return;
+                if(wideMap) CountryMap(); else RanchMap();
+                GUI.matrix=old; return;
             }
-            if(place==Place.Town && !Panel && !paused)
+            if(InTown && view.Forward.z>.55f && !Panel && !paused)
                 for(int i=0;i<5;i++)
                 {
-                    var p=cam.WorldToScreenPoint(new(MainStreet.Door(i),3.82f,3.69f));
+                    var p=cam.WorldToScreenPoint(Street(MainStreet.Door(i),3.69f)+Vector3.up*3.82f);
                     if(p.z<0) continue;
                     float px=p.x/Scale, py=Height-p.y/Scale;
                     Text(px-115,py-15,230,MainStreet.Signs[i],17,Gold,true,TextAnchor.MiddleCenter);
@@ -169,7 +170,7 @@ namespace DryCreek
                     Center(30,notice,16,Ivory);
                 }
                 bool interior=Rooms.Inside(place);
-                if(place==Place.Ranch) { LocationHint(); PastureHint(); OrderMarkers(); }
+                if(Outdoors) { LocationHint(); BannerHud(); if(OnRanch) { PastureHint(); OrderMarkers(); } }
                 if(place==Place.Barn) BarnOverlay();
                 string hint=target!="" && target!="Move closer"?target:prompt!=""?prompt:target;
                 if(prompt.StartsWith("E    ") && (target=="" || target=="Move closer" || target.StartsWith("Open ground") ||

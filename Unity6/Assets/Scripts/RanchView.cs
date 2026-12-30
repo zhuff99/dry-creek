@@ -28,6 +28,7 @@ namespace DryCreek
         float flash,shot;
         float yaw, pitch = 37, distance = 19, phase, swipe;
         Vector3 center;
+        float eyeback=21.5f;
         public Vector3 Forward => Quaternion.Euler(0,yaw,0)*Vector3.forward;
         public Vector3 Right => Quaternion.Euler(0,yaw,0)*Vector3.right;
         public static Vector3 Spot(Plot p) => new(p.x,0,p.z);
@@ -51,12 +52,10 @@ namespace DryCreek
             ranch.FindPastures();
             CreatePastureView();
             Make("High desert",Frontier.Landscape(),Vector3.zero);
-            Make("Open range",Outskirts.Land(),Vector3.zero);
-            for(int i=0;i<4;i++) Make(Outskirts.Sides[i],Outskirts.Growth(i),Vector3.zero);
+            CreateCountry(preview);
             house=Make("Farmhouse",Frontier.House(state.housePaint,state.expanded),Vector3.zero);
             CreateChips();
             var water=new Model();
-            water.Box(0,-.23f,10.5f,190,.08f,5.1f,0x359999);
             for(int i=0;i<48;i++)
             {
                 Vector3 Shore(int step)
@@ -69,7 +68,7 @@ namespace DryCreek
                 var a=Shore(i); var b=Shore(i+1);
                 water.Tri(P(RanchLand.PondX,.036f,RanchLand.PondZ),P(b.x,b.y,b.z),P(a.x,a.y,a.z),0x359999);
             }
-            Make("Dry Creek",water,Vector3.zero,null,1);
+            Make("Willow Pond",water,Vector3.zero,null,1);
             rotor=Make("Windmill",Frontier.Rotor(),new(6,4.71f,3.87f));
             well=Make("Well",Frontier.Well(state.well),new(3.45f,0,2.23f));
             var bullet=new Model();
@@ -118,7 +117,7 @@ namespace DryCreek
             {
                 camera.fieldOfView=35;
                 camera.clearFlags=CameraClearFlags.SolidColor;
-                camera.farClipPlane=100;
+                camera.farClipPlane=235;
                 sun.shadows=LightShadows.Soft;
                 sun.useColorTemperature=false;
             }
@@ -126,10 +125,22 @@ namespace DryCreek
             Draw(state,Vector3.zero,Vector3.back,false,false,0,preview);
         }
 
-        static void Fill(Mesh mesh, Model model)
+        static void Fill(Mesh mesh, Model model) => Upload(mesh,Bake(model));
+
+        sealed class Baked { public Vector3[] points,normals; public Color32[] colors; public int[] triangles; }
+        static void Upload(Mesh mesh,Baked b)
         {
             mesh.Clear();
-            if(model.points.Count==0) return;
+            if(b==null) return;
+            mesh.indexFormat=b.points.Length>65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.vertices=b.points; mesh.normals=b.normals; mesh.colors32=b.colors; mesh.triangles=b.triangles;
+            mesh.RecalculateBounds();
+        }
+
+        // Touches nothing of Unity's, so it can run in the background.
+        static Baked Bake(Model model)
+        {
+            if(model.points.Count==0) return null;
             var v=new Vector3[model.points.Count];
             var normals=new Vector3[v.Length];
             var colors=new Color32[v.Length];
@@ -157,9 +168,7 @@ namespace DryCreek
                 if(kind<=Model.Leaf) face=((face.y<0?-face:face)*.45f+Vector3.up).normalized;
                 normals[i]=normals[i+1]=normals[i+2]=face;
             }
-            mesh.indexFormat=v.Length>65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.vertices=v; mesh.normals=normals; mesh.colors32=colors; mesh.triangles=triangles;
-            mesh.RecalculateBounds();
+            return new Baked{points=v,normals=normals,colors=colors,triangles=triangles};
         }
 
         public Transform Make(string name, Model model, Vector3 pos, Transform parent=null, int mode=0)
@@ -251,7 +260,6 @@ namespace DryCreek
             foreach(var p in ranch.plots)
                 if(p.piece==Piece.Lantern && lampCount<lanterns.Length)
                     lanterns[lampCount++]=new Vector4(p.x,1.42f,p.z,1);
-            Shader.SetGlobalVectorArray("_Posts",lanterns);
         }
 
         public void Structure(Plot changed)
@@ -296,32 +304,35 @@ namespace DryCreek
         {
             Vector3 start=muzzle.position;
             Fire();
-            Vector3 path=pos+direction*reach+Vector3.up*.57f-start;
+            Vector3 path=pos+direction*reach+Vector3.up*(Level(pos+direction*reach)+.57f)-start;
             tracer.SetPositionAndRotation(start,Quaternion.LookRotation(path));
             shot=path.magnitude;
             tracer.localScale=new Vector3(1,1,shot);
             tracer.gameObject.SetActive(true);
             flash=.09f;
         }
-        public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*.85f; }
+        public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*(.85f+Height(pos)); }
+        float Height(Vector3 pos) => Rooms.Inside(place)?0:Level(pos);
         public void Orbit(float spin,float tilt,float zoom)
         {
             if(Rooms.Inside(place)) return;
             yaw+=spin;
-            pitch=Mathf.Clamp(pitch+tilt,28,70);
+            pitch=Mathf.Clamp(pitch+tilt,20,70);
             distance=Mathf.Clamp(distance-zoom,8,36);
         }
 
         public void Draw(RanchState state, Vector3 pos, Vector3 face, bool moving, bool aiming, float dt,bool preview=false,bool running=false)
         {
+            bool outdoors=!Rooms.Inside(place);
+            float ground=Height(pos);
             float hour=state.minutes/60;
             float light=Mathf.SmoothStep(0,1,Mathf.Clamp01((21-hour)/2.35f)) * Mathf.Clamp01(.84f+(hour-6)*.3f);
             float amber=Mathf.Clamp01((Mathf.Abs(hour-13)-4)/3)*light;
-            Shader.SetGlobalInt("_PostCount",place==Place.Ranch && light<1?lampCount:0);
+            Shader.SetGlobalInt("_PostCount",outdoors && light<1?LightLamps(pos):0);
             Shader.SetGlobalFloat("_SunUp",light);
             Shader.SetGlobalFloat("_Evening",amber);
             // Nothing is cut away while the camera looks at something other than the rancher.
-            Shader.SetGlobalVector("_Lamp",look==Vector3.zero?pos+Vector3.up*(1+SaddleLift):camera.transform.position+camera.transform.forward);
+            Shader.SetGlobalVector("_Lamp",look==Vector3.zero?pos+Vector3.up*(1+SaddleLift+ground):camera.transform.position+camera.transform.forward);
             Shader.SetGlobalFloat("_Frost",place==Place.Ranch && state.Winter?1:0);
             Shader.SetGlobalFloat("_Fall",!Rooms.Inside(place) && state.SeasonIndex==2?Mathf.Clamp01(.35f+state.SeasonDay*.13f):0);
             Shader.SetGlobalFloat("_Range",place==Place.Ranch?1:0);
@@ -341,14 +352,30 @@ namespace DryCreek
                     sun.color=new Color(.50f,.66f,1);
                     sun.intensity=.52f*moon*(1-light/.12f);
                 }
-                camera.backgroundColor=Color.Lerp(new Color(.1f,.16f,.3f),new Color(1,.76f,.53f),light);
+                // The same air the shader fades distant hills into.
+                var air=Color.Lerp(new Color(.050f,.066f,.165f),new Color(.84f,.70f,.56f),light);
+                air=Color.Lerp(air,new Color(.95f,.42f,.20f),amber*.63f);
+                if(outdoors && state.Winter) air=Color.Lerp(air,new Color(.62f,.79f,.94f),light);
+                camera.backgroundColor=air.gamma;
                 lift=Mathf.MoveTowards(lift,SaddleLift*.6f,dt*2);
-                center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift),dt<=0?1:1-Mathf.Exp(-dt*8));
+                center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift+ground),dt<=0?1:1-Mathf.Exp(-dt*8));
                 var rot=Quaternion.Euler(pitch,yaw,0);
-                camera.transform.SetPositionAndRotation(center-rot*Vector3.forward*distance,rot);
+                float back=distance;
+                if(outdoors)
+                {
+                    var away=rot*Vector3.back;
+                    back=Mathf.Max(5.5f,Country.Sight(new(center.x,center.y,center.z),new(away.x,away.y,away.z),distance)-.4f);
+                }
+                // In quickly, out slowly.
+                eyeback=dt<=0?back:Mathf.Lerp(eyeback,back,1-Mathf.Exp(-dt*(back<eyeback?14:3.5f)));
+                if(back>=distance-.5f && Mathf.Abs(eyeback-distance)<.6f) eyeback=distance;
+                var eye=center-rot*Vector3.forward*eyeback;
+                // Never look out from inside a hill.
+                if(outdoors) eye.y=Mathf.Max(eye.y,Level(eye)+1.4f);
+                camera.transform.SetPositionAndRotation(eye,eye.y>center.y+.2f?Quaternion.LookRotation(center-eye):rot);
                 if(Rooms.Inside(place)) RoomCamera();
             }
-            player.position=pos;
+            player.position=pos+Vector3.up*ground;
             if(pulse>0)
             {
                 pulse=Mathf.Max(0,pulse-dt);
@@ -368,7 +395,10 @@ namespace DryCreek
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);
-            if(place!=Place.Ranch) return;
+            if(!outdoors) return;
+            DrawCountry(light,pos,dt);
+            // Nobody can see the windmill from town.
+            if(Country.RanchDistance(pos.x,pos.z)>110) return;
             DrawPastures(dt);
             foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*39);
             Scatter(dt);

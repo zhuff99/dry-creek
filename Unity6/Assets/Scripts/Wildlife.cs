@@ -4,9 +4,9 @@ namespace DryCreek
 {
     public partial class RanchGame
     {
-        readonly Transform[] animals=new Transform[9];
-        readonly float[] wait=new float[6], anger=new float[3];
-        readonly int[] life=new int[9];
+        readonly Transform[] animals=new Transform[12];
+        readonly float[] wait=new float[12], anger=new float[3];
+        readonly int[] life=new int[12];
         bool howled;
         float spread=16;
         readonly Transform[] guides=new Transform[4];
@@ -25,6 +25,7 @@ namespace DryCreek
                 snake.Rock(0,.43f,-.24f,.169f,.127f,.197f,0xe79334);
                 for(int s=-1;s<=1;s+=2) snake.Rock(s*.092f,.461f,-.398f,.033f,.032f,.028f,0x2e1d22);
                 animals[i+3]=view.Make("Rattlesnake",snake,new(i==1?-14:13,0,i==2?-6:i==1?-8:-3));
+                animals[i+9]=view.Make("Range rattler",snake,Vector3.zero);
                 var bottle=new Model();
                 bottle.Post(0,0,0,.38f,.104f,0x268177);
                 bottle.Post(0,0,.36f,.19f,.05f,0x215450);
@@ -48,11 +49,11 @@ namespace DryCreek
         void ResetAnimals()
         {
             attacked=howled=false; grace=cooldown=reload=0; spread=gun.snap;
-            for(int i=0;i<9;i++)
+            for(int i=0;i<12;i++)
             {
                 life[i]=i<3?2:1;
                 animals[i].gameObject.SetActive(i>=3);
-                if(i<6) wait[i]=0;
+                wait[i]=0;
                 if(i<3) anger[i]=0;
             }
             PlaceSnakes();
@@ -81,6 +82,14 @@ namespace DryCreek
                 animals[i].position=point;
                 animals[i].localScale=Vector3.one;
                 candidates.RemoveAll(at=>(at-point).sqrMagnitude<8);
+            }
+            // Three more sun themselves out in the red rock and the tall grass, somewhere new each day.
+            for(int i=9;i<12;i++)
+            {
+                float x=0,z=0;
+                do { x=48+(float)rng.NextDouble()*200; z=-54+(float)rng.NextDouble()*116; }
+                while(!Country.Free(x,z,1.5f) || Country.TrailDistance(x,z)>9 && Country.RoadDistance(x,z)>14 || Country.Blocked(x,z));
+                animals[i].position=new(x,Country.Ground(x,z),z); animals[i].localScale=Vector3.one;
             }
         }
 
@@ -113,8 +122,8 @@ namespace DryCreek
                 int hit=Trace(dir,out float range);
                 if(range<=.52f) continue;
                 var guide=guides[i==2 && hit>=0?3:i];
-                Vector3 start=pos+dir*.49f+Vector3.up*(.94f+view.SaddleLift);
-                Vector3 path=pos+dir*range+Vector3.up*.57f-start;
+                Vector3 start=pos+dir*.49f+Vector3.up*(Country.Ground(pos.x,pos.z)+.94f+view.SaddleLift);
+                Vector3 end=pos+dir*range, path=end+Vector3.up*(Country.Ground(end.x,end.z)+.57f)-start;
                 guide.SetPositionAndRotation(start,Quaternion.LookRotation(path));
                 guide.localScale=new Vector3(1,1,path.magnitude);
                 guide.gameObject.SetActive(true);
@@ -129,7 +138,7 @@ namespace DryCreek
             {
                 var at=pos+step*line;
                 var p=state.At(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z));
-                if(p!=null && (p.obstacle==Obstacle.Oak || p.obstacle==Obstacle.Stone) ||
+                if(!Country.Ranch(at.x,at.z) && Country.Blocked(at.x,at.z) || p!=null && (p.obstacle==Obstacle.Oak || p.obstacle==Obstacle.Stone) ||
                     Mathf.Abs(at.x+4.6f)<2.46f && at.z>2.35f && at.z<6.3f ||
                     Mathf.Abs(at.x-10.4f)<1.72f && Mathf.Abs(at.z-2.83f)<1.09f)
                 { reach=step; break; }
@@ -155,7 +164,7 @@ namespace DryCreek
             Play("Hit7");
             if(--life[hit]>0) return;
             animals[hit].gameObject.SetActive(false);
-            if(hit>=6) { Tell("Bottle smashed!"); return; }
+            if(hit>=6 && hit<9) { Tell("Bottle smashed!"); return; }
             Tool loot=hit<3?Tool.Pelt:Tool.Meat;
             if(state.Add(loot,1)) { Tell(RanchState.Names[(int)loot]+"    /    $"+RanchState.Price(loot)); view.Equip(tool,armed); }
             else Drop(new Stack(loot,1),animals[hit].position,false);
@@ -170,11 +179,11 @@ namespace DryCreek
 
         void Wildlife(float dt)
         {
-            for(int i=3;i<6;i++)
+            for(int i=3;i<12;i++)
             {
+                if(i>5 && i<9 || life[i]==0) continue;
                 var snake=animals[i];
-                if(life[i]==0) continue;
-                Vector3 away=snake.position-pos;
+                Vector3 away=snake.position-pos; away.y=0;
                 if(away.magnitude>3.1f) { wait[i]=0; snake.localScale=Vector3.one; continue; }
                 if(wait[i]==0) { Play("Wings"); Tell("Rattlesnake! Back away."); }
                 if(away.sqrMagnitude>.001f) snake.rotation=Quaternion.LookRotation(away);
@@ -182,12 +191,12 @@ namespace DryCreek
                 snake.localScale=Vector3.one+Vector3.up*(.34f+.14f*Mathf.Sin(Time.time*17));
                 if(wait[i]>.8f && away.magnitude<1.62f) { Bite(); wait[i]=-1; }
             }
-            if(state.minutes>=1290 && !howled)
+            if(state.minutes>=1290 && !howled && OnRanch)
             { howled=true; Play("Dog"); Tell("Howling in the hills. Coyotes arrive at 10 PM.",5); }
             if(state.minutes<1320) return;
             if(!attacked)
             {
-                attacked=true; Tell("Coyotes!    Q draw    /    Hold right + left click    /    R reload",6);
+                attacked=true; Tell(!OnRanch?"It's past 10 PM.    /    Coyotes are at the ranch.":"Coyotes!    Q draw    /    Hold right + left click    /    R reload",6);
                 for(int i=0;i<3;i++)
                 {
                     animals[i].gameObject.SetActive(true);
@@ -203,7 +212,7 @@ namespace DryCreek
             var at=wolf.position;
             anger[i]-=dt; wait[i]-=dt;
             if(wait[i]>0) return;
-            bool chase=anger[i]>0 || Vector3.Distance(at,pos)<3.1f;
+            bool chase=OnRanch && (anger[i]>0 || Vector3.Distance(at,pos)<3.1f);
             Plot crop=null;
             Vector3 goal=chase?pos:cabin;
             if(!chase && i!=0)
@@ -224,7 +233,7 @@ namespace DryCreek
                 wait[i]=chase?1.2f:2.5f;
                 return;
             }
-            Vector3 next=NextStep(at,goal);
+            Vector3 next=NextStep(at,goal,i);
             if((next-at).sqrMagnitude<.000001f) return;
             wolf.rotation=Quaternion.LookRotation(at-next);
             var step=Vector3.MoveTowards(at,next,dt*2.25f);
@@ -237,36 +246,62 @@ namespace DryCreek
             else wolf.position=step;
         }
 
-        // Route around buildings and fixed rails. Player-built barriers can be chewed through.
-        readonly Vector2Int[] queue=new Vector2Int[RanchLand.Width*RanchLand.Height], firstStep=new Vector2Int[RanchLand.Width*RanchLand.Height];
-        readonly int[] visited=new int[RanchLand.Width*RanchLand.Height];
+        // Route around buildings, rails and rocks. Player-built barriers can be chewed through.
+        // The search covers a square around the animal, so it works anywhere outdoors.
+        const int Scent=34,Span=Scent*2+1,HorseRoute=15;
+        readonly Vector2Int[] queue=new Vector2Int[Span*Span];
+        readonly int[] visited=new int[Span*Span],cameFrom=new int[Span*Span];
         static readonly Vector2Int[] directions={Vector2Int.right,Vector2Int.left,Vector2Int.up,Vector2Int.down};
         int search;
-        static int Cell(Vector2Int v) => v.x+RanchLand.Edge+RanchLand.Width*(v.y-RanchLand.South);
-        Vector3 NextStep(Vector3 at,Vector3 goal)
+        // Each animal keeps to its own route until it gets there or whatever it is after moves off.
+        readonly Vector3[] heads=new Vector3[16],afters=new Vector3[16];
+        readonly bool[] routed=new bool[16];
+
+        bool Clear(Vector3 from,Vector3 to)
         {
-            Vector3 near=Vector3.MoveTowards(at,goal,.55f);
-            if(!Solid(near,true,true) && !Solid((near+at)*.5f,true,true)) return goal;
+            int n=Mathf.CeilToInt((to-from).magnitude/.3f);
+            for(int i=1;i<n;i++) if(Solid(Vector3.Lerp(from,to,i/(float)n),true,true)) return false;
+            return true;
+        }
+
+        Vector3 NextStep(Vector3 at,Vector3 goal,int who)
+        {
+            // Close enough to see: go straight there. The goal itself may be a wall or a person.
+            var gap=goal-at;
+            if(gap.sqrMagnitude<.5f || Clear(at,goal-gap.normalized*.5f)) { routed[who]=false; return goal; }
+            if(routed[who] && (heads[who]-at).sqrMagnitude>.04f && (afters[who]-goal).sqrMagnitude<2.3f && !Solid(Vector3.MoveTowards(at,heads[who],.25f),true,true)) return heads[who];
             var start=new Vector2Int(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z));
-            int head=0,tail=1;
-            queue[0]=start; visited[Cell(start)]=++search;
+            int Cell(Vector2Int v) => v.x-start.x+Scent+Span*(v.y-start.y+Scent);
+            Vector3 Spot(int cell) => new(cell%Span-Scent+start.x,0,cell/Span-Scent+start.y);
+            bool far=Mathf.Max(Mathf.Abs(gap.x),Mathf.Abs(gap.z))>Scent-1;
+            float best=gap.sqrMagnitude;
+            int head=0,tail=1,origin=Cell(start),end=-1;
+            queue[0]=start; visited[origin]=++search; cameFrom[origin]=-1;
             while(head<tail)
             {
                 var cell=queue[head++];
+                bool there=false;
                 foreach(var d in directions)
                 {
                     var v=cell+d;
-                    if(Mathf.Abs(v.x)>RanchLand.Edge || v.y<RanchLand.South || v.y>RanchLand.North || visited[Cell(v)]==search) continue;
+                    if(Mathf.Abs(v.x-start.x)>Scent || Mathf.Abs(v.y-start.y)>Scent || visited[Cell(v)]==search) continue;
                     var spot=new Vector3(v.x,0,v.y);
                     if(Solid(spot,true,true) || Solid(spot-new Vector3(d.x,0,d.y)*.5f,true,true)) continue;
-                    visited[Cell(v)]=search;
-                    var first=cell==start?v:firstStep[Cell(cell)];
-                    firstStep[Cell(v)]=first;
-                    if((spot-goal).sqrMagnitude<1.1f) return new(first.x,0,first.y);
+                    visited[Cell(v)]=search; cameFrom[Cell(v)]=Cell(cell);
+                    float left=(spot-goal).sqrMagnitude;
+                    if(left<1.1f) { end=Cell(v); there=true; break; }
+                    if(far && left<best) { best=left; end=Cell(v); }
                     queue[tail++]=v;
                 }
+                if(there) break;
             }
-            return at;
+            if(end<0) { routed[who]=false; return at; }
+            // Cut the corners: make for the farthest point of the route in plain sight.
+            int step=end;
+            while(cameFrom[step]!=origin && cameFrom[step]>=0 && !Clear(at,Spot(step))) step=cameFrom[step];
+            heads[who]=Clear(at,Spot(step))?Spot(step):Spot(origin);
+            afters[who]=goal; routed[who]=true;
+            return heads[who];
         }
     }
 }

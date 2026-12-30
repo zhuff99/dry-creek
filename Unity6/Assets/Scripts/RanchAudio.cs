@@ -32,7 +32,7 @@ namespace DryCreek
 
         void AudioTick(float dt)
         {
-            float riverDistance=Mathf.Min(8.5f-pos.z,(Mathf.Sqrt(RanchLand.Shore(pos.x,pos.z))-1)*6+3);
+            float riverDistance=Mathf.Min(Country.CreekDistance(pos.x,pos.z)-2,(Mathf.Sqrt(RanchLand.Shore(pos.x,pos.z))-1)*6+3);
             float near=place==Place.Ranch && !title ? Mathf.Clamp01(1-riverDistance/12):0;
             river.volume=Mathf.Lerp(river.volume,.63f*near*near,4*dt);
             if(summaryTime>0)

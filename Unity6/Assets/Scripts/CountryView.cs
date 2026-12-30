@@ -1,0 +1,243 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace DryCreek
+{
+    // Draws the country between the ranch and town. Tiles are modelled in the background, nearest first,
+    // and handed over a few at a time, so riding never stops to load.
+    public sealed partial class RanchView
+    {
+        // The land is the same for every ranch, so its meshes outlive any one view.
+        static Task<Baked>[] baking;
+        static Mesh[] land;
+        static Texture2D paint;
+        readonly HashSet<int> placed=new();
+        public Transform Gus {get; private set;}
+        Transform[] campFire,steam;
+        readonly Transform[] herd=new Transform[10];
+        readonly Transform[] herdLegs=new Transform[40];
+        readonly Vector3[] roam=new Vector3[10],flee=new Vector3[10];
+        readonly float[] fright=new float[10],lope=new float[10];
+        const float Span=Country.Cell*Country.Chunk;
+
+        static Vector3 Middle(int k) => new(Country.West+(k%Country.ChunksWide+.5f)*Span,0,Country.South+(k/Country.ChunksWide+.5f)*Span);
+        static float Level(Vector3 at) => Country.Ground(at.x,at.z);
+        static Vector3 OnGround(float x,float z,float up=0) => new(x,Country.Ground(x,z)+up,z);
+
+        void CreateCountry(bool preview)
+        {
+            Country.Prepare();
+            if(!paint)
+            {
+                paint=new Texture2D(Country.MapWidth,Country.MapHeight,TextureFormat.RGBAFloat,false,true){name="Country",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave};
+                paint.SetPixelData(Country.Paint,0); paint.Apply(false,true);
+            }
+            Shader.SetGlobalTexture("_CountryMap",paint);
+            Shader.SetGlobalVector("_CountryBox",new Vector4(Country.West,Country.South,1/(Country.MapWidth*Country.Texel),1/(Country.MapHeight*Country.Texel)));
+            int count=Country.ChunksWide*Country.ChunksDeep;
+            land??=new Mesh[count];
+            if(baking==null)
+            {
+                baking=new Task<Baked>[count];
+                var order=new List<int>();
+                for(int i=0;i<count;i++) order.Add(i);
+                order.Sort((a,b)=>Middle(a).sqrMagnitude.CompareTo(Middle(b).sqrMagnitude));
+                foreach(int k in order) baking[k]=Task.Run(()=>Share(Bake(Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide))));
+            }
+            for(int i=0;i<Country.Sites.Length;i++)
+            {
+                var s=Country.Sites[i];
+                var at=i==Country.Bridge?new Vector3(s.x,0,s.z):OnGround(s.x,s.z);
+                if(i==Country.Spring) at.y=Country.Ground(s.x,s.z-5);
+                var mark=Make(s.name,Landmarks.Build(i),at);
+                if(i==Country.Bridge) mark.rotation=Quaternion.Euler(0,-Country.BridgeTurn*Mathf.Rad2Deg,0);
+            }
+            var posts=new Model();
+            foreach(var sign in Country.Signs)
+            {
+                posts.offset=Model.P(0,Country.Ground(sign.x,sign.z),0);
+                Frontier.Sign(posts,sign.x,sign.z,sign.heading);
+            }
+            // The road is closed at both ends of the map.
+            foreach(float x in new[]{Country.MinX+1.2f,Country.MaxX-1.6f})
+            {
+                float z=Country.Road(x);
+                posts.offset=Model.P(x,Country.Ground(x,z),z);
+                foreach(int s in new[]{-1,1}) { posts.Post(0,s*1.8f,0,1.25f,.1f,0x74482f,9); posts.Box(0,.7f,s*.1f,.09f,.2f,4.4f,0xb27a4a,s*13); }
+            }
+            Make("Signs",posts,Vector3.zero);
+            Make("Old wagon",Local(Outskirts.Wreck),OnGround(-9.5f,-41.4f));
+            Make("Steer skull",Local(Outskirts.Skull),OnGround(6.3f,-39.6f));
+            Make("Dry Creek",Country.Water(),Vector3.zero,null,1);
+            var camp=Country.Sites[Country.Camp];
+            Gus=Make("Gus",Landmarks.Prospector(),OnGround(camp.x+.6f,camp.z+1.6f));
+            Gus.rotation=Quaternion.Euler(0,30,0);
+            campFire=new Transform[6];
+            for(int i=0;i<campFire.Length;i++)
+            {
+                var flame=new Model();
+                flame.Post(0,0,0,.5f,.11f,i%2==0?0xff7626:0xffd35c,6,0);
+                campFire[i]=Make("Campfire",flame,OnGround(camp.x+Mathf.Cos(i*1.9f)*.14f,camp.z+Mathf.Sin(i*1.9f)*.14f,.1f),null,2);
+            }
+            steam=new Transform[9];
+            for(int i=0;i<steam.Length;i++) steam[i]=Puff("Steam",0xf4f0ea);
+            for(int i=0;i<herd.Length;i++)
+            {
+                float x=i<5?196+i*3.1f:88+i*2.6f,z=i<5?28+(i*7%5)*2.1f:50+(i*7%5)*2.3f;
+                roam[i]=new(x,0,z);
+                herd[i]=Make("Pronghorn",Landmarks.Pronghorn(i%5!=0),OnGround(x,z));
+                herd[i].rotation=Quaternion.Euler(0,i*73,0); herd[i].localScale=Vector3.one*(i%5==4?.68f:1);
+                for(int k=0;k<4;k++) herdLegs[i*4+k]=Make("Leg",Landmarks.PronghornLeg(),new((k%2*2-1)*.13f,.66f,k<2?-.36f:.36f),herd[i]);
+            }
+            if(preview) Stream(Vector3.zero,120);
+        }
+
+        static Model Local(System.Action<Model,float,float> build) { var m=new Model(); build(m,0,0); return m; }
+
+        // Puts up every finished tile within reach, waiting for them if asked to.
+        void Stream(Vector3 pos,float wait)
+        {
+            int best=-1; float near=float.MaxValue;
+            for(int k=0;k<baking.Length;k++)
+            {
+                if(placed.Contains(k)) continue;
+                var gap=Middle(k)-pos; gap.y=0;
+                float far=Mathf.Max(Mathf.Abs(gap.x),Mathf.Abs(gap.z))-Span*.5f;
+                if(land[k] || far<wait) { SetDown(k); continue; }
+                if(baking[k].IsCompleted && far<near) { near=far; best=k; }
+            }
+            if(best>=0) SetDown(best);
+        }
+
+        void SetDown(int k)
+        {
+            placed.Add(k);
+            if(!land[k])
+            {
+                land[k]=new Mesh{name="Country "+k,hideFlags=HideFlags.DontSave};
+                Upload(land[k],baking[k].Result); land[k].UploadMeshData(true);
+                sharedCorners+=land[k].vertexCount;
+                baking[k]=Task.FromResult<Baked>(null);
+            }
+            var obj=new GameObject("Country "+k);
+            obj.transform.SetParent(layers[0],false);
+            obj.AddComponent<MeshFilter>().sharedMesh=land[k];
+            obj.AddComponent<MeshRenderer>().sharedMaterial=materials[0];
+        }
+        public static long sharedCorners;
+
+        // Triangles that meet at the same corner, facing and color use one copy of it.
+        static Baked Share(Baked b)
+        {
+            if(b==null) return null;
+            int n=b.points.Length,size=1;
+            while(size<n*2) size<<=1;
+            var slots=new int[size]; var keep=new int[n]; var index=new int[n];
+            int used=0;
+            for(int i=0;i<n;i++)
+            {
+                Vector3 p=b.points[i],v=b.normals[i]; Color32 c=b.colors[i];
+                int hash;
+                unchecked { hash=p.x.GetHashCode()*73856093^p.y.GetHashCode()*19349663^p.z.GetHashCode()*83492791^v.x.GetHashCode()*31^v.z.GetHashCode()*1299709^(c.r<<16|c.g<<8|c.b); hash^=hash>>15; }
+                int at=hash&size-1;
+                while(true)
+                {
+                    int found=slots[at]-1;
+                    if(found<0) { slots[at]=used+1; keep[used]=i; index[i]=used++; break; }
+                    int j=keep[found]; var o=b.colors[j];
+                    if(b.points[j].Equals(p) && b.normals[j].Equals(v) && o.r==c.r && o.g==c.g && o.b==c.b && o.a==c.a) { index[i]=found; break; }
+                    at=at+1&size-1;
+                }
+            }
+            var small=new Baked{points=new Vector3[used],normals=new Vector3[used],colors=new Color32[used],triangles=index};
+            for(int i=0;i<used;i++) { small.points[i]=b.points[keep[i]]; small.normals[i]=b.normals[keep[i]]; small.colors[i]=b.colors[keep[i]]; }
+            return small;
+        }
+        public bool AllPlaced => placed.Count==baking.Length;
+
+        // Lamps you could reach from here: the ranch's own, or the town's.
+        readonly Vector4[] streetLamps=new Vector4[16];
+        int LightLamps(Vector3 pos)
+        {
+            if(pos.x<46) { Shader.SetGlobalVectorArray("_Posts",lanterns); return lampCount; }
+            var camp=Country.Sites[Country.Camp]; var station=Country.Sites[Country.Station];
+            streetLamps[0]=OnGround(camp.x,camp.z,.7f); streetLamps[1]=OnGround(station.x+1.1f,station.z+3.6f,1.8f);
+            for(int i=0;i<4;i++) streetLamps[2+i]=new Vector4(Country.TownX+MainStreet.Door(i)+3.8f,2.3f,Country.TownZ+1.72f,1);
+            Shader.SetGlobalVectorArray("_Posts",streetLamps);
+            return 6;
+        }
+
+        void DrawCountry(float light,Vector3 pos,float dt)
+        {
+            Stream(pos,Span*.5f);
+            var camp=Country.Sites[Country.Camp]; var spring=Country.Sites[Country.Spring];
+            bool atCamp=(new Vector3(camp.x,0,camp.z)-pos).sqrMagnitude<8100,atSpring=(new Vector3(spring.x,0,spring.z)-pos).sqrMagnitude<8100;
+            if(atCamp)
+            {
+                for(int i=0;i<campFire.Length;i++)
+                {
+                    float t=Time.time*7+i*2.1f;
+                    campFire[i].localScale=new Vector3(1,.75f+.35f*Mathf.Sin(t)+.15f*Mathf.Cos(t*1.9f),1);
+                    campFire[i].localRotation=Quaternion.Euler(8*Mathf.Sin(t*.8f),0,10*Mathf.Cos(t*.7f));
+                }
+                var look=pos-Gus.position; look.y=0;
+                if(look.sqrMagnitude<20 && look.sqrMagnitude>.1f) Gus.rotation=Quaternion.Slerp(Gus.rotation,Quaternion.LookRotation(-look),1-Mathf.Exp(-dt*4));
+            }
+            for(int i=0;i<steam.Length;i++)
+            {
+                bool on=atSpring || atCamp && i<4;
+                steam[i].gameObject.SetActive(on);
+                if(!on) continue;
+                float t=Mathf.Repeat(Time.time*.19f+i/(atSpring?(float)steam.Length:4f),1);
+                if(atSpring)
+                {
+                    var p=Country.Pools[i%3];
+                    steam[i].position=OnGround(spring.x+p.x+Mathf.Sin(i*2.3f)*p.r*.6f+t*.5f,spring.z+p.z+Mathf.Cos(i*2.3f)*p.r*.5f,.5f+t*1.9f);
+                }
+                else steam[i].position=OnGround(camp.x+t*t*1.1f,camp.z,.7f+t*2.6f);
+                steam[i].localScale=Vector3.one*(.5f+t*(atSpring?1.9f:1.1f));
+                Fade(steam[i],Mathf.Min(1,t*5)*(1-t)*(atSpring?.5f:.42f));
+            }
+            Graze(pos,dt);
+        }
+
+        // Pronghorn keep their distance. They run from anyone who comes near and drift back later.
+        void Graze(Vector3 pos,float dt)
+        {
+            for(int i=0;i<herd.Length;i++)
+            {
+                var beast=herd[i];
+                Vector3 at=beast.position,gap=at-pos; at.y=gap.y=0;
+                bool seen=gap.sqrMagnitude<10000;
+                if(beast.gameObject.activeSelf!=seen) beast.gameObject.SetActive(seen);
+                if(!seen || dt<=0) continue;
+                if(gap.sqrMagnitude<(riding?260:190))
+                {
+                    if(fright[i]<=0) flee[i]=Quaternion.Euler(0,(i%5-2)*13,0)*gap.normalized;
+                    fright[i]=2.4f+.2f*(i%5);
+                }
+                fright[i]-=dt;
+                float speed=0; Vector3 way=beast.forward*-1;
+                if(fright[i]>0) { speed=13.5f; way=flee[i]; }
+                else if((roam[i]-at).sqrMagnitude>9 && gap.sqrMagnitude>900) { speed=1.6f; way=(roam[i]-at).normalized; }
+                else if(Mathf.Sin(Time.time*.23f+i*1.9f)>.86f) { speed=.7f; way=Quaternion.Euler(0,Mathf.Sin(Time.time*.1f+i*4)*160,0)*Vector3.forward; }
+                if(speed>0)
+                {
+                    var next=at+way*speed*dt;
+                    for(int turn=1;turn<=4 && Closed(next);turn++) { way=Quaternion.Euler(0,turn%2==0?turn*32:-turn*32,0)*way; next=at+way*speed*dt; }
+                    if(!Closed(next)) at=next; else { speed=0; flee[i]=Quaternion.Euler(0,110,0)*flee[i]; }
+                    if(fright[i]>0) flee[i]=way;
+                    beast.rotation=Quaternion.Slerp(beast.rotation,Quaternion.LookRotation(-way),1-Mathf.Exp(-dt*7));
+                }
+                lope[i]+=dt*(speed>5?15:speed*5);
+                float leap=speed>5?Mathf.Abs(Mathf.Sin(lope[i]*.5f))*.34f:0;
+                beast.position=at+Vector3.up*(Level(at)+leap);
+                for(int k=0;k<4;k++)
+                    herdLegs[i*4+k].localRotation=Quaternion.Euler(speed>5?Mathf.Sin(lope[i]*.5f+(k<2?0:2.6f))*52:speed>0?Mathf.Sin(lope[i]+(k==0 || k==3?0:Mathf.PI))*19:0,0,0);
+            }
+            bool Closed(Vector3 v) => Country.Blocked(v.x,v.z) || Country.RanchDistance(v.x,v.z)<4 || Country.TownDistance(v.x,v.z)<6 || Country.CreekDistance(v.x,v.z)<2.4f;
+        }
+    }
+}

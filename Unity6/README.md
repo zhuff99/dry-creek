@@ -16,15 +16,23 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 Follow the road east to town. The **livery corral** is on the south side of Main Street, across from the saloon and the carpenter, and is open from 8 AM to 8 PM. Press **E** at the gate. Choose a chestnut, buckskin, dapple grey or paint, give it a name and pay **$240**. The saddle and tack are included. Each ranch keeps one horse. Come back to the livery to change its name.
 
 - Press **E** beside the horse to ride and **E** again to dismount. A trot is faster than sprinting on foot. Hold **Shift** to gallop. The **Breath** meter drains during a gallop and refills at a trot or standing still. Riding doesn't use your energy.
-- Ride out of either end of the road to travel between the ranch and town. Get down to work the land, build or go through a door.
+- Ride anywhere outdoors, including the road to town. Get down to work the land, build or go through a door.
 - Get down beside a rail to **hitch** the horse. There is one between the well and the wagon, and two on Main Street. Build your own with **B → Yard → Hitching post**. A loose horse grazes and wanders, and bolts if you fire near it.
-- Press **Z** to whistle. The horse comes to you if it is in the same area. It always walks home overnight, to your first hitching post with room or to the rail by the wagon.
+- Press **Z** to whistle. The horse comes to you from up to 130 paces off. It always walks home overnight, to your first hitching post with room or to the rail by the wagon.
 - Draw with **Q** to shoot from the saddle on the ranch. Aiming slows the horse to a walk.
 - Once a day the horse needs **one hay or fiber, one water and a brushing**. Press **F** beside it to do all three. It drinks by itself when you ride to the creek or the pond. A silo and a trough take care of it at dawn with the herd. Full care raises the bond, and each point adds breath. A horse that misses food or water won't gallop the next day. Count it when storing winter hay.
 
-## The land around you
+## The country
 
-Woods and pines rise to the west, red rock country with a closed mine and a stone arch lies east, open grass rolls away to the south, and groves line the far bank of the creek. It is scenery, so the fence still marks the edge of the ranch. A tree that stands between you and the camera keeps its whole shape and turns see-through only over the rancher.
+The ranch and the town of Dry Creek share one open map with no loading in between. The road leaves the east gate, crosses the creek on a plank bridge, passes Halfway Station and reaches Main Street about **270 paces** later. Trails branch off to eleven places. Signs at the turnings point the way.
+
+- **Finding places.** Ride close to a place to add it to your map. Some hold one thing worth taking. Press **E** where the prompt appears. Gold nuggets and an old watch sell at the general store.
+- **Lookout Hill** marks every place on the map. Gus at the **Prospector's Camp** has a few hints, and you can **pan for gold** in the creek beside him once a day. A soak in the **Hot Spring** restores health and energy once a day and takes an hour.
+- **The map.** Press **M** for the ranch survey or the country, whichever you are standing in, and **Tab** to switch. Click to set a destination.
+- **Wading.** You can cross the creek anywhere. It slows you down.
+- Rattlesnakes live out among the rocks. Pronghorn keep their distance.
+
+Crops, buildings and pastures stay on ranch land. A tree that stands between you and the camera keeps its whole shape and turns see-through only over the rancher.
 
 ## The revolver
 
@@ -97,7 +105,7 @@ Choose **Continue Unity** to wake beside the bed on your Unity ranch. **Godot ra
 
 Use **E** at the porch to enter the cabin, by the chest under the window to store supplies, and at the front steps to go outside. The dresser opens your backpack. From 8 PM, use **E** beside the bed to sleep, collect shipments, finish repairs and save. Hold **T** to speed up the day. Passing out at 2 AM or losing all health costs a tenth of the cash you are carrying.
 
-Walk east along the road to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. Walk back along the west end of the street to return home. The other storefronts and the badlands road are closed in this version.
+Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The other storefronts and the badlands road past town are closed in this version.
 
 ## Controls
 

@@ -91,7 +91,7 @@ static class StateChecks
         }
         var street=MainStreet.Street();
         Check(street.points.Count>10000 && street.points.Count==street.colors.Count*3,"Town mesh");
-        for(int i=0;i<5;i++) Check(MainStreet.NearestDoor(MainStreet.Door(i))==i && !MainStreet.Blocked(MainStreet.Door(i),2.6f),"Town porch "+i);
+        for(int i=0;i<5;i++) Check(MainStreet.NearestDoor(MainStreet.Door(i))==i && !Country.Blocked(Country.TownX+MainStreet.Door(i),Country.TownZ+2.6f),"Town porch "+i);
         Check(home.Move(2,26,5) && home.bag[26].count==5 && home.cornSeed==12,"Split stack");
         Check(!home.Move(26,0,3) && home.Move(26,0,5) && home.Own(Tool.Hoe),"Tool swap without partial overwrite");
         Check(home.Move(0,2,5) && home.bag[2].count==12,"Merge stacks");
@@ -339,7 +339,7 @@ static class StateChecks
         Check(steed.Cared && stable.hay==1 && stable.water==4,"Feed and water a horse");
         Check(stable.At(13,-18)!=null,"Post site"); stable.At(13,-18).obstacle=Obstacle.None; stable.At(13,-19).obstacle=Obstacle.None;
         stable.At(13,-18).piece=Piece.Hitch;
-        steed.area=Place.Town; steed.x=4; stable.Dawn(false);
+        steed.x=290; steed.z=20; stable.Dawn(false);
         Check(steed.area==Place.Ranch && steed.hitched && Math.Abs(steed.x-13)<.01f && Math.Abs(steed.z+19.15f)<.01f,"Home to your own hitching post");
         steed.x=float.NaN; steed.name="";
         Check(stable.ValidHorse() && steed.x==13 && steed.name=="Ash","Repair a lost horse");
@@ -354,15 +354,67 @@ static class StateChecks
         Check(Sound(Frontier.Landscape()) && Sound(MainStreet.Street()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
         foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
         Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
-        Check(Sound(Outskirts.Land()) && Outskirts.Land().points.TrueForAll(p=>p.Y<=0 || Math.Abs(p.X)>31 || p.Z<-37 || p.Z>12),"Hills stay off the ranch");
-        for(int side=0;side<4;side++)
+        // The country: one map, level where it must be, with a clear way to everything on it.
+        var clock=System.Diagnostics.Stopwatch.StartNew();
+        Country.Prepare();
+        Console.WriteLine("Country worked out in "+clock.ElapsedMilliseconds+" ms");
+        bool flat=true;
+        for(int x=-32;x<=32;x++) for(int z=-37;z<=7;z++) flat&=Country.Ground(x,z)==0;
+        for(int x=-21;x<=21;x++) for(int z=-11;z<=1;z++) flat&=Country.Ground(Country.TownX+x,Country.TownZ+z)==0;
+        Check(flat,"Ranch and Main Street are level");
+        Check(Country.TownX-RanchLand.Edge>200,"Town is a ride away");
+        for(float x=33;x<Country.TownX;x+=.5f)
         {
-            var scenery=Outskirts.Growth(side);
-            Check(Sound(scenery) && scenery.points.Count>9000,"Scenery "+Outskirts.Sides[side]);
-            // Only a leaf or a branch may hang over the fence.
-            Check(scenery.points.TrueForAll(p=>p.Y>1.1f || Math.Abs(p.X)>30.6f || p.Z<-36.6f || p.Z>11.4f),"Scenery stays outside "+Outskirts.Sides[side]);
-            Check(scenery.points.TrueForAll(p=>p.Y>1.6f || Math.Abs(p.Z)>1f || Math.Abs(p.X)>64),"Road stays open "+Outskirts.Sides[side]);
+            float z=Country.Road(x);
+            if(Country.Blocked(x,z) || Country.Blocked(x,z+.7f) || Country.Blocked(x,z-.7f)) Check(false,"Road blocked at "+x+", "+z);
+            if(Math.Abs(Country.Ground(x+.5f,Country.Road(x+.5f))-Country.Ground(x,z))>.34f) Check(false,"Road too steep at "+x);
         }
+        Check(true,"Road is open and even");
+        foreach(var t in Country.Trails)
+            for(int i=0;i+3<t.Length;i+=2)
+                for(float k=0;k<=1;k+=.02f)
+                {
+                    float x=t[i]+(t[i+2]-t[i])*k,z=t[i+1]+(t[i+3]-t[i+1])*k;
+                    if(Country.Blocked(x,z)) Check(false,"Trail blocked at "+x+", "+z);
+                }
+        Check(true,"Trails are open");
+        var spots=new System.Collections.Generic.HashSet<int>();
+        for(int i=0;i<Country.Sites.Length;i++)
+        {
+            var stop=Country.Sites[i]; var spot=Landmarks.Spot(i);
+            Check(Country.Inside(stop.x,stop.z) && !Country.Blocked(stop.x+spot.x,stop.z+spot.z),"A place to stand at "+stop.name);
+            Check(Country.SiteAt(stop.x,stop.z)==i && spots.Add(i),"Its own ground at "+stop.name);
+            Check(Sound(Landmarks.Build(i)) && Landmarks.Build(i).points.Count>300,"Model of "+stop.name);
+            foreach(var b in Country.Buttes)
+                if((b.x-stop.x)*(b.x-stop.x)+(b.z-stop.z)*(b.z-stop.z)<(b.r*1.2f+stop.clear*.8f)*(b.r*1.2f+stop.clear*.8f)) Check(i==Country.Mine,"Rock tower on "+stop.name+" "+b.x);
+        }
+        foreach(var b in Country.Buttes)
+        {
+            if(Country.RoadDistance(b.x,b.z)<b.r*1.2f+2 || Country.CreekDistance(b.x,b.z)<b.r*1.2f+2 || Country.TrailDistance(b.x,b.z)<b.r*1.2f+1 || Country.TownDistance(b.x,b.z)<b.r)
+                Check(false,"Rock tower in the way at "+b.x+", "+b.z);
+        }
+        Check(Country.Blocked(Country.MaxX+1,0) && Country.Blocked(30.64f,-10) && !Country.Blocked(30.64f,0) && !Country.Blocked(0,-36.64f) && Country.Blocked(-30.64f,0),"Fences and gates");
+        Check(Country.Ground(Country.Sites[Country.Bridge].x,Country.Sites[Country.Bridge].z)>.3f && Country.Ground(10,10.5f)<-.5f,"Bridge deck and creek bed");
+        Check(Sound(Country.Water()) && Sound(Landmarks.Prospector()) && Sound(Landmarks.Pronghorn(true)),"Water and wildlife");
+        clock.Restart();
+        long corners=0; int most=0;
+        var land=new Model[Country.ChunksWide*Country.ChunksDeep];
+        System.Threading.Tasks.Parallel.For(0,land.Length,k => land[k]=Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide));
+        foreach(var tile in land) { corners+=tile.points.Count; most=Math.Max(most,tile.points.Count); }
+        Console.WriteLine("Land: "+corners/1000+"k corners, largest "+most/1000+"k, "+clock.ElapsedMilliseconds+" ms");
+        foreach(int k in new[]{0,30,45,60}) Check(Sound(land[k]),"Country tile "+k);
+        var rider=RanchState.Start();
+        rider.GrantHorse(1,"Dusty"); rider.horse.area=Place.Town; rider.horse.x=6; rider.horse.z=-2;
+        rider.drops.Add(new Loose{area=Place.Town,x=3,z=1,stack=new Stack(Tool.Wood,2)});
+        rider.JoinMaps();
+        Check(rider.ValidHorse() && rider.horse.area==Place.Ranch && rider.horse.x==Country.TownX+6 && rider.drops[0].x==Country.TownX+3 && rider.drops[0].area==Place.Ranch,"Older saves join the one map");
+        int money=rider.cash;
+        Check(rider.Discover(Country.Mine) && !rider.Discover(Country.Mine) && rider.FoundCount==1,"Discover a place once");
+        Check(rider.Search(Country.Mine)!="" && rider.Count(Tool.Nugget)==3 && rider.Search(Country.Mine)=="" && rider.Count(Tool.Nugget)==3,"Search a place once");
+        Check(rider.Search(Country.Coach)!="" && rider.cash==money+55 && !rider.Unsearched(Country.Bridge),"Strongbox");
+        Check(rider.Ship()==0 && RanchState.Price(Tool.Nugget)>0,"Gold sells at the store only");
+        rider.Pan(); Check(rider.panned==rider.day && rider.minutes==390 && rider.Pan().Contains("tomorrow"),"Pan once a day");
+        rider.energy=20; rider.limit=60; rider.health=3; Check(rider.Soak() && !rider.Soak() && rider.energy==100 && rider.health==10,"Soak once a day");
         Console.WriteLine(count + " checks passed.");
     }
 }

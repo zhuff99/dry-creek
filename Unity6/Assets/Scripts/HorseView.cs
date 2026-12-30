@@ -97,17 +97,20 @@ namespace DryCreek
                 if(here)
                 {
                     mount.Paint(h.coat);
-                    mount.root.position=new(h.x,0,h.z);
-                    var facing=Quaternion.Euler(0,h.heading+180,0);
+                    mount.root.position=OnGround(h.x,h.z);
+                    // Lean with the slope.
+                    float a=h.heading*Mathf.Deg2Rad,sx=Mathf.Sin(a)*.8f,sz=Mathf.Cos(a)*.8f;
+                    float climb=Mathf.Atan2(Country.Ground(h.x+sx,h.z+sz)-Country.Ground(h.x-sx,h.z-sz),1.6f)*Mathf.Rad2Deg;
+                    var facing=Quaternion.Euler(climb,h.heading+180,0);
                     mount.root.rotation=dt<=0?facing:Quaternion.Slerp(mount.root.rotation,facing,1-Mathf.Exp(-dt*9));
                     mount.Animate(horseSpeed,galloping,grazingHorse && !riding,dt);
                 }
             }
-            if(place==Place.Town)
+            if(!Rooms.Inside(place))
             {
                 trade??=new HorseRig(this,layers[(int)Place.Town],tradeCoat,false);
                 trade.Paint(tradeCoat);
-                trade.root.SetPositionAndRotation(new(HorseModels.LiveryX+.15f,0,HorseModels.LiveryZ+.35f),Quaternion.Euler(0,64,0));
+                trade.root.SetPositionAndRotation(new(Country.TownX+HorseModels.LiveryX+.15f,0,Country.TownZ+HorseModels.LiveryZ+.35f),Quaternion.Euler(0,64,0));
                 trade.Animate(0,false,false,dt);
             }
             Dust(here,dt);
@@ -129,7 +132,7 @@ namespace DryCreek
         void Dust(bool here,float dt)
         {
             puffWait-=dt;
-            bool wet=place==Place.Ranch && ranch.Winter;
+            bool wet=ranch.Winter;
             if(here && horseSpeed>4 && puffWait<=0)
             {
                 puffWait=galloping?.055f:.12f;
@@ -157,7 +160,7 @@ namespace DryCreek
         void Ride(Vector3 face)
         {
             var seat=mount.root.rotation;
-            player.position+=Vector3.up*(.96f+mount.Bob);
+            player.position=mount.root.position+Vector3.up*(.96f+mount.Bob);
             player.rotation=seat;
             float twist=0;
             if(aimed>0) twist=Smooth(aimed)*Mathf.Clamp(Mathf.DeltaAngle(seat.eulerAngles.y,Quaternion.LookRotation(-face).eulerAngles.y),-125,125);

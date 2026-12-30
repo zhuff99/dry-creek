@@ -80,6 +80,7 @@ namespace DryCreek
             view?.Dispose();
             DisposeHud();
             if(chart) Destroy(chart);
+            if(wideChart) Destroy(wideChart);
         }
 
         RanchState LoadImported()
@@ -140,7 +141,7 @@ namespace DryCreek
             if(s.bag?.Length!=27 || s.selected<0 || s.selected>=9) return null;
             foreach(var array in new[]{s.bag,s.chest??Array.Empty<Stack>()})
             foreach(var stack in array)
-                if(stack.item<Tool.None || stack.item>Tool.Arbor || stack.count<0 || stack.count>RanchState.Max(stack.item)) return null;
+                if(stack.item<Tool.None || stack.item>Tool.Watch || stack.count<0 || stack.count>RanchState.Max(stack.item)) return null;
             s.drops??=new();
             if(s.chest==null || s.chest.Length==0) s.chest=new Stack[18];
             if(s.chest.Length!=18) return null;
@@ -148,9 +149,10 @@ namespace DryCreek
             foreach(var p in s.plots)
                 if(p==null || p.piece<Piece.None || p.piece>Piece.Arbor || p.plant<Plant.None || p.plant>Plant.Hay || s.At(p.x,p.z)!=p) return null;
             foreach(var d in s.drops)
-                if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Arbor || d.stack.count<1 ||
+                if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Watch || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             if(s.version<3) s.ExpandRanch();
+            s.JoinMaps();
             if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse()) return null;
             s.version=6;
             s.FindPastures();
@@ -261,7 +263,7 @@ namespace DryCreek
             }
             if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
-            if(!paused && !mapOpen && !Panel && place==Place.Ranch && Input.GetKeyDown(KeyCode.B))
+            if(!paused && !mapOpen && !Panel && OnRanch && Input.GetKeyDown(KeyCode.B))
             {
                 if(riding) Tell("Dismount to build."); else BeginBuild();
                 return;
@@ -280,10 +282,9 @@ namespace DryCreek
             }
             if(Input.GetKeyDown(KeyCode.M) && (place==Place.Ranch || place==Place.Cabin))
             {
-                ClosePanels(); paused=false; mapOpen=!mapOpen;
-                if(mapOpen) DrawMap();
-                return;
+                OpenMap(); return;
             }
+            if(mapOpen && Input.GetKeyDown(KeyCode.Tab)) { TurnMap(); return; }
             if(paused || mapOpen) return;
 #if UNITY_EDITOR
             if(Input.GetKeyDown(KeyCode.F3)) tuning=!tuning;
@@ -313,10 +314,10 @@ namespace DryCreek
                     armed=!armed; view.Equip(tool,armed); Play("Whoosh");
                 }
                 if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Z)) Whistle();
-                if(place==Place.Ranch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
+                if(OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
-            aiming=place==Place.Ranch && !Panel && armed && Input.GetMouseButton(1);
+            aiming=Outdoors && !InTown && !Panel && armed && Input.GetMouseButton(1);
             if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.C)) view.ResetCamera(pos);
             bool orbit=!Panel && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
             if(!Panel) view.Orbit(orbit?Input.GetAxisRaw("Mouse X")*4:0,orbit?-Input.GetAxisRaw("Mouse Y")*3:0,Input.mouseScrollDelta.y*1.28f);
@@ -324,26 +325,25 @@ namespace DryCreek
             Vector3 move=Vector3.ClampMagnitude(view.Forward*Input.GetAxisRaw("Vertical")+view.Right*Input.GetAxisRaw("Horizontal"),1);
             Vector3 before=pos;
             MoveRancher(move,dt,Shift && !Input.GetMouseButton(0) && !Panel);
-            if(waypoint.HasValue && place==Place.Ranch && (pos-waypoint.Value).sqrMagnitude<2.25f) waypoint=null;
+            if(waypoint.HasValue && Outdoors && (pos-waypoint.Value).sqrMagnitude<(OnRanch?2.25f:12)) waypoint=null;
             if(move.sqrMagnitude>.01f && cooldown<=0) face=move.normalized;
 
             Ray ray=cam.ScreenPointToRay(Input.mousePosition);
-            var plane=new Plane(Vector3.up,aiming?-.57f:0);
+            float level=Outdoors?Country.Ground(pos.x,pos.z):0;
+            var plane=new Plane(Vector3.up,-level-(aiming?.57f:0));
             Vector3 aim=plane.Raycast(ray,out float d) ? ray.GetPoint(d) : pos+face;
             aim.y=0;
             bool overHud=PointerOnHud() || orbit;
             target="";
-            if(place==Place.Town) Stroll();
+            if(Outdoors) { Stroll(); Discover(); }
             if(!Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
-            if(Panel && !Rooms.Inside(place) && (place==Place.Ranch?pos.x>RanchLand.Exit:pos.x< -21.1f) && Mathf.Abs(pos.z)<1.65f)
-            { Interact(false); return; }
-            if(!aiming || place!=Place.Ranch) HideCone();
-            if(place==Place.Ranch)
+            if(!aiming) HideCone();
+            if(Outdoors)
             {
                 if(!Panel)
                 {
                     if(armed) Gun(aim,overHud,dt,move.sqrMagnitude>.01f);
-                    else if(riding) view.Selection(null);
+                    else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
                     else view.Selection(null);
                 }
@@ -360,7 +360,7 @@ namespace DryCreek
             if(riding) { Ride(move,dt,fast); return; }
             bool careful=aiming || armed && reload>0;
             sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
-            float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1);
+            float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1)*Wading;
             // Substep fast travel so even narrow rails stop a sprint on a slow frame.
             Vector3 delta=move*speed*dt;
             int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
@@ -376,10 +376,9 @@ namespace DryCreek
         {
             float x=at.x,z=at.z;
             if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
-            if(place==Place.Town) return MainStreet.Blocked(x,z) ||
-                Mathf.Abs(Mathf.Abs(x)-19.43f)<.31f && Mathf.Abs(z-1.47f)<.31f;
-            if(Mathf.Abs(x)>RanchLand.Edge+.24f || z<RanchLand.South-.24f || z>8.24f ||
-                RanchLand.Shore(x,z)<1.04f) return true;
+            if(Country.Blocked(x,z)) return true;
+            if(!Country.Ranch(x,z)) return false;
+            if(RanchLand.Shore(x,z)<1.04f) return true;
             if(x> -7.24f && x< -1.96f && z>1.04f && z<6.45f) return true;
             if(Mathf.Abs(x+1)<.94f && Mathf.Abs(z-6.48f)<.73f ||
                 Mathf.Abs(x-9)<1.49f && Mathf.Abs(z-5.84f)<.73f ||
@@ -437,7 +436,7 @@ namespace DryCreek
                 }
             }
             if(tool==Tool.Water && Input.GetMouseButtonDown(0) &&
-                (RanchLand.AtWater(pos.x,pos.z) && (aim.z>=8.25f || RanchLand.Shore(aim.x,aim.z)<1)
+                (RanchLand.AtWater(pos.x,pos.z) && (Country.CreekDistance(aim.x,aim.z)<2.25f || RanchLand.Shore(aim.x,aim.z)<1)
                 || state.well && Vector3.Distance(pos,well)<2.04f && Vector3.Distance(aim,well)<1.12f))
             {
                 state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); return;

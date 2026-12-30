@@ -129,9 +129,9 @@ namespace DryCreek
                 Fill(new Rect(t.x-8,t.y-8,16,16),Ebony);
                 Fill(new Rect(t.x-5,t.y-5,10,10),color);
             }
-            if(state.horse.owned && state.horse.area==Place.Ranch && !riding) Pin(HorseAt,new Color(.93f,.62f,.2f));
-            if(waypoint.HasValue) Pin(waypoint.Value,Color.white);
-            Pin(place==Place.Cabin?cabin:pos,new Color(1,.28f,.12f));
+            if(state.horse.owned && Country.Ranch(HorseAt.x,HorseAt.z) && !riding) Pin(HorseAt,new Color(.93f,.62f,.2f));
+            if(waypoint.HasValue && Country.Ranch(waypoint.Value.x,waypoint.Value.z)) Pin(waypoint.Value,Color.white);
+            if(!Outdoors || OnRanch) Pin(place==Place.Cabin?cabin:pos,new Color(1,.28f,.12f));
             var evt=Event.current;
             if(evt.type==EventType.MouseDown && r.Contains(evt.mousePosition))
             {
@@ -167,12 +167,13 @@ namespace DryCreek
                 "Click the site to mark the approach.","Aim at the black gate tile.","23 wood    /    10 energy"};
             for(int i=0;i<lines.Length;i++) Text(side,y+347+30*i,299,lines[i],15,Ivory);
             Text(r.x,y+538,630,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
-            Text(side,y+538,285,"M   /   Return to the ranch",16,Gold,true);
+            if(Button(new(side,y+532,277,40),"Map of the country","Tab")) TurnMap();
         }
 
         void LocationHint()
         {
-            string area=RanchLand.Area(pos.x,pos.z);
+            int site=Country.SiteAt(pos.x,pos.z);
+            string area=site>=0?Country.Sites[site].name:Country.Area(pos.x,pos.z);
             float x=Width-263;
             Fill(new Rect(x,Height-81,238,60),Ebony);
             Text(x+11,Height-79,216,area,16,Ivory,true,TextAnchor.MiddleCenter);
