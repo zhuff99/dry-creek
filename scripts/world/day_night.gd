@@ -8,7 +8,8 @@ extends CanvasModulate
 
 ## [minutes from midnight, colour]. Times between two entries blend.
 const KEYS: Array[Array] = [
-	[6 * 60, Color(0.78, 0.74, 0.86)],
+	[6 * 60, Color(0.91, 0.78, 0.85)],
+	[6 * 60 + 45, Color(1.0, 0.9, 0.83)],
 	[7 * 60 + 30, Color(1, 1, 1)],
 	[17 * 60, Color(1, 1, 1)],
 	[18 * 60 + 30, Color(1.0, 0.87, 0.68)],

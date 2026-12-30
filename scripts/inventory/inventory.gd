@@ -15,6 +15,10 @@ func size() -> int:
 	return _slots.size()
 
 
+func slot_of_stack(stack: ItemStack) -> int:
+	return _slots.find(stack)
+
+
 func clear() -> void:
 	_slots.fill(null)
 	changed.emit()

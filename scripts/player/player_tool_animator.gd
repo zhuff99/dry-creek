@@ -146,3 +146,16 @@ func _burst(at: Vector2, color: Color) -> void:
 	_dirt.global_position = at
 	_dirt.color = color
 	_dirt.restart()
+
+
+## A smaller splash or spatter at each tile a single motion reached.
+func scatter(at: Vector2, color: Color) -> void:
+	var burst := _dirt.duplicate() as CPUParticles2D
+	burst.amount = 5
+	burst.initial_velocity_min = 16
+	burst.initial_velocity_max = 36
+	burst.color = color
+	add_child(burst)
+	burst.global_position = at
+	burst.finished.connect(burst.queue_free)
+	burst.restart()

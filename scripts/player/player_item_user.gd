@@ -9,8 +9,9 @@ enum Action { NONE, HARVEST, TILL, WATER, REFILL, PLANT, CLEAR, REPAIR, BUILD }
 
 ## How many tiles away from the player a tile can be targeted.
 const REACH := 1
-const CURSOR_VALID := Color(1, 1, 1, 0.9)
-const CURSOR_INVALID := Color(1, 0.35, 0.3, 0.45)
+const CURSOR_VALID := Color("ffe899")
+const CURSOR_INVALID := Color("ff766295")
+const ROW_ACTIONS := [Action.TILL, Action.PLANT, Action.WATER]
 ## What mending is done with: one of these for each point of damage.
 const REPAIR_ITEM := &"wood"
 const GHOST_TINT := Color(1, 1, 1, 0.55)
@@ -20,6 +21,8 @@ var target_cell: Vector2i
 var _farm_grid: FarmGrid
 ## True from a click that reached the world until the button is let go.
 var _primary_held: bool = false
+var _row_cursors: Array[Sprite2D] = []
+var _hint := ""
 
 @onready var _player: Player = owner
 @onready var _animator: PlayerToolAnimator = owner.get_node("ToolAnimator")
@@ -31,26 +34,45 @@ var _primary_held: bool = false
 func _ready() -> void:
 	# Hidden until the first frame places it; a new area arrives paused.
 	_cursor.hide()
+	for i: int in 2:
+		var extra := _cursor.duplicate() as Sprite2D
+		add_child(extra)
+		_row_cursors.append(extra)
 	_ghost.hide()
 	_ghost.modulate = GHOST_TINT
 
 
 func _process(_delta: float) -> void:
 	var grid := _get_farm_grid()
+	for extra: Sprite2D in _row_cursors:
+		extra.hide()
 	# No tile work indoors, with a gun in hand, or with the backpack open.
 	if grid == null or _player.armed or GameState.menu_open:
 		_cursor.hide()
 		_ghost.hide()
+		_set_hint("")
 		_primary_held = false
 		return
 	var player_cell := grid.cell_at(_player.global_position)
 	var offset := grid.cell_at(get_global_mouse_position()) - player_cell
 	target_cell = player_cell + offset.clampi(-REACH, REACH)
 	_cursor.global_position = grid.cell_center(target_cell)
-	var usable := action_at(target_cell) != Action.NONE
+	var action := action_at(target_cell)
+	var usable := action != Action.NONE and GameState.can_exert(stamina_cost_of(action))
 	_cursor.modulate = CURSOR_VALID if usable else CURSOR_INVALID
+	if usable and action == Action.WATER:
+		_cursor.modulate = Color("83eaff")
+	elif action == Action.PLANT:
+		_cursor.modulate = Color("bcfc8a")
+	var cells := _work_cells(grid, target_cell, action)
+	for i: int in range(1, cells.size()):
+		var extra := _row_cursors[i - 1]
+		extra.global_position = grid.cell_center(cells[i])
+		extra.modulate = _cursor.modulate
+		extra.show()
+	_set_hint(_field_hint(grid, target_cell, action, cells.size()))
 	# No cursor at all while holding something that never acts on tiles.
-	_cursor.visible = usable or _holding_farm_item()
+	_cursor.visible = usable or _holding_farm_item() or grid.crop_at(target_cell) != null
 	_show_ghost(grid)
 
 	if _primary_held:
@@ -58,6 +80,64 @@ func _process(_delta: float) -> void:
 			_primary_held = false
 		elif usable and not _player.busy:
 			use_item_at(target_cell)
+
+
+func _exit_tree() -> void:
+	_set_hint("")
+
+
+func _set_hint(text: String) -> void:
+	if text != _hint:
+		_hint = text
+		EventBus.field_hint_changed.emit(text)
+
+
+func _field_hint(grid: FarmGrid, cell: Vector2i, action: Action, count: int) -> String:
+	var crop := grid.crop_at(cell)
+	if action == Action.HARVEST:
+		return "Pick %s" % crop.display_name
+	if action == Action.REFILL:
+		return "Fill watering can"
+	if crop != null:
+		var plot := GameState.farm.get_plot(cell)
+		if plot.at_risk():
+			return "%s - water today or it will wither!" % crop.display_name
+		var status := "Watered" if plot.watered else "Needs water"
+		if action == Action.WATER:
+			status = "Water x%d" % count if count > 1 else "Water  -  Shift-click for a row"
+		return "%s  %d/%d  -  %s" % [crop.display_name, plot.days_grown, crop.days_to_mature, status]
+	if action in ROW_ACTIONS:
+		var verb: String = {Action.TILL: "Till", Action.WATER: "Water", Action.PLANT: "Plant"}[action]
+		return "%s  x%d" % [verb, count] if count > 1 else "%s  -  Shift-click for a row" % verb
+	if GameState.farm.is_tilled(cell):
+		return "Plant seeds  -  %s" % ("Watered" if GameState.farm.get_plot(cell).watered else "Dry soil")
+	return ""
+
+
+## Shift works a strip across the player's reach. The clicked tile comes
+## first, then its nearest neighbours. Preview and impact share this plan.
+func _work_cells(grid: FarmGrid, cell: Vector2i, action: Action) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [cell]
+	if action not in ROW_ACTIONS or not Input.is_action_pressed(&"split_stack"):
+		return cells
+	var origin := grid.cell_at(_player.global_position)
+	var offset := cell - origin
+	var horizontal := offset.y != 0 or (offset == Vector2i.ZERO and _player.facing.y != 0)
+	var axis := Vector2i.RIGHT if horizontal else Vector2i.DOWN
+	var stack := GameState.selected_stack()
+	var limit := 3
+	if action == Action.PLANT:
+		limit = stack.count
+	elif action == Action.WATER and stack.capacity() > 0:
+		limit = stack.charge
+	var cost := stamina_cost_of(action)
+	for step: int in [-1, 1, -2, 2]:
+		if cells.size() >= limit or not GameState.can_exert(cost * (cells.size() + 1)):
+			break
+		var next := cell + axis * step
+		if (next - origin).clampi(-REACH, REACH) == next - origin and action_at(next) == action:
+			cells.append(next)
+	return cells
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,23 +203,24 @@ func use_item_at(cell: Vector2i) -> void:
 	var grid := _get_farm_grid()
 	if grid == null or _player.busy:
 		return
-	var where := grid.cell_center(cell)
 	var action := action_at(cell)
 	# Too tired: nothing happens. With the button held, work picks up again
 	# by itself as stamina comes back.
-	var cost := stamina_cost_of(action)
+	var cells := _work_cells(grid, cell, action)
+	var cost := stamina_cost_of(action) * cells.size()
 	if not GameState.can_exert(cost):
 		return
 	GameState.exert(cost)
 	match action:
 		Action.HARVEST:
-			_harvest(grid, cell, where)
+			_harvest(grid, cell, grid.cell_center(cell))
 		Action.TILL:
-			await _use_tool(grid, cell, _held_tool().use_animation, _till.bind(grid, cell))
+			await _use_tool(grid, cell, _held_tool().use_animation, _till.bind(grid, cells, _held_tool()))
 		Action.WATER:
-			await _use_tool(grid, cell, _held_tool().use_animation, _pour_water.bind(grid, cell))
+			var can := GameState.selected_stack()
+			await _use_tool(grid, cell, _held_tool().use_animation, _pour_water.bind(grid, cells, can))
 		Action.REFILL:
-			await _use_tool(grid, cell, ToolData.UseAnimation.DIP, _refill_can, &"refill")
+			await _use_tool(grid, cell, ToolData.UseAnimation.DIP, _refill_can.bind(GameState.selected_stack()), &"refill")
 		Action.CLEAR:
 			var chips := grid.debris_at(cell).chip_color
 			var swish := _held_tool().start_sound
@@ -150,10 +231,11 @@ func use_item_at(cell: Vector2i) -> void:
 			await _use_tool(grid, cell, _held_tool().use_animation, _build.bind(grid, cell))
 		Action.PLANT:
 			var seed_item := GameState.selected_stack().item as SeedData
-			if grid.plant(cell, seed_item.crop):
-				GameState.inventory.remove_from_slot(GameState.selected_slot, 1)
-				Audio.play(&"plant")
-				EventBus.report(&"crop_planted", _player, where, {"crop": seed_item.crop.id})
+			for tile: Vector2i in cells:
+				if grid.plant(tile, seed_item.crop):
+					GameState.inventory.remove_from_slot(GameState.selected_slot, 1)
+					EventBus.report(&"crop_planted", _player, grid.cell_center(tile), {"crop": seed_item.crop.id})
+			Audio.play(&"plant")
 
 
 ## Stamina `action` takes with the item in hand. Swinging or pouring a tool
@@ -187,26 +269,30 @@ func _use_tool(
 	_player.busy = false
 
 
-func _till(grid: FarmGrid, cell: Vector2i) -> void:
-	var stack := GameState.selected_stack()
-	if grid.till(cell) and stack != null and stack.item is ToolData:
-		Audio.play((stack.item as ToolData).use_sound)
+func _till(grid: FarmGrid, cells: Array[Vector2i], hoe: ToolData) -> void:
+	for tile: Vector2i in cells:
+		if grid.till(tile) and tile != cells[0]:
+			_animator.scatter(grid.cell_center(tile), PlayerToolAnimator.DIRT_COLOR)
+	Audio.play(hoe.use_sound)
 
 
-func _pour_water(grid: FarmGrid, cell: Vector2i) -> void:
-	var stack := GameState.selected_stack()
-	# The player may have switched items mid-animation; only a can pours.
-	if stack == null or not _has_charge(stack) or not grid.water(cell):
+func _pour_water(grid: FarmGrid, cells: Array[Vector2i], can: ItemStack) -> void:
+	# Follow the original can even if the hotbar selection changed mid-pour.
+	var slot := GameState.inventory.slot_of_stack(can)
+	if slot < 0:
 		return
-	if stack.capacity() > 0:
-		GameState.inventory.set_charge(GameState.selected_slot, stack.charge - 1)
+	for tile: Vector2i in cells:
+		if _has_charge(can) and grid.water(tile):
+			_animator.scatter(grid.cell_center(tile), Color("90dafa"))
+			if can.capacity() > 0:
+				GameState.inventory.set_charge(slot, can.charge - 1)
 
 
-func _refill_can() -> void:
-	var stack := GameState.selected_stack()
-	if stack == null or stack.capacity() <= 0:
+func _refill_can(stack: ItemStack) -> void:
+	var slot := GameState.inventory.slot_of_stack(stack)
+	if slot < 0 or stack.capacity() <= 0:
 		return
-	GameState.inventory.set_charge(GameState.selected_slot, stack.capacity())
+	GameState.inventory.set_charge(slot, stack.capacity())
 	EventBus.toast_requested.emit("%s filled." % stack.item.display_name)
 
 

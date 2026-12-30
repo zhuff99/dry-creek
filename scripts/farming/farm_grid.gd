@@ -168,10 +168,8 @@ func _refresh_cell(cell: Vector2i) -> void:
 		crop_parent.add_child(crop_node)
 		var tile_height := ground_layer.tile_set.tile_size.y
 		crop_node.global_position = cell_center(cell) + Vector2(0, tile_height / 2.0)
-		crop_node.setup(ItemDB.get_crop(plot.crop_id), plot.days_grown)
 		_crop_nodes[cell] = crop_node
-	else:
-		crop_node.set_growth(plot.days_grown)
+	crop_node.set_growth(ItemDB.get_crop(plot.crop_id), plot)
 
 
 ## Draws the soil piece that fits `cell`'s tilled neighbours, and the wet

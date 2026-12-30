@@ -82,6 +82,13 @@ func _start_game() -> Node:
 
 
 func _finish(title: String) -> void:
+	# Freeze delayed morning cues and give the audio thread time to
+	# release playing streams before shutdown.
+	paused = true
+	Engine.time_scale = 0.0
+	for voice: AudioStreamPlayer in root.find_children("*", "AudioStreamPlayer", true, false):
+		voice.stop()
+	await create_timer(0.15, true, false, true).timeout
 	print("\n%s: %s (%d failed)" % [title, "PASS" if _failures == 0 else "FAIL", _failures])
 	quit(_failures)
 

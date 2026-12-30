@@ -9,6 +9,8 @@ extends RefCounted
 
 ## A plot was added, changed, or needs redrawing.
 signal plot_changed(cell: Vector2i)
+## Report once after all plots have been processed, even when away from home.
+signal crop_report(at_risk: int, lost: int)
 ## A rock, tree or patch of brush was removed for good.
 signal debris_cleared(cell: Vector2i)
 ## Something was built, taken down, damaged or mended at `cell`.
@@ -55,6 +57,7 @@ func water(cell: Vector2i) -> bool:
 	if plot == null or plot.watered:
 		return false
 	plot.watered = true
+	plot.dry_days = 0
 	plot_changed.emit(cell)
 	return true
 
@@ -70,6 +73,7 @@ func plant(cell: Vector2i, crop: CropData) -> bool:
 	var plot := get_plot(cell)
 	plot.crop_id = crop.id
 	plot.days_grown = 0
+	plot.dry_days = 0
 	plot_changed.emit(cell)
 	return true
 
@@ -90,8 +94,7 @@ func harvest(cell: Vector2i) -> ItemStack:
 		# Step growth back so it needs regrow_days more watered days.
 		plot.days_grown = maxi(0, crop.days_to_mature - crop.regrow_days)
 	else:
-		plot.crop_id = &""
-		plot.days_grown = 0
+		plot.clear_crop()
 	plot_changed.emit(cell)
 	return ItemStack.new(crop.harvest_item, amount)
 
@@ -165,8 +168,7 @@ func eat_crop(cell: Vector2i) -> bool:
 	var plot := get_plot(cell)
 	if plot == null or not plot.has_crop():
 		return false
-	plot.crop_id = &""
-	plot.days_grown = 0
+	plot.clear_crop()
 	plot_changed.emit(cell)
 	return true
 
@@ -184,14 +186,26 @@ func hit_debris(cell: Vector2i, hits_needed: int) -> bool:
 	return true
 
 
-## Overnight update: watered crops grow a day, then all soil dries out.
+## Ripe crops wait safely: clicking them picks rather than waters them.
+## Withering leaves the soil ready for fresh seed.
 func advance_day() -> void:
+	var at_risk := 0
+	var lost := 0
 	for cell: Vector2i in plots:
 		var plot: FarmPlot = plots[cell]
-		if plot.has_crop() and plot.watered:
-			plot.days_grown += 1
+		if plot.has_crop() and not can_harvest(cell):
+			if plot.watered:
+				plot.days_grown += 1
+			else:
+				plot.dry_days += 1
+				if plot.dry_days >= FarmPlot.DRY_LIMIT:
+					plot.clear_crop()
+					lost += 1
+				elif plot.at_risk():
+					at_risk += 1
 		plot.watered = false
 		plot_changed.emit(cell)
+	crop_report.emit(at_risk, lost)
 
 
 ## Back to untouched land.
@@ -208,7 +222,8 @@ func to_save() -> Dictionary:
 	for cell: Vector2i in plots:
 		var plot := plots[cell]
 		saved_plots[_cell_key(cell)] = {
-			"watered": plot.watered, "crop": String(plot.crop_id), "days_grown": plot.days_grown}
+			"watered": plot.watered, "crop": String(plot.crop_id),
+			"days_grown": plot.days_grown, "dry_days": plot.dry_days}
 	var saved_built := {}
 	for cell: Vector2i in built:
 		saved_built[_cell_key(cell)] = String(built[cell])
@@ -237,6 +252,8 @@ func from_save(data: Dictionary) -> void:
 		if crop_id != &"" and ItemDB.get_crop(crop_id) != null:
 			plot.crop_id = crop_id
 			plot.days_grown = int(saved_plots[key].get("days_grown", 0))
+			if not plot.watered and not ItemDB.get_crop(crop_id).is_mature(plot.days_grown):
+				plot.dry_days = clampi(int(saved_plots[key].get("dry_days", 0)), 0, FarmPlot.DRY_LIMIT - 1)
 		plots[_key_cell(key)] = plot
 	for key: String in data.get("cleared_debris", []):
 		cleared_debris[_key_cell(key)] = true

@@ -4,6 +4,31 @@
 [ext_resource type="Script" path="res://scripts/ui/hotbar.gd" id="2_hotbar"]
 [ext_resource type="Script" path="res://scripts/ui/stamina_bar.gd" id="3_stamina"]
 [ext_resource type="Texture2D" path="res://assets/ninja_adventure/ui/nine_path_bg_2.png" id="9_panel"]
+[ext_resource type="Texture2D" path="res://assets/derived/field/plaque.png" id="4_plaque"]
+[ext_resource type="Texture2D" path="res://assets/derived/field/vitals.png" id="5_vitals"]
+[ext_resource type="Texture2D" path="res://assets/derived/field/coin.png" id="6_coin"]
+
+[sub_resource type="StyleBoxTexture" id="Plaque"]
+texture = ExtResource("4_plaque")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+content_margin_left = 20.0
+content_margin_right = 7.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="Clock"]
+texture = ExtResource("4_plaque")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxFlat_backing"]
 texture = ExtResource("9_panel")
@@ -16,21 +41,12 @@ content_margin_top = 2.0
 content_margin_right = 5.0
 content_margin_bottom = 2.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hotbar"]
-content_margin_left = 3.0
-content_margin_top = 3.0
-content_margin_right = 3.0
-content_margin_bottom = 3.0
-bg_color = Color(0.36, 0.24, 0.15, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.945, 0.769, 0.443, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_hotbar"]
+texture = ExtResource("4_plaque")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_back"]
 bg_color = Color(0.08, 0.05, 0.03, 1)
@@ -61,24 +77,33 @@ mouse_filter = 2
 
 [node name="DayLabel" type="Label" parent="TopBar"]
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_backing")
+theme_override_styles/normal = SubResource("Plaque")
+vertical_alignment = 1
 text = "Day 1"
+
+[node name="Sky" type="Sprite2D" parent="TopBar/DayLabel"]
+position = Vector2(11, 10)
 
 [node name="TimeLabel" type="Label" parent="TopBar"]
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_backing")
+theme_override_styles/normal = SubResource("Clock")
+vertical_alignment = 1
 text = "6:00 AM"
 
 [node name="Vitals" type="PanelContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_backing")
+theme_override_styles/panel = SubResource("Plaque")
+
+[node name="Symbols" type="Sprite2D" parent="TopBar/Vitals"]
+position = Vector2(12, 10)
+texture = ExtResource("5_vitals")
 
 [node name="Bars" type="VBoxContainer" parent="TopBar/Vitals"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
 
 [node name="Health" type="ProgressBar" parent="TopBar/Vitals/Bars"]
 custom_minimum_size = Vector2(52, 5)
@@ -104,8 +129,14 @@ mouse_filter = 2
 
 [node name="MoneyLabel" type="Label" parent="TopBar"]
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_backing")
+theme_override_styles/normal = SubResource("Plaque")
+theme_override_colors/font_color = Color(1, 0.83, 0.45, 1)
+vertical_alignment = 1
 text = "$0"
+
+[node name="Coin" type="Sprite2D" parent="TopBar/MoneyLabel"]
+position = Vector2(11, 10)
+texture = ExtResource("6_coin")
 
 [node name="ToastRow" type="CenterContainer" parent="."]
 z_index = 1
@@ -147,6 +178,7 @@ horizontal_alignment = 1
 [node name="ItemLabel" type="Label" parent="Bottom"]
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.87, 0.58, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_backing")
 horizontal_alignment = 1
 

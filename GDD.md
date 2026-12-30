@@ -40,10 +40,11 @@ Pillars:
 - A river crosses the north edge of the ranch. It is the first refill point, a long walk from the fields, and later the place to fish.
 - **The well (built).** It stands caved in at the edge of the first field. Once the carpenter has mended it the watering can fills there as at the river, without limit for now. Planned: a limit on what it gives per day, which deepening it (another carpenter job) raises.
 - Irrigation (ditches, later a windmill pump) auto-waters tiles near it, which is what lets the farm scale past what one can will cover.
-- Unwatered crops do not grow. After several dry days in a row they wither (M2).
+- **Drought (built).** An unwatered growing plant misses a day of growth. The second dry night brings a warning on the night screen and a red drop above the plant. Watering it that day clears the drought and lets it grow again. After three dry nights in a row it withers, leaving tilled soil. Ripe crops wait safely for picking. The dry count follows each plant through saves and trips to town.
 
 ### 3.3 Farming
 - Till → plant → water daily → harvest. Crops: corn, beans, squash, cotton, peppers, and others by season.
+- **Row work (built).** Hold Shift to preview a row of up to three nearby tiles. Left-click to hoe, sow or water the highlighted tiles in one motion. Aim above or below for a horizontal row, directly left or right for a vertical one. The targeted tile comes first. Stamina, water and seeds cost the same per tile as usual. A normal click still works one tile. Point at a plant to check its watered days and whether it needs water. A glint marks a ripe crop.
 - Crops are data (`CropData`): days to mature, growth sprites, yield, optional regrow.
 - Seasons change which crops grow and how fast soil dries (summer is harsh).
 
@@ -196,20 +197,20 @@ Everything hangs off one mechanism: **actions emit world events, and only NPCs w
 - **Areas:** each place (the farm, the cabin's room, the town, the store) is a scene whose root is a `WorldArea`, with the player at `Entities/Player` and named `SpawnPoint`s for doors to arrive at. The `World` node shows one area at a time: an `AreaDoor` (used) or `AreaExit` (walked onto) asks for another over the EventBus, the screen fades, the old area is freed and the new one is loaded. Because areas are freed, they redraw themselves from `GameState` when they load, which is the same path save/load will use.
 - **EventBus autoload** carries cross-system signals (day rollover, money, UI) and `WorldEvent`s (things that happened in the world that NPCs may later perceive).
 - **Scene layout:** the game opens on `title_screen.tscn`, which loads `main.tscn`. That holds a `World` slot (filled when it starts: the farm for a new game, the cabin for a loaded one) and a persistent `UI` layer, so areas can be swapped without rebuilding the HUD.
-- **Scripted playthroughs:** `tools/smoke_test.gd` plays the ranch, `tools/town_test.gd` the trip to town and `tools/carpenter_test.gd` a job for the carpenter; `tools/test_run.gd` is what they share. They do not depend on each other, so run them side by side.
+- **Scripted playthroughs** use `tools/test_run.gd`. Run `tools/smoke_test.gd` for the ranch, `tools/field_test.gd` for row work and drought, `tools/town_test.gd` for the trip to town and `tools/carpenter_test.gd` for a job for the carpenter. They can run side by side.
 - **Pixel art:** 480x270 base resolution (30 tiles across, the same framing as Stardew Valley), viewport stretch with integer scaling, nearest-neighbor filtering, pixel snapping.
 - **Text:** one pixel font for everything, `assets/fonts/dry_creek.fnt`, set as the default in `resources/ui/theme.tres`. It is drawn by hand in `tools/dry_creek_font.txt` (capitals 7 pixels tall) and built by `tools/build_font.gd`. Use it at size 11, or a whole multiple (22) for big text; anything in between would blur. Godot's built-in font is a smooth outline font and is unreadable at this resolution, so it is never used.
 - **Physics layers:** 1 world, 2 player, 3 interactable (more added with NPCs and projectiles).
 - **Sound:** the `Audio` autoload plays effects by name (`Audio.play(&"chop")`) from `SoundCue` resources in `resources/sounds/`, and music from `MusicPlaylist` resources in `resources/music/`. Tools and debris name their own cues in their data, so a new tool or rock needs no audio code. Volumes are per bus (Music, SFX, Ambience) in `default_bus_layout.tres`. The files are from the Ninja Adventure pack.
 - **Period:** everything on screen has to belong on the 1800s frontier: log and plank buildings, hats and bandanas, lanterns, barrels, hay. The art pack is a fantasy/Japanese set, so pack pieces that read modern or East Asian are recoloured or redrawn rather than used as they are (the cowboy and the log cabin are both made this way).
-- **Art:** the Ninja Adventure pack (CC0) in `assets/ninja_adventure/`, a few recoloured or redrawn pieces in `assets/derived/`, and code-drawn placeholders in `assets/placeholder/` for what the pack lacks (crops). `tools/gen_farm_map.gd` builds the TileSet and the farm's map from them, `tools/gen_town_map.gd` the town's ground, and `tools/town_painter.gd` draws the town's buildings. Every pack is credited in `CREDITS.md`.
+- **Art** comes from the Ninja Adventure pack (CC0) in `assets/ninja_adventure/`, original and recoloured pieces in `assets/derived/`, and code-drawn placeholders in `assets/placeholder/`. `tools/field_art.gd` draws the crops, seed packets and HUD art. `tools/gen_farm_map.gd` builds the TileSet and the farm's map, `tools/gen_town_map.gd` the town's ground, and `tools/town_painter.gd` draws the town's buildings. Every pack is credited in `CREDITS.md`.
 
 ## 7. Milestone roadmap
 
 | # | Name | Scope |
 |---|---|---|
 | **M1** | Farming vertical slice | Movement and camera, farm map, till/plant/water/harvest two crops, inventory and hotbar, day counter, sleep, shipping crate. |
-| **M2** | The working day | Crop withering. The broken well, saving on sleep, the title screen, the clock, day and night, stamina, watering can capacity, river refill and debris clearing are already in. |
+| **M2** | The working day | Crop withering, row work, the broken well, saving on sleep, the title screen, the clock, day and night, stamina, watering can capacity, river refill and debris clearing are in. |
 | **M3** | Town and economy | NPCs with fuller schedules and a dialogue box, sheriff and deputies present as residents. The road to town, Main Street, the general store, the carpenter (well and repairs) and the first townsfolk are already in. |
 | **M4** | Combat core | First badlands map with valuables. Draw/holster, aim line, firing, reloading, the revolver, player health, the rattlesnake and the coyote pack are already in. |
 | **M5** | Law and wanted v1 | Perception, townsfolk reactions, witnesses and reporting, bribe/intimidate, bounty, arrest, jail day-skip, pay-off, deputy replacement. |

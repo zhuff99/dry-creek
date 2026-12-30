@@ -37,6 +37,8 @@ signal hotbar_slot_selected(index: int)
 @warning_ignore("unused_signal")
 signal interaction_prompt_changed(text: String)
 @warning_ignore("unused_signal")
+signal field_hint_changed(text: String)
+@warning_ignore("unused_signal")
 signal toast_requested(text: String)
 ## A stack was dragged out of the inventory and let go over the world:
 ## `count` from slot `index` goes on the ground at the player's feet.

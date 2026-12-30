@@ -6,3 +6,4 @@
 script = ExtResource("1_crop")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+show_behind_parent = true

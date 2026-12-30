@@ -19,6 +19,11 @@
 [ext_resource type="AudioStream" path="res://assets/derived/river_loop.wav" id="8_river"]
 [ext_resource type="Script" path="res://scripts/world/area_exit.gd" id="24_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/ranch_well.tscn" id="25_well"]
+[ext_resource type="Script" path="res://scripts/world/ranch_shadows.gd" id="26_shadows"]
+[ext_resource type="Shader" path="res://scripts/world/ranch_ground.gdshader" id="27_ground"]
+
+[sub_resource type="ShaderMaterial" id="GroundMaterial"]
+shader = ExtResource("27_ground")
 
 [sub_resource type="RectangleShape2D" id="Shape_exit"]
 size = Vector2(10, 32)
@@ -36,6 +41,15 @@ music = &"farm"
 ground = NodePath("Map/Ground")
 
 [node name="Map" parent="." instance=ExtResource("2_map")]
+
+[node name="Ground" parent="Map" index="0"]
+material = SubResource("GroundMaterial")
+
+[node name="Shadows" type="Node2D" parent="." node_paths=PackedStringArray("objects", "fixtures")]
+z_index = -1
+script = ExtResource("26_shadows")
+objects = NodePath("../Map/Objects")
+fixtures = [NodePath("../Entities/Cabin/Sprite2D"), NodePath("../Entities/Well/Sprite2D"), NodePath("../Entities/ShippingCrate/Sprite2D")]
 
 [node name="FarmGrid" type="Node2D" parent="." node_paths=PackedStringArray("ground_layer", "soil_layer", "wet_layer", "objects_layer", "crop_parent")]
 script = ExtResource("3_grid")
@@ -141,3 +155,5 @@ farm_grid = NodePath("../FarmGrid")
 paths = NodePath("../Paths")
 entities = NodePath("../Entities")
 cabin = NodePath("../Entities/Cabin")
+
+[editable path="Map"]

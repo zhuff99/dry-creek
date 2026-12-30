@@ -14,6 +14,11 @@ const LATE_WARNINGS := {
 
 var _toast_tween: Tween
 var _gun_drawn: bool = false
+var _prompt := ""
+var _field_hint := ""
+
+const SUN := preload("res://assets/derived/field/sun.png")
+const MOON := preload("res://assets/derived/field/moon.png")
 
 @onready var _day_label: Label = $TopBar/DayLabel
 @onready var _time_label: Label = $TopBar/TimeLabel
@@ -30,6 +35,7 @@ func _ready() -> void:
 	EventBus.time_changed.connect(_on_time_changed)
 	EventBus.money_changed.connect(_on_money_changed)
 	EventBus.interaction_prompt_changed.connect(_on_prompt_changed)
+	EventBus.field_hint_changed.connect(_on_field_hint_changed)
 	EventBus.toast_requested.connect(_show_toast)
 	EventBus.hotbar_slot_selected.connect(_on_slot_selected)
 	GameState.inventory.changed.connect(_refresh_item_label)
@@ -56,6 +62,7 @@ func _on_day_started(day: int) -> void:
 
 
 func _on_time_changed(minutes: int) -> void:
+	$TopBar/DayLabel/Sky.texture = MOON if minutes >= 20 * 60 else SUN
 	_set_text(_time_label, GameClock.time_text())
 	_time_label.modulate = LATE_COLOR if GameClock.is_late() else Color.WHITE
 	if LATE_WARNINGS.has(minutes):
@@ -83,7 +90,17 @@ func _on_money_changed(amount: int) -> void:
 
 
 func _on_prompt_changed(text: String) -> void:
-	_set_text(_prompt_label, "[E] %s" % text if text != "" else "")
+	_prompt = "[E] %s" % text if text != "" else ""
+	_refresh_prompt()
+
+
+func _on_field_hint_changed(text: String) -> void:
+	_field_hint = text
+	_refresh_prompt()
+
+
+func _refresh_prompt() -> void:
+	_set_text(_prompt_label, _prompt if _prompt != "" else _field_hint)
 
 
 func _on_slot_selected(_index: int) -> void:
