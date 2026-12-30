@@ -4,19 +4,20 @@ using static DryCreek.Model;
 namespace DryCreek
 {
     // Ranch covers everything outdoors. Town is only still found in older saves.
-    public enum Place { Ranch, Cabin, Town, Store, Workshop, Barn, Cellar, Smithy }
+    public enum Place { Ranch, Cabin, Town, Store, Workshop, Barn, Cellar, Smithy, Indoors }
 
     // Interior coordinates are shared by the model, movement and interaction tests.
-    public static class Rooms
+    public static partial class Rooms
     {
         const int Walnut=0x613629, Cedar=0x9c542e, Honey=0xc68141, Black=0x30202a,
             Gold=0xf5b548, Cream=0xffe3ad, Red=0xb33536, Green=0x296762, Slate=0x55505a;
 
-        public static bool Inside(Place area) => area==Place.Cellar || area==Place.Barn || area==Place.Cabin || area==Place.Store || area==Place.Workshop || area==Place.Smithy;
+        public static bool Inside(Place area) => area==Place.Cellar || area==Place.Barn || area==Place.Cabin || area==Place.Store || area==Place.Workshop || area==Place.Smithy || area==Place.Indoors;
 
         public static bool Blocked(Place room,float x,float z)
         {
             bool Near(float a,float b,float w,float d) => Math.Abs(x-a)<w && Math.Abs(z-b)<d;
+            if(room==Place.Indoors) return Current==null || Current.Blocked(x,z);
             if(room==Place.Barn) return Math.Abs(x)>1.34f || z>4.15f || z< -4.62f;
             if(Math.Abs(x)>4.64f || Math.Abs(z)>3.36f) return true;
             if(room!=Place.Cabin) return z>.54f || (Math.Abs(x)>3.54f && z> -1.8f);

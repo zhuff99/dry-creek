@@ -7,7 +7,7 @@ $runtime = "$Editor/Data/NetCoreRuntime/dotnet.exe"
 $refs = @('mscorlib','System','System.Core','System.Xml','System.Xml.Linq','System.Runtime.Serialization','System.Numerics','System.Numerics.Vectors') | ForEach-Object { "/reference:$mono/lib/mono/4.8-api/$_.dll" }
 $refs += "/reference:$mono/lib/mono/4.8-api/Facades/netstandard.dll"
 $out = (New-Item -ItemType Directory -Force "$project/Logs").FullName
-$models = 'Model','FarmModels','Frontier','RanchState','Inventory','Rooms','MainStreet','GodotRanch','RanchLand','Livestock','BarnModels','Pasture','Construction','Production','RanchBuildings','Horse','HorseModels','ItemModels','Sidearm','Outskirts','Country','Landmarks','Discoveries','Clearing','GrowthModels' | ForEach-Object { "$project/Assets/Scripts/$_.cs" }
+$models = 'Model','FarmModels','Frontier','RanchState','Inventory','Rooms','MainStreet','GodotRanch','RanchLand','Livestock','BarnModels','Pasture','Construction','Production','RanchBuildings','Horse','HorseModels','ItemModels','Sidearm','Outskirts','Country','Landmarks','Discoveries','Clearing','GrowthModels','Town','TownBuild','TownBuildings','TownStreet','TownRooms','Townsfolk','Lettering','Railroad' | ForEach-Object { "$project/Assets/Scripts/$_.cs" }
 & $runtime $compiler /nologo /nostdlib /langversion:9 $refs "/out:$out/StateChecks.exe" $models "$PSScriptRoot/StateChecks.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & "$mono/bin/mono.exe" "$out/StateChecks.exe"

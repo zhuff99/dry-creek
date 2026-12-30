@@ -58,11 +58,8 @@ namespace DryCreek
             if(!Country.Ranch(at.x,at.z))
             {
                 var station=Country.Sites[Country.Station];
-                for(int i=0;i<3;i++)
-                {
-                    var p=i<2?Street(MainStreet.Rails[i],MainStreet.RailZ+1.15f):new Vector3(station.x,0,station.z-2.05f);
-                    if((p-at).sqrMagnitude<best) { best=(p-at).sqrMagnitude; spot=p; heading=180; }
-                }
+                foreach(var r in Town.Rails) { var p=Street(r.x,r.z+(r.heading==0?-1.15f:1.15f)); if((p-at).sqrMagnitude<best) { best=(p-at).sqrMagnitude; spot=p; heading=r.heading; } }
+                var post=new Vector3(station.x,0,station.z-2.05f); if((post-at).sqrMagnitude<best) { best=(post-at).sqrMagnitude; spot=post; heading=180; }
                 return best<5.3f;
             }
             var home=new Vector3(RanchState.RailX,0,RanchState.RailZ-1.15f);

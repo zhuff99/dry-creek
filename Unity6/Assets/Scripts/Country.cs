@@ -11,9 +11,9 @@ namespace DryCreek
     public static class Country
     {
         // What is drawn, and the smaller part that can be walked.
-        public const float West=-100,South=-130,East=390,North=140,Cell=1.25f;
-        public const int Columns=392,Rows=216,Chunk=32;
-        public const float MinX=-62,MaxX=346,MinZ=-92,MaxZ=100;
+        public const float West=-100,South=-130,East=450,North=140,Cell=1.25f;
+        public const int Columns=440,Rows=216,Chunk=32;
+        public const float MinX=-62,MaxX=394,MinZ=-92,MaxZ=100;
         public const float TownX=300,TownZ=24;
 
         public sealed class Site
@@ -30,7 +30,7 @@ namespace DryCreek
             new("Red Arch",62,-36,11,6), new("Plank Bridge",crossing,Road(crossing),9,5.5f), new("Harlan Place",72,46,13,8),
             new("Halfway Station",160,Road(160)+8,11,7), new("Prospector's Camp",152,-35,11,6.5f), new("Lucky Strike Mine",185,-76,12,6),
             new("Lookout Hill",240,-34,9,3.5f), new("Hot Spring",178,72,12,8), new("Old Mission",118,74,14,8.5f),
-            new("Boot Hill",267,62,12,8), new("Wrecked Stage",214,36,10,5)};
+            new("Boot Hill",254,78,12,8), new("Wrecked Stage",214,36,10,5)};
 
         // x, z, radius, height.
         public static readonly (float x,float z,float r,float h)[] Buttes={
@@ -38,15 +38,15 @@ namespace DryCreek
             (-22,54,10,8.5f),(5,66,14,13),(28,48,6,6.4f),(35,61,2.7f,11),(-45,52,9,7.5f),(-55,37,6,11),(13,43,2.6f,3.1f),
             (-60,-16,7,9),(-56,-42,7,6),(-58,21,5,8),(-31,-76,12,7),(9,-78,12,8),(42,-72,8,7),(24,-63,3,3.6f),
             (86,-46,7,10),(76,-60,3,9),(108,-60,9,13),(130,-74,6,8),(144,-66,3,10),(158,-84,8,12),(195.5f,-77,6,12),(212,-84,8,10),(224,-72,3,8),
-            (252,-80,8,12),(276,-74,4,9),(300,-82,10,14),(330,-46,7,11),(320,-22,4,7),(272,-20,3,5),(290,-30,6,8),(198,-40,4,7),(176,-22,2.4f,7),(116,-34,3,5),
-            (92,36,6,9),(98,92,8,9),(58,72,7,9),(140,52,3.4f,6),(148,88,9,10),(205,84,8,9),(196,52,3,5),(232,66,5,7.5f),(244,90,8,11),
-            (292,86,9,12),(324,68,7,9),(338,46,3,8),(334,4,4,7)};
+            (252,-80,8,12),(276,-74,4,9),(300,-82,10,14),(330,-46,7,11),(326,-34,4,7),(268,-27,3,5),(290,-30,6,8),(198,-40,4,7),(176,-22,2.4f,7),(116,-34,3,5),
+            (92,36,6,9),(98,92,8,9),(58,72,7,9),(140,52,3.4f,6),(148,88,9,10),(205,84,8,9),(196,52,3,5),(232,66,5,7.5f),(226,92,7,11),
+            (292,86,9,12),(326,82,7,9),(345,79,3,8),(383,-40,5,8),(386,82,6,10),(404,-6,6,9),(410,44,8,11),(402,72,5,8),(405,-34,6,10),(352,-78,6,9)};
 
         // Side paths, as x, z pairs.
         public static readonly float[][] Trails={
             new[]{47,Road(47),58,-9,58,-24,56,-32,59.5f,-35.6f}, new float[]{0,-36,8,-47,33,-50,57,-39}, new[]{49,Road(49),55,8,61,26,68,40},
             new[]{131,Road(131),127,30,120,50,118,65}, new[]{167,Road(167),169,24,170,46,176,64}, new[]{140,Road(140),146,-8,151,-28},
-            new float[]{152,-36,163,-52,172,-66,181,-75}, new[]{222,Road(222),232,-8,240,-30}, new[]{262,Road(262),261,42,266,53},
+            new float[]{152,-36,163,-52,172,-66,181,-75}, new[]{222,Road(222),232,-8,240,-30}, new[]{243,Road(243),242,42,250,58,253,67},
             new[]{206,Road(206),212,22,214,32}};
 
         public static readonly (float x,float z,int heading,string text)[] Signs={
@@ -54,7 +54,7 @@ namespace DryCreek
             (46.5f,Road(46.5f)+2.6f,0,"North    /    Harlan place, over the ford"),
             (127.5f,Road(127.5f)+2.6f,0,"North    /    Old mission        South    /    Panning camp"),
             (219,Road(219)+2.6f,1,"East    /    Dry Creek, 1 mile        South    /    Lookout Hill"),
-            (258.5f,Road(258.5f)+2.7f,0,"North    /    Boot Hill. Mind your step.")};
+            (239.5f,Road(239.5f)+2.7f,0,"North    /    Boot Hill. Mind your step.")};
 
         public static float Ease(float a,float b,float t)
         {
@@ -97,8 +97,10 @@ namespace DryCreek
         // Inside the ranch fences.
         public static bool Ranch(float x,float z) => Math.Abs(x)<30.7f && z> -36.7f && z<8.6f;
         public static float RanchDistance(float x,float z) => Beyond(x,z,-32.5f,32.5f,-37.5f,13.6f);
-        public static float TownDistance(float x,float z) => Beyond(x,z,TownX-25,TownX+25,TownZ-14,TownZ+12);
+        public static float TownDistance(float x,float z) => Beyond(x,z,TownX+DryCreek.Town.West,TownX+DryCreek.Town.East,TownZ+DryCreek.Town.South,TownZ+DryCreek.Town.North);
         public static bool Town(float x,float z) => TownDistance(x,z)<=0;
+        // How far you are from the middle of the railroad, which runs north and south past the end of Main Street.
+        public static float RailDistance(float x) => Math.Abs(x-TownX-DryCreek.Town.Rail);
         public static bool Inside(float x,float z) => x>MinX && x<MaxX && z>MinZ && z<MaxZ;
 
         public static float TrailDistance(float x,float z)
@@ -130,11 +132,11 @@ namespace DryCreek
         // Rolling ground before anything is levelled for a building.
         static float Raw(float x,float z)
         {
-            float calm=Ease(0,15,RanchDistance(x,z))*Ease(0,17,TownDistance(x,z))*Ease(3.1f,14,CreekDistance(x,z));
+            float calm=Ease(0,15,RanchDistance(x,z))*Ease(0,17,TownDistance(x,z))*Ease(3.1f,14,CreekDistance(x,z))*Ease(3.5f,16,RailDistance(x));
             float hills=.12f+2.5f*Drift(x*.075f,z*.075f,51)+.8f*Drift(x*.21f+9,z*.21f,52);
             float h=calm*(2.1f*Drift(x*.024f,z*.024f,50)+hills*Ease(2.3f,9,RoadDistance(x,z)));
             float a=(x-Sites[Lookout].x)/27,b=(z-Sites[Lookout].z)/27,t=Math.Max(0,1-a*a-b*b);
-            return h+8.5f*t*t;
+            return h+8.5f*t*t*Ease(0,9,TownDistance(x,z));
         }
         static float Shape(float x,float z)
         {
@@ -144,12 +146,12 @@ namespace DryCreek
                 if(i==Bridge) continue;
                 var s=Sites[i];
                 float far=(float)Math.Sqrt((s.x-x)*(s.x-x)+(s.z-z)*(s.z-z));
-                if(far<s.clear*1.9f) h+=(level[i]-h)*(1-Ease(s.clear*.85f,s.clear*1.9f,far));
+                if(far<s.clear*1.9f) h+=(level[i]-h)*(1-Ease(s.clear*.85f,s.clear*1.9f,far))*Ease(0,4,TownDistance(x,z));
             }
             float creek=CreekDistance(x,z);
             // Steep country walls it all in, open only where the creek comes and goes.
             float edge=Beyond(x,z,MinX,MaxX,MinZ,MaxZ);
-            h+=15*Ease(1,12,edge)*(.75f+.6f*Drift(x*.09f,z*.09f,54))*Ease(3.4f,9,creek);
+            h+=15*Ease(1,12,edge)*(.75f+.6f*Drift(x*.09f,z*.09f,54))*Ease(3.4f,9,creek)*Ease(4,12,RailDistance(x));
             h-=.62f*(1-Ease(1.1f,2.25f,creek));
             foreach(var p in Pools)
             {
@@ -174,14 +176,19 @@ namespace DryCreek
             float meadow=.85f*Ease(96,126,x)*(1-Ease(236,268,x))*Ease(-14,6,z)*(.55f+.6f*Drift(x*.05f,z*.05f,55));
             float woods=.85f*Ease(38,60,z);
             float lush=Math.Max(Math.Max(home,bank),Math.Max(Math.Max(meadow,woods),1-Ease(4,17,creek)));
-            return Math.Min(1,lush)*Ease(-2,14,TownDistance(x,z));
+            float town=TownDistance(x,z);
+            // Yards behind the buildings keep some grass.
+            float yard=town>0?0:.62f*Ease(1,5,DryCreek.Town.Street(x-TownX,z-TownZ))*Ease(16,24,Math.Abs(z-TownZ))*(.5f+Drift(x*.21f,z*.21f,57));
+            return Math.Max(Math.Min(1,lush)*Ease(0,16,town),Math.Min(.8f,yard));
         }
 
         // Distance outside the nearest bare track. Negative on it.
         public static float Bare(float x,float z)
         {
-            float street=.95f+.95f*(1-Ease(2,16,TownDistance(x,z)));
+            float street=.95f+1.4f*(1-Ease(2,16,TownDistance(x,z)));
             float best=Math.Min(RoadDistance(x,z)-street,TrailDistance(x,z)-.6f);
+            if(TownDistance(x,z)<8) best=Math.Min(best,DryCreek.Town.Street(x-TownX,z-TownZ));
+            best=Math.Min(best,RailDistance(x)-1.9f);
             foreach(int i in yards)
             {
                 var s=Sites[i];
@@ -196,7 +203,7 @@ namespace DryCreek
         static volatile bool ready;
         static float[] heights,paint;
         static readonly float[] level=new float[Sites.Length];
-        public const int MapWidth=784,MapHeight=432;
+        public const int MapWidth=880,MapHeight=432;
         public const float Texel=.625f;
         static List<Growth>[] growth;
         static List<Block>[] blocks;
@@ -283,8 +290,7 @@ namespace DryCreek
                 var (along,across)=OnBridge(x,z);
                 if(Math.Abs(along)<DeckLength && Math.Abs(across)<DeckWidth+.2f) return Math.Max(h,DeckHeight(along)+.05f);
             }
-            if(z>TownZ+2.07f && z<TownZ+3.99f && Math.Abs(x-TownX)<20.2f) return .12f;
-            return h;
+            return TownDistance(x,z)<=0?DryCreek.Town.Floor(x-TownX,z-TownZ,h):h;
         }
 
         public enum Flora { Tree,Pine,Snag,Log,Red,Grey,Cactus,Pear,Sage,Yucca,Tufts,Reeds }
@@ -305,7 +311,7 @@ namespace DryCreek
             }
         }
         const float Bin=5;
-        const int BinsWide=98,BinsDeep=54;
+        const int BinsWide=110,BinsDeep=54;
 
         static void Solid(Block b)
         {
@@ -319,7 +325,7 @@ namespace DryCreek
         public static bool Free(float x,float z,float margin)
         {
             if(Math.Abs(x)<31.6f+margin && z>-37.4f-margin && z<13.2f+margin*.4f) return false;
-            if(TownDistance(x,z)<1+margin || CreekDistance(x,z)<2.6f+margin*.4f || RoadDistance(x,z)<1.7f+margin || TrailDistance(x,z)<.8f+margin) return false;
+            if(TownDistance(x,z)<1+margin || CreekDistance(x,z)<2.6f+margin*.4f || RoadDistance(x,z)<1.7f+margin || RailDistance(x)<4.9f+margin || TrailDistance(x,z)<.8f+margin) return false;
             foreach(var b in Buttes) if((b.x-x)*(b.x-x)+(b.z-z)*(b.z-z)<(b.r*1.45f+margin)*(b.r*1.45f+margin)) return false;
             foreach(var s in Sites) if((s.x-x)*(s.x-x)+(s.z-z)*(s.z-z)<(s.clear+margin)*(s.clear+margin)) return false;
             foreach(var s in Signs) if(Math.Abs(s.x-x)<1+margin && z<s.z+.6f && z>s.z-3-margin) return false;
@@ -333,7 +339,7 @@ namespace DryCreek
             for(int i=0;i<growth.Length;i++) growth[i]=new();
             blocks=new List<Block>[BinsWide*BinsDeep];
             const float gap=2.62f;
-            const int across=170,deep=92;
+            const int across=197,deep=92;
             var rows=new List<Growth>[deep];
             Parallel.For(0,deep,j =>
             {
@@ -397,7 +403,7 @@ namespace DryCreek
                 Solid(new(b.x+(i-1)*b.r*.32f,b.z,b.r*1.14f*(squash<.95f?.93f:1)));
             }
             for(int i=0;i<Sites.Length;i++) foreach(var b in Landmarks.Solids(i)) Solid(new(Sites[i].x+b.x,Sites[i].z+b.z,b.w,b.d));
-            foreach(var b in MainStreet.Solids()) Solid(new(TownX+b.x,TownZ+b.z,b.w,b.d));
+            foreach(var b in DryCreek.Town.Solids()) Solid(new(TownX+b.x,TownZ+b.z,b.w,b.d));
             foreach(var s in Signs) Solid(new(s.x,s.z,.3f,.3f));
             // Ranch fences, with a gate east onto the road and another south onto the range.
             Solid(new(30.64f,-19.4f,.4f,17.55f)); Solid(new(30.64f,4.95f,.4f,3.1f)); Solid(new(-30.64f,-14.3f,.4f,22.6f));
@@ -554,6 +560,7 @@ namespace DryCreek
         {
             if(Ranch(x,z)) return RanchLand.Area(x,z);
             if(TownDistance(x,z)<4) return "Dry Creek";
+            if(RailDistance(x)<4) return "The Railroad";
             if(RoadDistance(x,z)<4) return x<-30?"West Road":"Town Road";
             if(CreekDistance(x,z)<8) return "Creek Bottoms";
             if(x<-30) return "West Woods";

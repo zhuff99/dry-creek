@@ -20,7 +20,7 @@ namespace DryCreek
             (5,BarnPage,Pasture_),
             (6,GoodsPage,GoodsTable),
             (7,HorseBuy,HorseCare),
-            (8,TownPage,TownPeople),
+            (8,TownPage,TownPeople),(8,TownDoors,TownLife),
             (9,Trails,Places),
             (10,Nights,Gunplay),
             (11,DayPage,YearPage)};
@@ -316,7 +316,7 @@ namespace DryCreek
             Entry("amos","General store","6 AM to 8 PM","Amos Pruitt sells seeds, tools and rounds, and buys nearly everything you make.",78);
             Entry("elias","Carpenter","8 AM to 6 PM","Elias Boone repairs the well, and mends all your damage overnight for $5 a point.",78);
             Entry("ruth","Blacksmith","8 AM to 6 PM","Ruth Reed forges iron and steel tools. See Clearing.",78);
-            Entry("horse","Livery corral","8 AM to 8 PM","Horses for sale, saddle included. On the south side of the street.",78);
+            Entry("horse","Livery corral","8 AM to 8 PM","Horses for sale, saddle included. By the red stable on the south side.",78);
         }
 
         void TownPeople()
@@ -330,8 +330,35 @@ namespace DryCreek
             Point("Shift + click buys ten at once.");
             Point("Choose <b>Sell</b> to trade your goods for cash on the spot.");
             Point("Holster your gun with <b>Q</b> before you go in.");
-            Title2("Folks to talk to");
-            Para("Ada Finch, Wes Tully, Silas Crane and Tobias Reed are out on Main Street. They know things. Press <b>E</b>.");
+        }
+
+        void TownDoors()
+        {
+            Heading("Behind every door");
+            Para("Press <b>E</b> at a door to step inside. The hotel, the church and the sheriff's office never lock.");
+            float[] at={0,.58f};
+            Line(at,Oxblood,true,"Main Street","Open");
+            foreach(var kind in new[]{Kind.Cafe,Kind.Saloon,Kind.Bank,Kind.Barber,Kind.Doctor,Kind.Gazette,Kind.Land,Kind.Tailor,Kind.Undertaker,Kind.Feed,Kind.School,Kind.Depot})
+            {
+                var l=Town.Lots[Town.Index(kind)]; Line(at,Sepia,false,l.name,ClockTime(l.Hours.from)+" to "+ClockTime(Mathf.Min(l.Hours.to,1440+120)));
+            }
+            cy+=8;
+            Point("Call on people at home while they are up.");
+        }
+
+        void TownLife()
+        {
+            Heading("Folks and trains");
+            Para("Thirty-two people live here, and a dog named Biscuit. They keep shop, eat, visit, sit in the saloon and sleep in their own beds.");
+            Point("Stand near someone and press <b>E</b> to talk.");
+            Point("Finch's Kitchen fills up at noon, the saloon after supper.");
+            Point("On the seventh day of a season most of the town is in church at nine.");
+            Title2("The Dry Creek & Western");
+            float[] at={0,.38f,.66f};
+            Line(at,Oxblood,true,"Train","Arrives","Leaves");
+            Line(at,Sepia,false,"Westbound","9:30 AM","10:30 AM"); Line(at,Sepia,false,"Eastbound","4:30 PM","5:30 PM"); Line(at,Sepia,false,"Freight","10 PM","No stop");
+            cy+=8;
+            Point("The depot is at the east end of Main Street. Stay off the rails.");
         }
 
         void Trails()
@@ -350,7 +377,7 @@ namespace DryCreek
         {
             Heading("Places found   "+state.FoundCount+" of "+Country.Sites.Length);
             string[] about={"South of the road, just past the ranch.","Where the road crosses the creek.","An old homestead north of the ranch road.","On the road, half way to town.","South along the creek. Pan for gold here daily.",
-                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north of the town road.","Off the road, north and east of Halfway."};
+                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north-west of town.","Off the road, north and east of Halfway."};
             for(int i=0;i<Country.Sites.Length;i++)
             {
                 bool seen=state.Found(i);

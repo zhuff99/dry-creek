@@ -5,9 +5,8 @@ namespace DryCreek
     public sealed partial class RanchView
     {
         Place place;
-        readonly Transform[] layers = new Transform[8];
+        readonly Transform[] layers = new Transform[9];
         readonly Transform[] flames = new Transform[8];
-        readonly Transform[] people = new Transform[4];
 
         void CreatePlaces()
         {
@@ -19,22 +18,19 @@ namespace DryCreek
                 layer.gameObject.SetActive(i==0 || i==(int)Place.Town);
             }
             layers[(int)Place.Town].localPosition=new(Country.TownX,0,Country.TownZ);
-            Furnish(Place.Town);
+            Furnish(Place.Town); RaiseTown();
         }
-
-        public Transform Person(int index) => people[index];
 
         void Furnish(Place area)
         {
             var parent=layers[(int)area];
+            if(area==Place.Indoors) { EnterRoom(); return; }
             if(parent.childCount>0) return;
             if(area==Place.Cellar) Make("Cheese cellar",Rooms.Cellar(),Vector3.zero,parent);
             else if(area==Place.Barn) FurnishBarn(parent);
             else if(area==Place.Town)
             {
-                Make("Main Street",MainStreet.Street(),Vector3.zero,parent);
-                Make("Town well",Frontier.Well(true),new(-4,0,-5),parent);
-                for(int i=0;i<4;i++) people[i]=Make(MainStreet.Folk[i],MainStreet.Person(i),new(-9+i*6,0,.53f),parent);
+                Make("Town well",Frontier.Well(true),new(Town.WellX,0,Town.WellZ),parent);
             }
             else if(area==Place.Cabin)
             {
@@ -52,7 +48,7 @@ namespace DryCreek
             {
                 bool shop=area==Place.Store;
                 Make(shop?"General store":area.ToString(),Rooms.Shop(area),Vector3.zero,parent);
-                Make(shop?"Amos Pruitt":area==Place.Smithy?"Ruth Reed":"Elias Boone",MainStreet.Person(shop?4:area==Place.Smithy?6:5),new(0,.26f,2.64f),parent).localScale=Vector3.one*1.12f;
+                int keeper=MainStreet.Keeper(area); Make(Townsfolk.All[keeper].name,MainStreet.Person(keeper),new(0,.26f,2.64f),parent).localScale=Vector3.one*1.12f;
             }
         }
 
@@ -66,7 +62,7 @@ namespace DryCreek
             layers[(int)place].gameObject.SetActive(true);
             player.rotation=Quaternion.LookRotation(-direction);
             player.position=pos+Vector3.up*Height(pos);
-            if(!Rooms.Inside(next)) Stream(pos,70);
+            if(!Rooms.Inside(next)) { Stream(pos,70); PlaceTown(Country.TownDistance(pos.x,pos.z)<90); }
             held.gameObject.SetActive(!Rooms.Inside(place));
             tracer.gameObject.SetActive(false);
             Selection(null);

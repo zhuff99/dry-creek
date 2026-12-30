@@ -140,14 +140,6 @@ namespace DryCreek
                 if(wideMap) CountryMap(); else RanchMap();
                 GUI.matrix=old; return;
             }
-            if(InTown && view.Forward.z>.55f && !Panel && !paused)
-                for(int i=0;i<5;i++)
-                {
-                    var p=cam.WorldToScreenPoint(Street(MainStreet.Door(i),3.69f)+Vector3.up*3.82f);
-                    if(p.z<0) continue;
-                    float px=p.x/Scale, py=Height-p.y/Scale;
-                    Text(px-115,py-15,230,MainStreet.Signs[i],17,Gold,true,TextAnchor.MiddleCenter);
-                }
             if(paused) { if(settingsOpen) SettingsMenu(); else Guide(); GUI.matrix=old; return; }
             Frame(24,22,241,126);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);

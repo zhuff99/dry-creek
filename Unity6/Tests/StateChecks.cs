@@ -74,9 +74,75 @@ static class StateChecks
             Note(s.name,Hang(m,s.x,s.z,out var at),at);
         }
         Note("Ranch yard",Hang(Frontier.Landscape(),.0001f,0,out var home),home);
-        Note("Main Street",Hang(MainStreet.Street(),Country.TownX,Country.TownZ,out var town),town);
+        // Every building in town, and everything on its streets.
+        var parts=new Model[Town.Lots.Length+TownBuild.StreetParts+1]; var gaps=new (float gap,V at)[parts.Length];
+        System.Threading.Tasks.Parallel.For(0,parts.Length,i =>
+        {
+            int k=i-Town.Lots.Length; var m=k<0?TownBuild.Build(i).walls:k<TownBuild.StreetParts?TownBuild.Street(k):TownBuild.Shade(); parts[i]=m;
+            float gap=Hang(m,Country.TownX,Country.TownZ,out var at,true); gaps[i]=(gap,at-new V(Country.TownX,0,Country.TownZ));
+        });
+        for(int i=0;i<parts.Length;i++)
+        {
+            string name=i<Town.Lots.Length?Town.Lots[i].name:"Street part "+(i-Town.Lots.Length); Note(name,gaps[i].gap,gaps[i].at);
+            if(!Sound(parts[i]) || parts[i].points.Count<3000) Check(false,"Model of "+name);
+        }
         foreach(var b in bad) Console.WriteLine("Floating "+b.Key+" x"+b.Value.n+", worst "+b.Value.worst.ToString("0.00")+" at "+b.Value.at);
         Check(bad.Count==0,"Nothing hangs in the air");
+    }
+
+    // Dry Creek itself: open doors, people with somewhere to be, and a train that keeps time.
+    static void TownLife()
+    {
+        for(int i=0;i<Town.Lots.Length;i++)
+        {
+            var l=Town.Lots[i]; if(!l.Enter) continue; var step=l.Step;
+            if(Country.Blocked(Country.TownX+step.x,Country.TownZ+step.z)) Check(false,"Doorstep of "+l.name);
+            if(l.kind is Kind.Store or Kind.Carpenter or Kind.Smithy) continue;
+            var room=Rooms.Enter(i); if(!Sound(room.model) || room.model.points.Count<9000) Check(false,"Room in "+l.name);
+            for(int z=-28;z<=-16;z++) if(Rooms.Blocked(Place.Indoors,0,z/10f)) Check(false,"Way into "+l.name);
+            foreach(var a in room.stand) if(room.Blocked(a.x,a.z)) Check(false,"Room to stand in "+l.name);
+            if(!l.Home) continue;
+            int people=0; foreach(var p in Townsfolk.All) if(p.home==i && !p.dog) people++;
+            if(people==0 || room.beds.Count!=people) Check(false,"A bed for everyone in "+l.name);
+        }
+        Check(true,Town.Lots.Length+" buildings with open doorways and a bed for everybody");
+        Townsfolk.Rehearse().Wait(); int walks=0;
+        for(int i=0;i<Townsfolk.All.Length;i++)
+        {
+            var p=Townsfolk.All[i]; if(p.lines.Length!=5) Check(false,"Lines for "+p.name);
+            bool eats=false,sleeps=false;
+            foreach(var plan in new[]{p.plan,p.sunday}) for(int k=0;k<plan.Length;k++)
+            {
+                var before=plan[(k+plan.Length-1)%plan.Length]; var e=plan[k]; eats|=e.act is Act.Eat; sleeps|=e.act is Act.Sleep;
+                if(e.stop<0 || before.stop<0 || e.stop==before.stop) continue;
+                var way=Townsfolk.Route(before.stop,e.stop); if(way==null) Check(false,p.name+" can't walk to "+Townsfolk.Where(e.stop)); walks++;
+                int next=plan[(k+1)%plan.Length].at; if(next<=e.at) next+=1440;
+                if(plan==p.plan && Townsfolk.Length(way)/Townsfolk.Pace>next-e.at) Check(false,p.name+" has too far to go to "+Townsfolk.Where(e.stop));
+            }
+            if(!p.dog && p.name!="Percival Lane" && p.name!="Adeline Frost" && !(eats && sleeps)) Check(false,p.name+" eats and sleeps");
+        }
+        Check(walks>300,Townsfolk.All.Length+" people and "+walks+" walks, all open");
+        int least=99; bool clear=true; V last=default;
+        for(int day=0;day<2;day++) for(int i=0;i<Townsfolk.All.Length;i++) for(float t=360;t<1560;t+=.25f)
+        {
+            var n=Townsfolk.At(i,t,day==1); if(n.away) continue;
+            if(n.walking && Country.Blocked(Country.TownX+n.at.X,Country.TownZ+n.at.Z)) Check(false,Townsfolk.All[i].name+" walks through something at "+n.at);
+            if(n.lot<0 && Railroad.Hits(Railroad.At(t),n.at.X,n.at.Z,0)) { if(clear) Console.WriteLine(Townsfolk.All[i].name+" at "+t); clear=false; }
+            if(t>360 && n.walking && (n.at-last).Length()>1.2f && last!=default) Check(false,Townsfolk.All[i].name+" jumps at "+t); last=n.walking?n.at:default;
+        }
+        Check(clear,"Nobody walks through walls or in front of the train");
+        for(float t=600;t<1080;t+=10) { int about=0; for(int i=0;i<Townsfolk.All.Length;i++) { var n=Townsfolk.At(i,t); if(n.lot<0 && !n.away) about++; } least=Math.Min(least,about); }
+        Check(least>=6,"Never fewer than "+least+" people out by day");
+        int asleep=0; for(int i=0;i<Townsfolk.All.Length;i++) if(Townsfolk.At(i,1470).act==Act.Sleep) asleep++; Check(asleep==Townsfolk.All.Length-3,"Everyone sleeps");
+        for(int i=0;i<Townsfolk.All.Length;i++)
+        {
+            bool dog=Townsfolk.All[i].dog; var parts=dog?new[]{Townsfolk.DogBody(),Townsfolk.DogLeg()}:new[]{Townsfolk.Body(i),Townsfolk.HatOf(i),Townsfolk.Limb(i,true),Townsfolk.Limb(i,false),Townsfolk.Seated(i),Townsfolk.Figure(i)};
+            foreach(var part in parts) if(!Sound(part)) Check(false,"Model of "+Townsfolk.All[i].name);
+        }
+        foreach(var part in new[]{Railroad.Engine(),Railroad.Tender(),Railroad.Coach(8),Railroad.Boxcar(0x7a4a34,"GRAIN",false),Railroad.Wheels(.74f,14,0xa8382c),Railroad.SideRod(),Railroad.MainRod()}) if(!Sound(part) || part.points.Count<100) Check(false,"Train model");
+        foreach(int at in new[]{Railroad.MorningIn,Railroad.EveningIn}) { var now=Railroad.At(at+5); if(!now.stopped) Check(false,"Train in at "+at); }
+        float nose=0; bool smooth=true; for(float t=520;t<700;t+=.05f) { var now=Railroad.At(t); if(!now.running) { nose=0; continue; } if(nose!=0 && Math.Abs(now.nose-nose)>.51f) smooth=false; nose=now.nose; }
+        Check(smooth && !Railroad.At(480).running && !Railroad.At(800).running && Railroad.At(1325).freight,"The train keeps its timetable");
     }
 
     public static void Main()
@@ -153,9 +219,7 @@ static class StateChecks
             Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f),area+" mesh and doorway");
             for(int z=-28;z<=0;z++) if(Rooms.Blocked(area,0,z/10f)) throw new Exception("Blocked entry "+area);
         }
-        var street=MainStreet.Street();
-        Check(street.points.Count>10000 && street.points.Count==street.colors.Count*3,"Town mesh");
-        for(int i=0;i<5;i++) Check(MainStreet.NearestDoor(MainStreet.Door(i))==i && !Country.Blocked(Country.TownX+MainStreet.Door(i),Country.TownZ+2.6f),"Town porch "+i);
+        TownLife();
         Check(home.Move(2,26,5) && home.bag[26].count==5 && home.cornSeed==12,"Split stack");
         Check(!home.Move(26,0,3) && home.Move(26,0,5) && home.Own(Tool.Hoe),"Tool swap without partial overwrite");
         Check(home.Move(0,2,5) && home.bag[2].count==12,"Merge stacks");
@@ -414,7 +478,7 @@ static class StateChecks
             foreach(var part in new[]{HorseModels.Body(c,true),HorseModels.Neck(c,true),HorseModels.Head(c,true),HorseModels.Tail(c),HorseModels.Thigh(c,true),HorseModels.Shin(c,false)})
                 Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
         for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
-        Check(Sound(Frontier.Landscape()) && Sound(MainStreet.Street()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
+        Check(Sound(Frontier.Landscape()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
         foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
         Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
         // Growth and rock: something of every kind, none of it out of reach for good.
@@ -467,10 +531,10 @@ static class StateChecks
         Console.WriteLine("Country worked out in "+clock.ElapsedMilliseconds+" ms");
         bool flat=true;
         for(int x=-32;x<=32;x++) for(int z=-37;z<=7;z++) flat&=Country.Ground(x,z)==0;
-        for(int x=-21;x<=21;x++) for(int z=-11;z<=1;z++) flat&=Country.Ground(Country.TownX+x,Country.TownZ+z)==0;
-        Check(flat,"Ranch and Main Street are level");
+        for(int x=-50;x<=86;x++) for(int z=-35;z<=41;z++) flat&=Country.Lie(Country.TownX+x,Country.TownZ+z)==0;
+        Check(flat,"Ranch and town are level");
         Check(Country.TownX-RanchLand.Edge>200,"Town is a ride away");
-        for(float x=33;x<Country.TownX;x+=.5f)
+        for(float x=33;x<Country.TownX+80;x+=.5f)
         {
             float z=Country.Road(x);
             if(Country.Blocked(x,z) || Country.Blocked(x,z+.7f) || Country.Blocked(x,z-.7f)) Check(false,"Road blocked at "+x+", "+z);

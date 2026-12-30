@@ -397,6 +397,7 @@ namespace DryCreek
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);
+            if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
             if(!outdoors) return;
             DrawCountry(light,pos,dt);
             // Nobody can see the windmill from town.

@@ -26,7 +26,7 @@ namespace DryCreek
                 Require(!Solid(pos),"walkable approach "+place+" "+pos);
                 Interact(true);
             }
-            void UseStreet(float x,float z) => Use(Country.TownX+x,Country.TownZ+z);
+            void UseDoor(int lot) { var step=Town.Lots[lot].Step; Stroll(); Use(Country.TownX+step.x,Country.TownZ+step.z); }
             void Walk(float x,float z) { pos=new(x,0,z); Require(!Solid(pos),"open ground "+pos); }
             // Steers along a line the way a player would, one frame at a time.
             float Head(Vector3 goal,float near)
@@ -89,7 +89,7 @@ namespace DryCreek
                     break;
                 case 70: ScreenCapture.CaptureScreenshot("street.png"); break;
                 case 74:
-                    UseStreet(-7.6f,2.85f); Require(place==Place.Store,"store entry");
+                    UseDoor(Town.Index(Kind.Store)); Require(place==Place.Store,"store entry");
                     pos=new(0,0,-.77f);
                     break;
                 case 87: ScreenCapture.CaptureScreenshot("store.png"); break;
@@ -99,7 +99,7 @@ namespace DryCreek
                 case 100: ScreenCapture.CaptureScreenshot("trading.png"); break;
                 case 102:
                     ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"store return");
-                    UseStreet(7.6f,2.85f); Require(place==Place.Workshop,"carpenter entry");
+                    UseDoor(Town.Index(Kind.Carpenter)); Require(place==Place.Workshop,"carpenter entry");
                     Use(0,0); state.damage=3;
                     Require(shopping && state.Buy(9),"book repair");
                     ClosePanels(); break;
@@ -537,7 +537,7 @@ namespace DryCreek
                     pos=SiteSpot(Country.Lookout); Interact(true); Require(state.surveyed,"survey from the hill");
                     // Ruth's forge, and a giant brought down with what she makes.
                     int purse=state.cash; state.cash=600; state.wood=60; state.stone=60; state.minutes=660;
-                    UseStreet(MainStreet.Door(4),2.85f); Require(place==Place.Smithy,"blacksmith entry");
+                    UseDoor(Town.Index(Kind.Smithy)); Require(place==Place.Smithy,"blacksmith entry");
                     Use(0,.1f); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
                     ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"blacksmith return");
                     var elder=state.plots.Find(p=>p.obstacle==Obstacle.Giant);
@@ -588,19 +588,50 @@ namespace DryCreek
                     foreach(var plate in plates) Require(plate.Value,"picture of "+plate.Key);
                     for(int i=0;i<Tabs.Length;i++) Require(Array.Exists(Spreads,s=>s.tab==i),"pages for "+Tabs[i].name);
                     break;
+                case 846:
+                {
+                    // In at every door in town and out again, at an hour when somebody would answer.
+                    CloseMenus(); if(armed) armed=false; int doors=0; state.day=8;
+                    for(int i=0;i<Town.Lots.Length;i++)
+                    {
+                        var l=Town.Lots[i]; if(!l.Enter) continue;
+                        for(state.minutes=l.Home?360:l.Hours.from+1;state.minutes<1500;state.minutes+=10) { Stroll(); if(Shut(i)=="") break; }
+                        UseDoor(i); Require(Rooms.Inside(place) && !Solid(pos),"way into "+l.name);
+                        Use(0,-2.7f); Require(InTown && !Solid(pos),"way out of "+l.name); doors++;
+                    }
+                    Require(doors==Town.Lots.Length-1,"every door in town");
+                    state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;
+                    state.minutes=600; Change(Place.Ranch,Street(-22.9f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
+                    Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); Require(notice.StartsWith("Pete Hanlon"),"talk to Pete, not "+notice);
+                    // The train is in, and won't share the track.
+                    Require(view.train.stopped && TrainAt(Street(Town.Rail,20)),"morning train"); pos=Street(Town.Rail,20); Stroll(); Require(!TrainAt(pos) && !Solid(pos),"stand clear");
+                    noticeUntil=bannerUntil=0; listenUntil=0; Change(Place.Ranch,Street(-6,-1),Vector3.back); view.Orbit(35,-4,-6); break;
+                }
+                case 852: ScreenCapture.CaptureScreenshot("town-day.png"); break;
+                case 853: Change(Place.Ranch,Street(58,14),Vector3.right); view.Orbit(62,-6,-6); break;
+                case 860: ScreenCapture.CaptureScreenshot("town-train.png"); break;
+                case 861: state.minutes=1200; Change(Place.Ranch,Street(3,0),Vector3.back); view.Orbit(-20,-4,-4); break;
+                case 868: ScreenCapture.CaptureScreenshot("town-night.png"); break;
+                case 869: Visit(Town.Index(Kind.Saloon)); pos=new(-1,0,-2); noticeUntil=0; break;
+                case 876: Require(view.Seen(10).HasValue && view.Seen(11).HasValue,"Lottie and Fitch at the Spur"); ScreenCapture.CaptureScreenshot("town-saloon.png"); break;
+                case 877: LeaveTownRoom(); state.minutes=1420; Stroll(); Visit(19); noticeUntil=0; break;
+                case 884:
+                    foreach(int i in new[]{4,7,24}) Require(view.Seen(i).HasValue && view.now[i].act==Act.Sleep,Townsfolk.All[i].name+" in bed");
+                    ScreenCapture.CaptureScreenshot("town-asleep.png"); break;
+                case 886: LeaveTownRoom(); Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            if(frame>=846)
+            if(frame>=890)
             {
-                int page=(frame-846)/4;
+                int page=(frame-890)/4;
                 if(page==Spreads.Length)
                 {
                     Require(bookSpill=="","every page fits    "+bookSpill);
                     CloseMenus(); Require(!paused,"guide closes");
                     Debug.Log("Home route PASSED"); Application.Quit(0);
                 }
-                else if(page<Spreads.Length && (frame-846)%4==0) { spread_=page; flipAt=-9; }
-                else if(page<Spreads.Length && (frame-846)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
+                else if(page<Spreads.Length && (frame-890)%4==0) { spread_=page; flipAt=-9; }
+                else if(page<Spreads.Length && (frame-890)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
             if(!Panel && !livery) Interact(false);
             if(frame>430) HorseTick(1f/60);

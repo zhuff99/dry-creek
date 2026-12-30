@@ -162,16 +162,12 @@ namespace DryCreek
         int LightLamps(Vector3 pos)
         {
             if(pos.x<46) { Shader.SetGlobalVectorArray("_Posts",lanterns); return lampCount; }
-            var camp=Country.Sites[Country.Camp]; var station=Country.Sites[Country.Station];
-            streetLamps[0]=OnGround(camp.x,camp.z,.7f); streetLamps[1]=OnGround(station.x+1.1f,station.z+3.6f,1.8f);
-            for(int i=0;i<4;i++) streetLamps[2+i]=new Vector4(Country.TownX+MainStreet.Door(i)+3.8f,2.3f,Country.TownZ+1.72f,1);
-            Shader.SetGlobalVectorArray("_Posts",streetLamps);
-            return 6;
+            return NearestLamps(pos);
         }
 
         void DrawCountry(float light,Vector3 pos,float dt)
         {
-            Stream(pos,Span*.5f);
+            Stream(pos,Span*.5f); DrawTown(light,pos,dt);
             var camp=Country.Sites[Country.Camp]; var spring=Country.Sites[Country.Spring];
             bool atCamp=(new Vector3(camp.x,0,camp.z)-pos).sqrMagnitude<8100,atSpring=(new Vector3(spring.x,0,spring.z)-pos).sqrMagnitude<8100;
             if(atCamp)

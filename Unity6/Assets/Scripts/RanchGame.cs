@@ -37,6 +37,8 @@ namespace DryCreek
         {
             capture = Array.IndexOf(Environment.GetCommandLineArgs(),"-homeCheck")>=0;
             state = capture ? RanchState.Start() : LoadState();
+            // Checks run without a sound.
+            if(capture) AudioListener.pause=true;
             if(!capture) imported=LoadImported();
             cam=GetComponent<Camera>();
             sound=gameObject.AddComponent<AudioSource>();
@@ -45,7 +47,7 @@ namespace DryCreek
             LoadPrefs();
             InitHud();
             InitAudio();
-            InitHorse();
+            InitHorse(); InitTown();
             title=!capture;
             CreateWorld();
         }
@@ -157,6 +159,9 @@ namespace DryCreek
             if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools()) return null;
             if(s.version<7) s.Overgrow(); else s.Root();
             s.FindPastures();
+            // Main Street has grown since older saves. Anything left where a building now stands is set down beside it.
+            if(s.horse.area==Place.Ranch && Country.TownDistance(s.horse.x,s.horse.z)<=0) (s.horse.x,s.horse.z)=Country.Open(s.horse.x,s.horse.z);
+            foreach(var d in s.drops) if(d.area==Place.Ranch && Country.TownDistance(d.x,d.z)<=0) (d.x,d.z)=Country.Open(d.x,d.z);
             return s;
         }
 
@@ -338,7 +343,9 @@ namespace DryCreek
             aim.y=0;
             bool overHud=PointerOnHud() || orbit;
             target="";
-            if(Outdoors) { Stroll(); Discover(); }
+            if(Outdoors || place==Place.Indoors) Stroll();
+            if(Outdoors) Discover();
+            TownSounds(dt); AnvilTick(dt);
             if(!Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
             if(!aiming) HideCone();
             if(Outdoors)
@@ -379,7 +386,7 @@ namespace DryCreek
         {
             float x=at.x,z=at.z;
             if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
-            if(Country.Blocked(x,z)) return true;
+            if(Country.Blocked(x,z) || TrainAt(at)) return true;
             if(!Country.Ranch(x,z)) return false;
             if(RanchLand.Shore(x,z)<1.04f) return true;
             if(x> -7.24f && x< -1.96f && z>1.04f && z<6.45f) return true;

@@ -19,7 +19,7 @@ Press **Escape** for the settings: volume for everything, music and effects, cam
 
 ## Keep a horse
 
-Follow the road east to town. The **livery corral** is on the south side of Main Street, across from the saloon and the carpenter, and is open from 8 AM to 8 PM. Press **E** at the gate. Choose a chestnut, buckskin, dapple grey or paint, give it a name and pay **$240**. The saddle and tack are included. Each ranch keeps one horse. Come back to the livery to change its name.
+Follow the road east to town. The **livery corral** is beside the red livery stable on the south side of Main Street, across from the hotel and the carpenter, and is open from 8 AM to 8 PM. Press **E** at the gate. Choose a chestnut, buckskin, dapple grey or paint, give it a name and pay **$240**. The saddle and tack are included. Each ranch keeps one horse. Come back to the livery to change its name.
 
 - Press **E** beside the horse to ride and **E** again to dismount. A trot is faster than sprinting on foot. Hold **Shift** to gallop. The **Breath** meter drains during a gallop and refills at a trot or standing still. Riding doesn't use your energy.
 - Ride anywhere outdoors, including the road to town. Get down to work the land, build or go through a door.
@@ -121,7 +121,17 @@ Choose **Continue Unity** to wake beside the bed on your Unity ranch. **Godot ra
 
 Use **E** at the porch to enter the cabin, by the chest under the window to store supplies, and at the front steps to go outside. The dresser opens your backpack. From 8 PM, use **E** beside the bed to sleep, collect shipments, finish repairs and save. Hold **T** to speed up the day. Passing out at 2 AM or losing all health costs a tenth of the cash you are carrying.
 
-Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The blacksmith keeps the same hours as the carpenter. The sheriff, the saloon and the badlands road past town are closed in this version.
+Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The blacksmith keeps the same hours as the carpenter. 
+
+## The town
+
+Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it: the bank, the Lucky Spur Saloon, the Grand Hotel, Finch's Kitchen, the doctor, the barber, the tailor, the newspaper, the land office, the undertaker, the feed store, the livery stable, the church, the schoolhouse, the depot and 16 homes. All but the stable can be entered during opening hours. Only the general store, the carpenter, the blacksmith and the livery sell anything so far.
+
+Thirty-two people and one dog live there. Each has a home, a job and a day of their own in `Townsfolk.cs`: they get up, eat, walk to work, take their dinner, visit, drink, read and go to bed, and on the seventh day of each season most of them go to church. They can be found by the clock at any time, so sleeping or skipping ahead always leaves everyone in the right place.
+
+The railroad runs past the east end of town. A westbound passenger train stops from 9:30 to 10:30 AM, an eastbound from 4:30 to 5:30 PM, and a freight goes through at 10 PM. The timetable is in `Railroad.cs`.
+
+The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`.
 
 ## Controls
 

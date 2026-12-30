@@ -58,6 +58,23 @@ namespace DryCreek
             Tri(a,b,c,rgb); shape--; Tri(c,d,a,rgb);
         }
 
+        // One board, brick or shingle: a single face with wood grain that looks toward out.
+        public void Plank(V a,V b,V c,V d,int rgb,V toward)
+        {
+            shape++;
+            V n=V.Cross(b-a,c-a); if(n.LengthSquared()<1e-10f) n=V.Cross(c-a,d-a);
+            if(n.LengthSquared()<1e-10f) return;
+            n=V.Normalize(n); if(V.Dot(n,toward)<0) n=-n;
+            Curve(a,b,c,n,n,n,rgb); Curve(c,d,a,n,n,n,rgb);
+        }
+
+        // Turns everything added since a point, in steps of 90 degrees, and moves it. 90 makes a south front face west.
+        public void Turn(int first,int degrees,float x,float z)
+        {
+            for(int i=first;i<points.Count;i++) { points[i]=Spin(points[i],degrees)+P(x,0,z); normals[i]=Spin(normals[i],degrees); }
+        }
+        public static V Spin(V v,int degrees) => degrees switch { 90=>P(v.Z,v.Y,-v.X), 180=>P(-v.X,v.Y,-v.Z), 270=>P(-v.Z,v.Y,v.X), _=>v };
+
         public void Box(float x,float y,float z,float w,float h,float d,int color, float pitch=0,float yaw=0,float roll=0)
         {
             shape++;

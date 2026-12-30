@@ -5,6 +5,7 @@ Shader "DryCreek/Frontier"
         _Mode ("Mode", Float) = 0
         _Hurt ("Hit flash", Float) = 0
         _Tree ("Clearable tree", Float) = 0
+        _Open ("Building stepped aside", Float) = 0
     }
     SubShader
     {
@@ -16,7 +17,7 @@ Shader "DryCreek/Frontier"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Mode, _Hurt, _Tree;
+            float _Mode, _Hurt, _Tree, _Open;
         CBUFFER_END
         float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
         float4 _Lamp;
@@ -84,6 +85,8 @@ Shader "DryCreek/Frontier"
         {
             if(IsEarth(kind) || _Mode>.5 && _Mode<1.5) return 1;
             float up=w.y-Land(w.xz).a;
+            // A whole building in the way fades down to the ground.
+            if(_Open>0) return 1-_Open;
             float3 sight=normalize(_WorldSpaceCameraPos-_Lamp.xyz);
             float3 rel=w-_Lamp.xyz;
             float along=dot(rel,sight);
@@ -192,6 +195,7 @@ Shader "DryCreek/Frontier"
                 }
                 if(_Mode>1.5) return half4(p.paint*1.35,1);
                 float solid=Showing(p.world,p.kind);
+                if(solid<=0) discard;
                 if(solid<.999) solid=saturate(solid+(Stipple(p.pos.xy)-.5)*.3);
                 clip(solid-.02);
 
@@ -263,7 +267,7 @@ Shader "DryCreek/Frontier"
                 else if(!leaf && !IsSoft(p.kind) && !glow)
                     albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));
                 // Layered sandstone on the distant bluffs.
-                if(!inside && !ranch && IsFlat(p.kind) && !earth && up>.3 && p.paint.r>p.paint.b*2.2 && land.r<20 && abs(w.x-300)>26)
+                if(!inside && !ranch && IsFlat(p.kind) && !earth && up>.3 && p.paint.r>p.paint.b*2.2 && land.r<20 && !(w.x>248 && w.x<388 && w.z>-13 && w.z<67))
                 {
                     float band=w.y*2.1+Noise(w.xz*.4)*1.2;
                     albedo*=.84+.30*smoothstep(.25,.75,Noise(float2(band,3.7)));
@@ -301,7 +305,7 @@ Shader "DryCreek/Frontier"
                     float3 direct=lerp(float3(.094,.102,.216),float3(.78,.62,.44),day);
                     warm*=1.85-.85*day;
                     if(w.z>3.5 && p.paint.b>.55 && p.paint.r<.35)
-                        return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),day),solid);
+                        return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),_SunUp),solid);
                     float edge=min(5.02-abs(w.x),3.74-abs(w.z));
                     float contact=lerp(.68,1,smoothstep(0,.55,max(edge,w.y)));
                     float shine=pow(saturate(dot(n,normalize(sun.direction+toEye))),30)*.12;

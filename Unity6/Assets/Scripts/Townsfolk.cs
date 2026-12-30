@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using static DryCreek.Model;
+using V = System.Numerics.Vector3;
+
+namespace DryCreek
+{
+    public enum Act { Stand,Sit,Work,Sweep,Hammer,Saw,Eat,Drink,Read,Sleep,Piano,Tend,Play,Preach,Lie }
+
+    // Who lives in Dry Creek, what they look like, and where they are at any minute of the day.
+    // Everything follows from the clock, so people are always in the right place however you got there.
+    public static class Townsfolk
+    {
+        public enum Hat { None,Rancher,Flat,Bowler,Tall,Straw,Bonnet,Cap,Star }
+        public sealed class Person
+        {
+            public string name,job; public int home,skin,hair,coat,shirt,pants,brim; public Hat hat; public bool dress,beard,apron,child,church,dog;
+            public string[] lines; public (int at,int stop,Act act)[] plan,sunday;
+        }
+
+        // Outdoor spots, in town coordinates, with the way a person there faces.
+        public const int Outside=100,Away=-1;
+        public static readonly (string name,float x,float z,int heading,string where)[] Spots={
+            ("well",9.1f,-13,270,"the well"),("well2",5.9f,-13,90,"the well"),("storebench",-22.9f,6.95f,180,"the store porch"),("jailbench",-38.8f,6.95f,180,"the jail porch"),("spur",-4.6f,6.6f,180,"the saloon porch"),("spurbench",-5.9f,6.95f,180,"the saloon porch"),
+            ("west",-34,.6f,90,"the west end"),("mid",-9.6f,1.4f,90,"Main Street"),("east",41,.8f,270,"the east end"),("corral",32.2f,-8.4f,180,"the corral"),("stable",17,-7.4f,180,"the livery stable"),("anvil",40.4f,8.7f,30,"the forge"),
+            ("bench",27,6.35f,0,"the carpenter's bench"),("platform",62.3f,12.4f,90,"the depot"),("platform2",62.8f,18.6f,90,"the depot"),("platform3",62.8f,23.8f,90,"the depot"),("yard",20.2f,23.9f,120,"the schoolyard"),("yard2",24.4f,24.4f,240,"the schoolyard"),("swing",28,27.9f,180,"the swing"),
+            ("hotelbench",21.9f,6.95f,180,"the hotel porch"),("hotelbench2",14.2f,6.95f,180,"the hotel porch"),("cafedoor",-7,-6.6f,0,"the kitchen door"),("gazette",-20.6f,-6.6f,0,"the Gazette"),("cafebench",-2.2f,-6.95f,0,"the kitchen porch"),("track",64.4f,-9.6f,90,"the track"),("track2",64.4f,1.2f,90,"the crossing"),
+            ("feeddock",46.2f,-6.5f,0,"the feed store"),("churchyard",11.8f,25.4f,250,"the churchyard"),("barberpole",-9.6f,6.5f,180,"the barber shop"),("docbench",-30.2f,-6.95f,0,"the doctor's porch"),("talk1",-16.6f,3.2f,90,"Main Street"),("talk2",-15.3f,3.2f,270,"Main Street"),("talk3",33.2f,-3.4f,90,"Main Street"),("talk4",34.5f,-3.4f,270,"Main Street"),
+            ("coach",64,22,90,"the train"),("coach2",64,13.5f,90,"the train"),("coach3",64,33,90,"the train"),("coach4",64,37.4f,90,"the train"),("tank",68.7f,32.6f,60,"the water tank"),("coop",-5.4f,27.9f,0,"the hen house"),("notice",-44.6f,6.7f,0,"the notice board")};
+        static readonly Dictionary<string,int> places=new(){
+            ["jail"]=0,["bank"]=1,["store"]=2,["barber"]=3,["saloon"]=4,["hotel"]=5,["carpenter"]=6,["smithy"]=7,["land"]=8,["doctor"]=9,["paper"]=10,["undertaker"]=11,["cafe"]=12,["tailor"]=14,["feed"]=15,["church"]=16,["school"]=17,["depot"]=18};
+
+        static (int,int,Act)[] Plan(string text,int home)
+        {
+            var list=new List<(int,int,Act)>();
+            foreach(var part in text.Split(','))
+            {
+                var w=part.Trim().Split(' '); var t=w[0].Split(':'); int at=int.Parse(t[0])*60+(t.Length>1?int.Parse(t[1]):0);
+                int stop=w[1]=="home"?home:w[1]=="garden"?200+home:w[1]=="away"?Away:places.TryGetValue(w[1],out int lot)?lot:Outside+Array.FindIndex(Spots,s=>s.name==w[1]);
+                if(stop==Outside-1) throw new Exception("No such place: "+w[1]);
+                list.Add((at,stop,(Act)Enum.Parse(typeof(Act),w[2],true)));
+            }
+            return list.ToArray();
+        }
+
+        static Person Make(string name,string job,int home,Hat hat,int brim,int coat,int shirt,int pants,int skin,int hair,string extra,string plan,params string[] lines)
+        {
+            var p=new Person{name=name,job=job,home=home,hat=hat,brim=brim,coat=coat,shirt=shirt,pants=pants,skin=skin,hair=hair,lines=lines,
+                dress=extra.Contains("dress"),beard=extra.Contains("beard"),apron=extra.Contains("apron"),child=extra.Contains("child"),church=extra.Contains("church"),dog=extra.Contains("dog")};
+            p.plan=Plan(plan,home); p.sunday=p.plan;
+            if(p.church)
+            {
+                // Sunday service, and then on with the day.
+                const int from=495,to=640; var resume=p.plan[0]; foreach(var e in p.plan) if(e.at<=to) resume=e;
+                var day=new List<(int at,int stop,Act act)>(); foreach(var e in p.plan) if(e.at<from-20) day.Add(e);
+                day.Add((from,places["church"],name.StartsWith("Reverend")?Act.Preach:Act.Sit)); day.Add((to,resume.stop,resume.act)); foreach(var e in p.plan) if(e.at>to) day.Add(e);
+                p.sunday=day.ToArray();
+            }
+            return p;
+        }
+
+        const int Fair=0xdf9d72,Tan=0xc98253,Brown=0x9a5d3c,Deep=0x6d4230,Light=0xe8b18c, Black=0x2a2026,Chestnut=0x5a3524,Red=0x9a4a26,Blond=0xc99a55,Silver=0xb9b2aa,White=0xdedad2;
+
+        // Lines are: two for any time, one for work, one for the evening, one when you have a gun out.
+        // The order is used by old conversations and pictures. Append new people at the end.
+        public static readonly Person[] All={
+            Make("Ada Finch","Cook",22,Hat.None,0,0x973644,0xe9e0cc,0x973644,Fair,Red,"dress apron church","5 home eat,5:20 cafe work,10:30 cafedoor sweep,11:10 cafe work,14:30 well stand,15:10 cafe work,20:30 home eat,21:20 home read,22 home sleep",
+                "So you took on that old ranch by the river.","Fence your field, or the coyotes will eat it.","Beans, biscuits and coffee. Same as yesterday, and just as good.","My feet have been telling me it's bedtime since noon.","There's no call for that here!"),
+            Make("Wes Tully","Livery hand",30,Hat.Rancher,0xc79a5a,0x476858,0x476858,0x3a4460,Tan,Chestnut,"","5:30 home eat,6:10 stable sweep,9 corral stand,11:50 cafe eat,12:50 corral work,16 stable sweep,18 home eat,19 saloon drink,21:30 home sleep",
+                "A coyote pelt fetches $35 at the store.","Old Gus pans the creek south of the road. He knows every trail.","Talk soft to a horse and it'll carry you home blind.","One drink. Then the horses still want their breakfast.","Easy now, friend."),
+            Make("Silas Crane","Undertaker",23,Hat.Tall,0x2a2228,0x2e384d,0xd9d2c4,0x2a2a34,Light,Black,"","6:30 home eat,7:30 undertaker work,12 cafe eat,13 undertaker work,17:20 churchyard stand,18:20 home eat,19:20 spurbench sit,21 home read,22:30 home sleep",
+                "Undertaking is steady work out here.","You look healthy. A pity.","Pine or walnut? No hurry. Think it over.","Quiet evening. I do like a quiet evening.","By all means. I charge by the foot."),
+            Make("Tobias Reed","Builder",20,Hat.Rancher,0x8a5a3a,0x734133,0x734133,0x5a4a3c,Brown,Black,"church","5:40 home eat,6:40 bench saw,11:40 cafe eat,12:40 bench saw,17:30 talk4 stand,18:20 home eat,19:20 saloon drink,21:20 home sleep",
+                "My sister Ruth runs the forge. She'll put a better edge on a tired tool.","Old stumps want iron. The giants out your way want steel.","Measure twice. Lumber comes in by rail and it isn't cheap.","Hear those coyotes last night? I did.","I've made better than that. Put it away."),
+            Make("Amos Pruitt","Storekeeper",19,Hat.None,0,0x486786,0xe9e0cc,0x4a3a34,Fair,Silver,"beard apron church","5 home eat,5:30 store work,20:10 home eat,21 home read,21:50 home sleep",
+                "I buy most anything you can grow.","Train brings my seed in. It's fresh as it gets.","If I haven't got it, you likely don't need it.","Twenty hours on my feet, it feels like.","Not in here! Not near the glass!"),
+            Make("Elias Boone","Carpenter",21,Hat.Flat,0x6d5a48,0x834026,0xd8c8a8,0x5a4a3c,Tan,Chestnut,"beard apron","5:40 home eat,7:30 carpenter work,18:10 home eat,19:10 saloon drink,20:40 home read,21:40 home sleep",
+                "I'll have your well right in a night.","My Nell reads better than I do. Miss Holloway's doing.","Good joint wants no nails. Your barn wants plenty.","Sawdust in my beer again. I don't mind it.","Mind the lamp oil with that thing."),
+            Make("Ruth Reed","Blacksmith",20,Hat.None,0,0x8c3f2f,0x8c3f2f,0x3f4250,Brown,Black,"apron","5:40 home eat,6:50 anvil hammer,7:40 smithy work,18:10 home eat,19 well2 stand,19:50 home read,21 home sleep",
+                "Bring me iron and money. In that order.","Steel's all in the quench. Folks rush it.","Stand back unless you like sparks.","My arm says that's enough for today.","That barrel's fouled. Clean it before you wave it."),
+            Make("Clara Pruitt","Storekeeper",19,Hat.Bonnet,0xdfe3d6,0x54708a,0x54708a,0x54708a,Light,Chestnut,"dress church","5:40 home eat,6:40 garden tend,9:30 store work,12 home eat,13:10 talk1 stand,14:20 store work,16:40 garden tend,18 home work,20:20 home eat,21:20 home sleep",
+                "Sam's grown out of his boots again.","The Whitcombs ordered wallpaper. From Chicago!","Those tomatoes would be redder if the hens would leave them be.","Amos counts the till in his sleep, I swear it.","You put that down before my boy sees it."),
+            Make("Josiah Harte","Sheriff",24,Hat.Star,0xd9c9a4,0x4a4038,0xb9b09a,0x33343f,Tan,Silver,"beard","6 home eat,7 jail work,9:30 west stand,10:30 mid stand,11:30 east stand,12:20 cafe eat,13:20 jailbench sit,15:20 jail work,16:50 east stand,18:10 mid stand,19 cafe eat,20 saloon stand,22 jail work,23 home sleep",
+                "Keep your iron holstered in my town and we'll get along.","Had a fellow try the bank once. Once.","Quiet's what I like. I work hard for quiet.","I'll look in at the Spur before I turn in.","Holster it. I won't ask again."),
+            Make("Ben Ortega","Deputy",25,Hat.Star,0x5a4636,0x7a5a3a,0xc9b48a,0x3a4460,Brown,Black,"","6:30 home eat,7:30 jailbench sit,9 jail work,12 home eat,13 west stand,14:20 talk3 stand,15:20 jail work,18 home eat,19 mid stand,21 jail work,23:30 home sleep",
+                "Sheriff says I'll have my own badge someday. This one's borrowed.","Pop'll cut your hair for two bits. Tell him I sent you.","Nobody in the cells today. Just a cat.","Somebody's got to watch the street.","Whoa! Sheriff!"),
+            Make("Lottie Vance","Saloon keeper",4,Hat.None,0,0x7a2f4a,0x7a2f4a,0x7a2f4a,Light,Red,"dress","9 saloon eat,10 spur sweep,11 saloon work,24 saloon sleep",
+                "House rules. Pay first, and Fitch plays what he likes.","The upstairs rooms are full of my relations. Try the hotel.","Whiskey, beer, or sarsaparilla. No judgment.","Now it's getting lively. Pull up a chair.","Not in my place, sugar."),
+            Make("Fitch Malloy","Piano player",4,Hat.Bowler,0x3a3030,0x5f4a3a,0xb84a3a,0x3a3a44,Fair,Black,"","10 saloon eat,11:30 spurbench sit,13 saloon piano,16 mid stand,17 saloon piano,23:30 saloon sleep",
+                "I know forty songs. Thirty-one of them are the same song.","That piano came by wagon. Lost two keys at the ford.","Any requests? I'll be playing something else.","Listen for me after dark. You'll hear it from the well.","Don't shoot the piano player!"),
+            Make("Doc Marlow","Doctor",28,Hat.None,0,0x3f5a5c,0xe6ddc8,0x3f5a5c,Fair,Silver,"dress church","6 home eat,7:20 doctor work,12:10 home eat,13 doctor work,16:30 docbench read,17:30 doctor work,18:40 home eat,19:40 home read,22 home sleep",
+                "Snakebite? Sit down, stay calm, and don't let anybody cut it.","Boil your water and you'll outlive Silas's prices.","Half of doctoring is telling men to rest. They never do.","I'm off my feet at last. Try not to need me.","I just swept in there. Please don't make work."),
+            Make("Horace Whitcomb","Banker",26,Hat.Tall,0x33302f,0x3a4048,0xe9e4d6,0x2f3038,Light,White,"beard church","7 home eat,8:30 bank work,12 hotel eat,13:10 bank work,16:10 hotelbench read,17:30 home eat,19 saloon drink,20:30 home read,22 home sleep",
+                "Land by the river only goes up, my friend.","The railroad made this town. I merely held its coat.","A sound ranch is good business. Yours looks... promising.","One brandy. Purely medicinal.","The vault is on a clock! There's no use in it!"),
+            Make("Josephine Bell","Hotel keeper",5,Hat.None,0,0x4f5f4a,0x4f5f4a,0x4f5f4a,Deep,Black,"dress church","5:30 hotel eat,6:20 hotel work,9:20 platform stand,10:40 hotel work,15 well stand,15:50 hotel work,20:30 hotel read,22 hotel sleep",
+                "Clean sheets and no questions. That's the Grand.","Folks step off the 9:30 looking like they've walked from St. Louis.","Mr. Lane never tips. Remember that.","Every lamp in the house to put out yet.","I have guests asleep upstairs."),
+            Make("Luis Ortega","Barber",25,Hat.None,0,0xe6e0d2,0xe6e0d2,0x4a4038,Brown,Silver,"apron","6:20 home eat,8 barber work,10:40 barberpole stand,11:20 barber work,12:30 home eat,13:30 barber work,17:40 storebench sit,18:30 home eat,19:30 saloon drink,21 home sleep",
+                "Shave, haircut, or a tooth out. I do all three.","My boy Ben wears that badge like it's gold.","Hold still. I tell everybody that. Nobody does.","Dolores says be home by nine. So I'm home by nine.","Careful! I've got a razor and steady hands."),
+            Make("Cyrus Webb","Newspaperman",27,Hat.Bowler,0x54483e,0x6a5a48,0xe6dfca,0x4a463f,Fair,Chestnut,"","6:40 home eat,7:40 paper work,9 platform2 stand,10:40 paper work,12:20 cafe eat,13:20 paper work,17 notice read,17:50 home eat,19 saloon drink,20:50 paper work,23 home sleep",
+                "RANCHER STILL ALIVE. That's Thursday's headline, if you oblige me.","The Gazette prints the truth. And the train times.","Ink gets in everything. Look at these cuffs.","Off the record? There's no such thing.","Hold that pose! No? Pity."),
+            Make("Reverend Dunn","Preacher",31,Hat.Flat,0x2a2a2e,0x2f2f36,0xe9e4d6,0x2f2f36,Fair,Silver,"church","6 home eat,7 church work,9:40 churchyard stand,11 church work,12:10 home eat,13:30 talk2 stand,14:20 church read,16:30 garden tend,18 home eat,18:50 churchyard stand,20 home read,21:40 home sleep",
+                "Service is Sunday at nine. The roof leaks on sinners first.","Be kind to Silas. He's better company than his trade.","I'm short a sermon and long on hymns this week.","Fine sky tonight. Costs nothing to look.","That won't be needed here, child."),
+            Make("Grace Holloway","Schoolteacher",33,Hat.Bonnet,0x8a5f4a,0x6a4f7a,0x6a4f7a,0x6a4f7a,Tan,Chestnut,"dress church","6 home eat,7:10 school work,12 yard2 read,13 school work,15:20 land stand,16:40 cafe drink,17:50 home eat,18:50 home read,21:40 home sleep",
+                "Nell Boone is the best reader in the territory. Don't tell Sam.","We have nine books. I've read them all aloud. Twice.","Eight sharp. The bell doesn't wait and neither do I.","Forty slates to mark, and one good lamp.","There are children in this town."),
+            Make("Walter Pike","Stationmaster",32,Hat.Cap,0x2c3550,0x2f3c5c,0xe6dfca,0x2c3550,Fair,White,"beard","6:20 home eat,7:20 depot work,9:10 platform stand,10:50 depot work,12:30 home eat,13:30 depot work,16:10 platform stand,17:50 depot work,19:10 home eat,20:10 tank stand,21 home sleep",
+                "The morning train is due at 9:30 and the evening one at 4:30.","Stand back of the edge when she comes in.","Freight for you? Not today. Ask me tomorrow.","The night freight goes straight through. You'll hear her about ten.","Railroad property! Put it up!"),
+            Make("Li Jun","Section foreman",29,Hat.Straw,0xc9a86a,0x3f5a6a,0x3f5a6a,0x34384a,Tan,Black,"","5:30 home eat,6:20 track hammer,9 track2 hammer,12 home eat,13 track hammer,15:40 tank work,17:20 home eat,18:30 cafebench sit,20 home read,21:10 home sleep",
+                "I laid rail from Sacramento to here. Every tie of it.","Hear her sing? The rail hums before you see the smoke.","One loose spike can put a whole train in the creek.","Mei made dumplings. I'm not staying to talk.","A gun is no use to a railroad man. Put it down."),
+            Make("Li Mei","Tailor",29,Hat.None,0,0x7c2f3a,0x7c2f3a,0x34384a,Light,Black,"dress","6 home eat,7:40 tailor work,12:10 home eat,13:10 tailor work,16 talk3 stand,16:50 tailor work,17:40 home eat,18:40 home work,21:20 home sleep",
+                "Your coat has three holes in it. I can see them from here.","Canvas for work and wool for winter. Silk if you marry well.","Hold your arms out. No, further.","Good light's gone. My eyes are too.","You'll put another hole in that coat."),
+            Make("Hattie Tully","Stable owner",30,Hat.Rancher,0x7a5236,0x8a6a42,0xc9b48a,0x5a4636,Fair,Silver,"","5:20 home eat,6 corral work,8:30 stable stand,12 home eat,13 stable work,15 corral stand,17:40 home eat,18:40 cafebench sit,20:10 home read,21:20 home sleep",
+                "Every horse I sell is honest. Can't say it of every rider.","Brush him, feed him, water him. Then see to yourself.","The buckskin bites. The rest have manners.","Horses are down for the night. So am I, near enough.","You'll spook my stock!"),
+            Make("Otis Grady","Land agent",5,Hat.Bowler,0x6a5a4a,0x7a6a4c,0xe6dfca,0x4a4438,Light,Blond,"","7 hotel eat,8:20 land work,12 cafe eat,13 land work,17:30 hotelbench2 read,18:40 hotel eat,19:40 saloon drink,22 hotel sleep",
+                "That river parcel of yours? I'd have asked double.","Claims, deeds and surveys. Sign here. And here.","Half the maps of this county are wrong. I drew the other half.","I'm holding two pair. Don't tell a soul.","Trespass is a civil matter! Civil!"),
+            Make("Sam Pruitt","Storekeeper's boy",19,Hat.Flat,0x8a6a4c,0x9a6a3c,0xc9d0c0,0x4a5a74,Light,Blond,"child church","6:30 home eat,7:40 school read,12 yard play,13 school read,15:30 swing play,16:30 west play,17:40 home eat,18:30 storebench sit,19:30 home read,20:20 home sleep",
+                "I saw a snake as long as a wagon! Nearly.","Do you have a real horse? What's its name?","Miss Holloway says I fidget. I don't. I'm just quick.","I'm not tired. I'm NOT.","Is that real? Can I hold it?"),
+            Make("Nell Boone","Carpenter's girl",21,Hat.None,0,0x4f7a72,0x4f7a72,0x4f7a72,Tan,Chestnut,"child dress","6:30 home eat,7:40 school read,12 yard2 play,13 school read,15:30 yard play,16:30 bench stand,17:40 home eat,18:40 home read,20:20 home sleep",
+                "Pa's going to make me a desk. With a drawer that locks.","I counted the train cars. There were four, and the engine.","I've read all nine. I'm starting over.","One more chapter. Then bed.","Pa says never point one. Not ever."),
+            Make("Pete Hanlon","Retired",34,Hat.Rancher,0x6a4a34,0x7a5a44,0xa9553c,0x5a5048,Fair,White,"beard","7 home eat,8:30 storebench sit,11:50 cafe eat,13 hotelbench2 sit,15 spurbench sit,17:30 cafe eat,18:40 saloon drink,21:30 home sleep",
+                "There was nothing here but the well and me. The well was better company.","I struck silver once. Drank it by Tuesday.","I'm working right now. This is it.","They pour short at the Spur. I've measured.","Son, I've been shot by better."),
+            Make("Cal Jessup","Freight hand",34,Hat.Rancher,0x9a7a52,0x6a7a5a,0xb9a47a,0x54483c,Deep,Black,"","5:30 home eat,6:30 feeddock work,9:35 platform3 work,10:40 feeddock work,12 cafe eat,13 feed work,16:35 platform3 work,17:40 cafe eat,18:50 saloon drink,21:40 home sleep",
+                "Every sack in this town has been over my shoulder.","Need feed? Bring a wagon. Don't bring a buggy.","Train's got forty barrels on it and there's one of me.","I'm sitting down and I'm staying down.","I don't get paid enough for that."),
+            Make("Rose Webb","Reporter",27,Hat.Flat,0x8a4a3c,0x3f6a70,0xe6dfca,0x3f6a70,Fair,Red,"dress church","6:40 home eat,7:50 gazette read,8:55 platform3 stand,10:40 paper work,13:20 talk4 stand,14:20 paper work,16:10 platform2 stand,17:30 home eat,19:10 talk1 stand,20:20 home read,22 home sleep",
+                "Tell me about the ranch. Start with something nobody knows.","Father edits out all my good parts.","I ask everyone who gets off that train the same three things.","Somebody painted over the saloon sign once. I know who.","Oh, this is going on the front page."),
+            Make("Dolores Ortega","Gardener",25,Hat.Straw,0xd9bb7a,0x9a4a3a,0x9a4a3a,0x5a4a6a,Brown,Black,"dress church","5:40 home eat,6:40 coop tend,8 garden tend,10:20 well2 stand,11:10 home work,12:40 home eat,14 church work,15:30 garden tend,17:20 home work,18:40 home eat,19:40 home read,21 home sleep",
+                "My hens lay double when the train's late. I can't explain it.","Peppers like it hot and mean. So they like it here.","Plant beans by the full moon. Laugh if you want to.","Luis will be home by nine. He knows what's good for him.","You'll put my hens off laying!"),
+            Make("Percival Lane","Traveling salesman",5,Hat.Bowler,0x4a3f3a,0x7a7458,0xe6dfca,0x5a5644,Light,Black,"","0 away stand,9:32 coach2 stand,9:50 hotel work,11 storebench read,12:20 hotel eat,13:30 mid stand,14:30 store work,15:40 cafe drink,16 platform2 stand,17:05 coach4 stand,17:29 away stand",
+                "Lane's Liniment! Good for man, mule and squeaky hinge.","I leave on the evening train. I always leave on the evening train.","This town has no liniment. A tragedy, or an opening.","Rails don't wait, friend.","Perhaps a small free sample?"),
+            Make("Adeline Frost","Traveler",5,Hat.Bonnet,0x4a4a6a,0x4a5a7a,0x4a5a7a,0x4a5a7a,Fair,Blond,"dress","0 away stand,9:33 coach stand,9:55 hotel read,11:30 hotelbench read,12:40 cafe eat,14 tailor stand,15:10 talk3 stand,16:15 platform3 read,17:05 coach3 stand,17:28 away stand",
+                "Is it always this dusty? I mean that kindly.","I'm on my way west. I keep stopping to look at things.","The stationmaster says there's a red arch out past the river.","I should not like to miss my train.","I have read about this. In novels."),
+            Make("Biscuit","Town dog",22,Hat.None,0,0x9a6a3c,0xe6d3ac,0x9a6a3c,0,0,"dog","5:30 cafedoor lie,8 mid stand,8:30 gazette lie,9:10 platform3 stand,10:30 corral lie,12 yard play,13:20 storebench lie,15:35 yard2 play,16:30 platform3 stand,17:30 cafedoor stand,19 spur lie,22 cafedoor lie",
+                "Woof.","Biscuit leans on your leg.","Biscuit is very busy.","Biscuit yawns.","Biscuit sits down and looks at you.")
+        };
+
+        // ---- Getting about ----
+        // Half-yard squares over the whole town. A route is worked out once and kept.
+        const float Step=.5f; const int Wide=(int)((Town.East-Town.West+4)/Step),Long=(int)((Town.North-Town.South+4)/Step);
+        static byte[] cost; static readonly object gate=new();
+        static readonly Dictionary<(int,int),V[]> routes=new();
+        static int Cell(float x,float z) => Math.Max(0,Math.Min(Long-1,(int)((z-Town.South+2)/Step)))*Wide+Math.Max(0,Math.Min(Wide-1,(int)((x-Town.West+2)/Step)));
+        static V Middle(int c) => P(Town.West-2+(c%Wide+.5f)*Step,0,Town.South-2+(c/Wide+.5f)*Step);
+        static bool Shut(float x,float z) => Country.Blocked(Country.TownX+x,Country.TownZ+z);
+        static void Survey()
+        {
+            if(cost!=null) return;
+            lock(gate)
+            {
+                if(cost!=null) return;
+                var shut=new bool[Wide*Long];
+                Parallel.For(0,Long,j => { for(int i=0;i<Wide;i++) { var p=Middle(j*Wide+i); shut[j*Wide+i]=Shut(p.X,p.Z) || Shut(p.X+.24f,p.Z) || Shut(p.X-.24f,p.Z) || Shut(p.X,p.Z+.24f) || Shut(p.X,p.Z-.24f); } });
+                var c=new byte[Wide*Long];
+                for(int k=0;k<c.Length;k++)
+                {
+                    if(shut[k]) continue; var p=Middle(k); int i=k%Wide,j=k/Wide; bool wall=false;
+                    for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) if(i+a>=0 && i+a<Wide && j+b>=0 && j+b<Long && shut[(j+b)*Wide+i+a]) wall=true;
+                    // Streets and walks are best. Yards, walls and the track are not.
+                    c[k]=(byte)(Math.Abs(p.X-Town.Rail)<1.9f?30:(Town.Street(p.X,p.Z)<.2f || Math.Abs(p.Z)<8 && Math.Abs(p.Z)>5.6f?10:17)+(wall?9:0));
+                }
+                cost=c;
+            }
+        }
+        public static V Spot(int stop)
+        {
+            if(stop>=200) { var g=Town.Lots[stop-200]; var a=g.At(g.w/2+1.3f,1.0f); return P(a.x,0,a.z); }
+            if(stop>=Outside) return P(Spots[stop-Outside].x,0,Spots[stop-Outside].z);
+            if(stop<0) return P(Town.Rail-1.7f,0,20); var s=Town.Lots[stop].Step; return P(s.x,0,s.z);
+        }
+        static int Heading(int stop) => stop>=200?(Town.Lots[stop-200].turn+90)%360:stop>=Outside?Spots[stop-Outside].heading:0;
+        public static string Where(int stop) => stop<0?"the train":stop>=200?"the garden":stop>=Outside?Spots[stop-Outside].where:Town.Lots[stop].Home?"home":Town.Lots[stop].kind switch { Kind.Sheriff=>"the jail",Kind.Store=>"the store",Kind.Cafe=>"the kitchen",Kind.Church=>"church",Kind.School=>"school",Kind.Saloon=>"the saloon",Kind.Gazette=>"the Gazette",_=>"the "+Town.Lots[stop].name.ToLowerInvariant() };
+
+        static bool Straight(V a,V b)
+        {
+            int n=(int)((b-a).Length()/.25f)+1,most=Math.Max(cost[Cell(a.X,a.Z)],cost[Cell(b.X,b.Z)]);
+            for(int i=1;i<n;i++) { V p=V.Lerp(a,b,i/(float)n); int c=cost[Cell(p.X,p.Z)]; if(c==0 || c>Math.Max(most,17)) return false; }
+            return true;
+        }
+        // Null when there is no way through.
+        public static V[] Route(int from,int to)
+        {
+            Survey();
+            lock(routes) if(routes.TryGetValue((from,to),out var kept)) return kept;
+            V a=Spot(from),b=Spot(to); int start=Cell(a.X,a.Z),end=Cell(b.X,b.Z);
+            var far=new int[Wide*Long]; var back=new int[Wide*Long]; for(int i=0;i<far.Length;i++) far[i]=int.MaxValue;
+            // Distances are small whole numbers, so a ring of buckets does for a queue.
+            var ring=new List<int>[64]; for(int i=0;i<64;i++) ring[i]=new(); far[start]=0; back[start]=-1; ring[0].Add(start); int waiting=1;
+            for(int d=0;waiting>0;d++)
+            {
+                var now=ring[d&63]; if(now.Count==0) continue; bool there=false;
+                for(int q=0;q<now.Count;q++)
+                {
+                    int k=now[q]; waiting--; if(far[k]!=d) continue; if(k==end) { there=true; break; }
+                    int i=k%Wide,j=k/Wide;
+                    for(int u=-1;u<=1;u++) for(int v=-1;v<=1;v++)
+                    {
+                        if(u==0 && v==0 || i+u<0 || i+u>=Wide || j+v<0 || j+v>=Long) continue; int n=k+u+v*Wide; if(cost[n]==0) continue;
+                        if(u!=0 && v!=0 && (cost[k+u]==0 || cost[k+v*Wide]==0)) continue;
+                        int e=d+(u!=0 && v!=0?cost[n]*14:cost[n]*10)/10; if(e>=far[n]) continue; far[n]=e; back[n]=k; ring[e&63].Add(n); waiting++;
+                    }
+                }
+                now.Clear(); if(there) break;
+            }
+            V[] way=null;
+            if(far[end]!=int.MaxValue)
+            {
+                var cells=new List<V>{b}; for(int k=back[end];k>=0 && k!=start;k=back[k]) cells.Add(Middle(k)); cells.Add(a); cells.Reverse();
+                var line=new List<V>{a}; int at=0; while(at<cells.Count-1) { int next=at+1; for(int k=Math.Min(cells.Count-1,at+60);k>at+1;k--) if(Straight(cells[at],cells[k])) { next=k; break; } line.Add(cells[next]); at=next; }
+                way=line.ToArray();
+            }
+            lock(routes) routes[(from,to)]=way; return way;
+        }
+        public static float Length(V[] way) { float l=0; for(int i=1;i<way.Length;i++) l+=(way[i]-way[i-1]).Length(); return l; }
+        // Works out every walk anybody takes, a few at a time, away from the game.
+        public static Task Rehearse() => Task.Run(() =>
+        {
+            Survey(); var all=new HashSet<(int,int)>();
+            foreach(var p in All) foreach(var plan in new[]{p.plan,p.sunday}) for(int i=0;i<plan.Length;i++) all.Add((plan[(i+plan.Length-1)%plan.Length].stop,plan[i].stop));
+            Parallel.ForEach(all,new ParallelOptions{MaxDegreeOfParallelism=4},r => Route(r.Item1,r.Item2));
+        });
+
+        public struct Now { public V at; public float heading,speed; public Act act; public int stop,lot,next; public bool walking,away; }
+        // Yards walked in one minute on the clock. A person covers about 2 a second.
+        public const float Pace=1.4f;
+        public static Now At(int who,float minutes,bool sunday=false,float pace=Pace)
+        {
+            var p=All[who]; var plan=sunday?p.sunday:p.plan; float m=minutes>=1440?minutes-1440:minutes; int k=-1;
+            for(int i=0;i<plan.Length;i++) if(plan[i].at<=m) k=i;
+            var now=plan[k<0?plan.Length-1:k]; var before=plan[(k<0?plan.Length-2:k+plan.Length-1)%plan.Length];
+            var o=new Now{stop=now.stop,act=now.act,lot=now.stop>=0 && now.stop<Outside?now.stop:-1,away=now.stop==Away,at=Spot(now.stop),heading=Heading(now.stop),next=now.stop};
+            float gone=(m-now.at)*pace*(p.child?1.12f:p.dog?1.35f:1); if(k<0 || before.stop==now.stop || gone<0) return o;
+            if(now.stop==Away || before.stop==Away) return o;
+            var way=Route(before.stop,now.stop); if(way==null) return o;
+            for(int i=1;i<way.Length;i++)
+            {
+                float l=(way[i]-way[i-1]).Length(); if(gone>l) { gone-=l; continue; }
+                V d=(way[i]-way[i-1])/Math.Max(l,.001f); o.at=way[i-1]+d*gone; o.heading=(float)(Math.Atan2(d.X,d.Z)*180/Math.PI); o.walking=true; o.lot=-1; o.act=Act.Stand; o.speed=2; return o;
+            }
+            return o;
+        }
+        public static IEnumerable<int> Inside(int lot,float minutes,bool sunday=false)
+        { for(int i=0;i<All.Length;i++) { if(All[i].dog) continue; var n=At(i,minutes,sunday); if(!n.walking && n.lot==lot) yield return i; } }
+
+        // What somebody says, given what they are doing.
+        public static string Say(int who,float minutes,Now now,bool armed,int turn)
+        {
+            var p=All[who]; if(p.dog) return armed?p.lines[4]:now.act==Act.Lie?p.lines[3]:p.lines[turn%3];
+            if(armed) return p.lines[4];
+            if(now.act==Act.Sleep) return new[]{"Zzz...","Mm. Five more minutes.","Zzz... biscuits... zzz."}[turn%3];
+            bool late=minutes>=1110;
+            if(turn%4==1)
+            {
+                if(now.walking) return "Can't stop long. I'm on my way to "+(now.next<0?"the train":Where(now.next))+".";
+                if(now.act==Act.Eat) return new[]{"Sit down if you're hungry. There's coffee.","I never talk business over a meal.","Try the biscuits before they're gone."}[who%3];
+                if(now.act==Act.Drink) return new[]{"First one today. Ask Lottie.","That's the taste of a day's work done.","Fitch is in good form tonight."}[who%3];
+                if(now.act==Act.Read) return new[]{"Shh. I'm at the good part.","Says here it's going to be dry. I could have told them that.","A quiet hour. I guard it."}[who%3];
+            }
+            if(turn%4==2 && late) return p.lines[3];
+            return p.lines[turn%4==0?0:turn%4==1?1:2];
+        }
+
+        // ---- What they look like ----
+        const int Ink=0x33262e,Leather=0x5f3a28,Brass=0xd9a541;
+        public static Model Body(int who)
+        {
+            var p=All[who]; var m=new Model{round=true};
+            m.Post(0,0,.51f,.56f,.255f,p.coat,10,1.07f);
+            if(p.dress)
+            {
+                m.Post(0,0,.06f,.50f,.42f,p.coat,14,.62f); m.Post(0,0,.06f,.05f,.435f,Mix(p.coat,Ink,.35f),14); m.Post(0,0,.53f,.06f,.27f,Mix(p.coat,Ink,.35f),14);
+                m.Post(0,0,1.0f,.075f,.235f,0xe9e0cc,12); m.Box(0,.95f,-.265f,.07f,.09f,.04f,Brass);
+                if(p.apron) { m.Box(0,.36f,-.36f,.46f,.52f,.04f,0xe9e2d0,-15); m.Box(0,.78f,-.275f,.32f,.40f,.04f,0xe9e2d0); }
+            }
+            else
+            {
+                m.Post(0,0,.50f,.09f,.265f,p.pants,12); m.Post(0,0,.565f,.07f,.278f,Leather,12); m.Box(0,.60f,-.278f,.12f,.09f,.04f,Brass);
+                // Shirt front between the edges of a vest or coat.
+                m.Box(0,.84f,-.262f,.17f,.42f,.045f,p.shirt); foreach(int s in new[]{-1,1}) { m.Box(s*.105f,.86f,-.268f,.05f,.40f,.05f,Mix(p.coat,Ink,.25f),0,0,s*7); } for(int i=0;i<3;i++) m.Box(0,.72f+i*.11f,-.288f,.03f,.03f,.02f,Ink);
+                m.Post(0,0,.985f,.09f,.262f,p.shirt,12); m.Box(0,.965f,-.275f,.17f,.07f,.05f,Mix(p.coat,0x8c2f2a,.6f)); m.Box(0,.965f,-.29f,.05f,.06f,.05f,0x5f2320);
+                if(p.apron) { m.Box(0,.74f,-.300f,.38f,.62f,.035f,who==6 || who==5?0x6b4632:0xe3dac4); m.Box(0,.47f,-.295f,.44f,.32f,.035f,who==6 || who==5?0x5a392a:0xd6ccb4); }
+            }
+            m.Rock(0,1.31f,0,.325f,.366f,.314f,p.skin,12);
+            m.Rock(0,1.345f,.10f,.345f,.382f,.295f,p.hair,12); m.Rock(0,1.50f,-.02f,.30f,.20f,.28f,p.hair,12);
+            if(p.dress) { m.Rock(0,1.36f,.34f,.16f,.16f,.14f,p.hair,10); foreach(int s in new[]{-1,1}) m.Rock(s*.27f,1.34f,-.06f,.09f,.24f,.16f,p.hair,10); }
+            for(int i=-1;i<=1;i+=2) { m.Rock(.115f*i,1.305f,-.292f,.030f,.045f,.026f,Ink,8); m.Box(.123f*i,1.385f,-.292f,.10f,.024f,.04f,Mix(p.hair,Ink,.3f),0,0,i*7); m.Rock(.30f*i,1.285f,0,.055f,.072f,.06f,p.skin,8); }
+            m.Rock(0,1.255f,-.315f,.038f,.045f,.05f,Mix(p.skin,0xa04a38,.18f),8); m.Box(0,1.165f,-.292f,.12f,.022f,.03f,Mix(p.skin,0x6a2a24,.6f));
+            if(p.beard) { m.Rock(0,1.09f,-.17f,.215f,.17f,.17f,p.hair,12); m.Box(0,1.205f,-.312f,.24f,.05f,.06f,p.hair); foreach(int s in new[]{-1,1}) m.Rock(s*.235f,1.20f,-.12f,.07f,.14f,.10f,p.hair,8); }
+            if(who==8 || who==9) for(int i=0;i<5;i++) { float t=i*1.25664f; m.Box(-.16f+.03f*(float)Math.Sin(t),.90f+.03f*(float)Math.Cos(t),-.285f,.03f,.055f,.03f,0xe0b659,0,0,-t*57.3f); }
+            return m;
+        }
+        public static Model HatOf(int who)
+        {
+            var p=All[who]; var m=new Model{round=true}; int c=p.brim,band=Mix(c,Ink,.55f);
+            switch(p.hat)
+            {
+                case Hat.Rancher: case Hat.Star: m.Post(0,0,1.50f,.045f,.53f,Mix(c,Ink,.08f),16,1.04f); m.Post(0,0,1.53f,.27f,.335f,c,14,.80f); m.Post(0,0,1.54f,.075f,.345f,band,14,.98f); m.Rock(0,1.80f,0,.26f,.05f,.13f,Mix(c,Ink,.12f),10); if(p.hat==Hat.Star) m.Rock(0,1.60f,-.34f,.045f,.045f,.03f,0xe0b659,8); break;
+                case Hat.Flat: m.Post(0,0,1.51f,.04f,.47f,Mix(c,Ink,.08f),16); m.Post(0,0,1.54f,.17f,.335f,c,14,.96f); m.Post(0,0,1.55f,.06f,.345f,band,14); break;
+                case Hat.Bowler: m.Post(0,0,1.51f,.045f,.42f,c,16,1.05f); m.Rock(0,1.58f,0,.335f,.24f,.335f,c,14); m.Post(0,0,1.54f,.06f,.345f,band,14); break;
+                case Hat.Tall: m.Post(0,0,1.51f,.045f,.44f,c,16,1.05f); m.Post(0,0,1.54f,.46f,.305f,c,16,1.06f); m.Post(0,0,1.55f,.08f,.315f,Mix(c,0x7a5a5a,.5f),16); break;
+                case Hat.Straw: m.Post(0,0,1.49f,.10f,.60f,c,16,.62f); m.Post(0,0,1.57f,.18f,.33f,Mix(c,0xffffff,.1f),14,.78f); m.Post(0,0,1.57f,.05f,.345f,0x8a3f34,14); break;
+                case Hat.Bonnet: m.Rock(0,1.44f,.06f,.40f,.40f,.36f,c,14); m.Post(0,-.12f,1.60f,.07f,.42f,Mix(c,0xffffff,.12f),14); m.Rod(P(0,1.46f,-.10f),P(0,1.54f,-.38f),.42f,.47f,Mix(c,0xffffff,.12f),14); m.Rock(0,1.30f,-.02f,.34f,.36f,.30f,p.skin,12); m.Box(0,1.02f,-.27f,.16f,.07f,.05f,c); break;
+                case Hat.Cap: m.Post(0,0,1.50f,.15f,.335f,c,14,1.05f); m.Post(0,0,1.64f,.03f,.36f,Mix(c,0xffffff,.08f),14); m.Post(0,0,1.51f,.05f,.345f,0x201c24,14); m.Box(0,1.515f,-.36f,.36f,.03f,.20f,0x201c24,12); m.Box(0,1.585f,-.35f,.12f,.07f,.03f,Brass); break;
+            }
+            return m;
+        }
+        public static Model Limb(int who,bool arm)
+        {
+            var p=All[who]; var m=new Model{round=true};
+            if(arm) { int sleeve=p.dress || who==6 || who==20?p.coat:who%3==0?p.coat:Mix(p.shirt,p.coat,.25f); m.Post(0,0,-.32f,.39f,.105f,sleeve,8,1.13f); m.Post(0,0,-.355f,.06f,.112f,Mix(sleeve,0xffffff,.3f),8); m.Rock(0,-.432f,0,.10f,.12f,.10f,p.skin,8); }
+            else { int c=p.dress?Mix(p.coat,Ink,.5f):p.pants; m.Box(0,-.21f,0,.18f,.45f,.205f,c); m.Box(0,-.43f,-.039f,.20f,.205f,.285f,Leather); m.Box(0,-.546f,-.042f,.21f,.047f,.285f,Ink); }
+            return m;
+        }
+        // Both legs with the knees bent, for chairs and benches.
+        public static Model Seated(int who)
+        {
+            var p=All[who]; var m=new Model{round=true}; int c=p.dress?p.coat:p.pants;
+            if(p.dress) { m.Rod(P(0,.50f,.02f),P(0,.47f,-.40f),.27f,.25f,c,12); m.Rod(P(0,.50f,-.36f),P(0,.12f,-.44f),.24f,.27f,c,12); }
+            foreach(int s in new[]{-1,1}) { if(!p.dress) { m.Rod(P(s*.125f,.53f,.02f),P(s*.13f,.52f,-.36f),.105f,.10f,c,9); m.Rod(P(s*.13f,.53f,-.35f),P(s*.13f,.14f,-.37f),.10f,.09f,c,9); } m.Box(s*.13f,.115f,-.40f,.20f,.17f,.30f,Leather); m.Box(s*.13f,.022f,-.40f,.21f,.045f,.30f,Ink); }
+            return m;
+        }
+        // For pictures: all in one piece, standing.
+        public static Model Figure(int who)
+        {
+            var m=Body(who); void Join(Model part,float x,float y,float roll) { float c=(float)Math.Cos(roll),s=(float)Math.Sin(roll); int first=m.points.Count; for(int i=0;i<part.points.Count;i++) { V v=part.points[i],n=part.normals[i]; m.points.Add(P(v.X*c-v.Y*s+x,v.X*s+v.Y*c+y,v.Z)); m.normals.Add(P(n.X*c-n.Y*s,n.X*s+n.Y*c,n.Z)); } m.colors.AddRange(part.colors); m.surface.AddRange(part.surface); m.part.AddRange(part.part); }
+            Join(HatOf(who),0,0,0); foreach(int s in new[]{-1,1}) { Join(Limb(who,true),s*.315f,.955f,s*.15f); Join(Limb(who,false),s*.124f,.581f,0); }
+            return m;
+        }
+        public static Model DogBody()
+        {
+            const int coat=0xa87440,pale=0xe6d3ac; var m=new Model{round=true};
+            m.Ball(0,.46f,.02f,.17f,.18f,.36f,coat); m.Ball(0,.42f,-.18f,.165f,.18f,.2f,pale); m.Ball(0,.64f,-.40f,.145f,.145f,.155f,coat); m.Ball(0,.60f,-.55f,.075f,.07f,.11f,pale); m.Ball(0,.625f,-.65f,.03f,.028f,.03f,Ink); m.Rod(P(0,.50f,-.22f),P(0,.62f,-.38f),.12f,.10f,coat,9);
+            foreach(int s in new[]{-1,1}) { m.Ball(s*.135f,.66f,-.36f,.045f,.12f,.075f,0x6d4526); m.Ball(s*.06f,.675f,-.525f,.02f,.024f,.016f,Ink); } m.Rod(P(0,.55f,.34f),P(0,.82f,.52f),.045f,.025f,coat,8); m.Ball(0,.84f,.53f,.04f,.06f,.04f,pale); return m;
+        }
+        public static Model DogLeg() { var m=new Model{round=true}; m.Rod(P(0,.04f,0),P(0,-.32f,0),.06f,.04f,0xa87440,8); m.Ball(0,-.345f,-.02f,.05f,.035f,.07f,0xe6d3ac); return m; }
+    }
+}

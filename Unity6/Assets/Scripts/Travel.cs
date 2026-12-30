@@ -9,7 +9,6 @@ namespace DryCreek
         static readonly Vector3 trunk=new(-1.91f,0,2.91f);
         Vector3 storagePoint;
         Plot storageAnchor;
-        readonly int[] conversations=new int[4];
         readonly HashSet<Loose> justDropped=new();
         readonly List<Transform> pickups=new();
 
@@ -34,7 +33,8 @@ namespace DryCreek
             view.Equip(tool,false);
             justDropped.Clear();
             Parcels(false);
-            if(Outdoors) { Stroll(); country=OnRanch?"River Ranch":InTown?"Dry Creek":""; }
+            if(Outdoors || next==Place.Indoors) Stroll();
+            if(Outdoors) { country=OnRanch?"River Ranch":InTown?"Dry Creek":""; }
             view.Draw(state,pos,face,false,false,0);
         }
 
@@ -43,20 +43,6 @@ namespace DryCreek
             Play("Hit2");
             noticeUntil=0;
             Change(next,destination,direction);
-        }
-
-        void Stroll()
-        {
-            for(int i=0;i<4;i++)
-            {
-                var actor=view.Person(i);
-                actor.gameObject.SetActive(state.minutes<1200);
-                float t=state.minutes*.026f+i*2;
-                actor.position=Street(-11+i*7+Mathf.Sin(t)*1.74f,.21f+Mathf.Cos(t*2)*1.53f);
-                var look=actor.position-pos;
-                actor.rotation=look.sqrMagnitude<4 && look.sqrMagnitude>.01f?
-                    Quaternion.LookRotation(look):Quaternion.Euler(0,-58*Mathf.Cos(t),0);
-            }
         }
 
         bool Interact(bool press)
@@ -68,12 +54,12 @@ namespace DryCreek
                 if(pos.z< -2.25f && Mathf.Abs(pos.x)<1.3f)
                 {
                     bool home=place==Place.Cabin;
-                    prompt=home?"E    Step outside":"E    Main Street";
+                    prompt=home || place==Place.Indoors?"E    Step outside":"E    Main Street";
                     if(press)
                     {
                         if(place==Place.Cellar) Door(Place.Cabin,trapdoor,Vector3.back);
                         else if(home) Door(Place.Ranch,new(-4.6f,0,.32f),Vector3.back);
-                        else Door(Place.Ranch,Street(MainStreet.Door(place==Place.Store?1:place==Place.Smithy?4:3),2.6f),Vector3.back);
+                        else LeaveTownRoom();
                     }
                 }
                 else if(place==Place.Cabin)
@@ -100,6 +86,7 @@ namespace DryCreek
                         if(press) { backpack=true; Play("Menu8"); }
                     }
                 }
+                else if(place==Place.Indoors) { int who=NearestPerson(2.2f); if(who>=0) TalkTo(who,press); }
                 else if(place==Place.Cellar && pos.z>-.59f)
                 {
                     prompt="E    Age cheese at the counter";
@@ -113,41 +100,7 @@ namespace DryCreek
                 }
                 return press && prompt!="";
             }
-            if(InTown)
-            {
-                if(riding) { NearHorse(press); return press; }
-                var at=pos-Street(0,0);
-                if(Mathf.Abs(Mathf.Abs(at.x)-19.43f)<1.48f && Mathf.Abs(at.z-1.47f)<1.53f)
-                {
-                    prompt="E    Read the sign";
-                    if(press) Tell(at.x<0?"West    /    The river ranch, 4 miles":"East    /    Badlands road washed out");
-                    return press;
-                }
-                int i=MainStreet.NearestDoor(at.x);
-                if(at.z>2 && at.z<3.8f && Mathf.Abs(at.x-MainStreet.Door(i))<1.4f)
-                {
-                    Place shop=i==1?Place.Store:i==4?Place.Smithy:Place.Workshop;
-                    bool open=(i==1 || i>=3) && RanchState.Open(shop,state.minutes);
-                    prompt=open?"E    "+MainStreet.Signs[i]:MainStreet.Signs[i]+
-                        (i==1?"    /    6 AM to 8 PM":i>=3?"    /    8 AM to 6 PM":"    /    Closed");
-                    if(press && open)
-                    {
-                        if(armed) Tell("Press Q to holster your revolver first.");
-                        else Door(shop,new(0,0,-2.77f),Vector3.forward);
-                    }
-                    return press;
-                }
-                if(NearHorse(press) || NearLivery(press)) return press;
-                for(int j=0;j<4;j++)
-                {
-                    var neighbor=view.Person(j);
-                    if(!neighbor.gameObject.activeSelf || (neighbor.position-pos).sqrMagnitude>3) continue;
-                    prompt="E    Talk to "+MainStreet.Folk[j];
-                    if(press) Tell(MainStreet.Folk[j]+"    /    "+MainStreet.Lines[j][armed?3:conversations[j]++%3],5);
-                    break;
-                }
-                return press;
-            }
+            if(InTown) return InTownKeys(press);
             if(!OnRanch) return Countryside(press);
             if(NearHorse(press)) return press;
             if(NearProduction(press)) return press;
@@ -221,6 +174,8 @@ namespace DryCreek
         void Drop(Stack stack,Vector3 location,bool leaveFirst)
         {
             if(stack.count==0) return;
+            // Nothing gets left on somebody else's floor.
+            if(place==Place.Indoors) { state.Add(stack.item,stack.count); Tell("Not in here."); return; }
             var d=new Loose { stack=stack,area=place,x=location.x,z=location.z };
             state.drops.Add(d);
             if(leaveFirst) justDropped.Add(d);
