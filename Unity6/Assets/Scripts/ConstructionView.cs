@@ -29,6 +29,7 @@ namespace DryCreek
 
         public void Blueprint(bool on)
         {
+            if(on && precipitation) precipitation.gameObject.SetActive(false);
             Selection(null);
             if(on && !gridLines)
             {

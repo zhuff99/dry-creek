@@ -82,9 +82,9 @@ namespace DryCreek
         // Time passes at the pace chosen in the settings, unless T is hurrying it along.
         void Pass(float dt,bool fast)
         {
-            float old=state.minutes;
-            state.Tick(dt,fast);
-            if(!fast && prefs.day>1) state.minutes=old+(state.minutes-old)/prefs.day;
+            bool dry=!state.Raining;
+            state.Tick(dt,fast,freeze?0:fast?1:1/prefs.day);
+            if(dry && state.Raining) Tell("Rain has watered the fields.",5);
         }
 
         void SettingsMenu()

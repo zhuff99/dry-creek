@@ -108,9 +108,9 @@ namespace DryCreek
             return state;
         }
 
-        public void Tick(float delta, bool fast)
+        public void Tick(float delta, bool fast,float clockRate=1)
         {
-            minutes += delta * (fast ? 50 : 10f / 7);
+            AdvanceMinutes(delta * (fast ? 50 : 10f / 7)*clockRate);
             rest -= delta;
             if (rest <= 0) energy = Math.Min(limit, energy + 14 * delta);
         }
@@ -184,6 +184,8 @@ namespace DryCreek
             }
             int cost = Cost(t);
             Exert(cost);
+            if((t==Tool.Hoe || t==Tool.Corn || t==Tool.Beans || t==Tool.HaySeed) && Raining)
+            { p.wet=true; p.dry=0; }
             switch (t)
             {
                 case Tool.Hoe: p.tilled = true; if(pastures?.Count>0) FindPastures(); break;
@@ -218,7 +220,6 @@ namespace DryCreek
             string news = "Day " + (++day) + "   |   Shipped +$" + shipment;
             if (fainted) news += "   |   Passed out -$" + penalty;
             if (lost > 0) news += "   |   Withered " + lost;
-            if (urgent > 0) news += "   |   Water " + urgent + " today!";
             if (repairs) { news += "   |   Well repaired"; well = true; repairs = false; }
             if(mending) { damage=0; foreach(var p in plots) p.broken=0; mending=false; news+="   |   Ranch mended"; }
             news+=BarnMorning()+HorseMorning();
@@ -227,6 +228,8 @@ namespace DryCreek
             if(damage>0) news+="   |   Drafts -"+(5*damage)+" stamina";
             rest = shipment = 0;
             minutes = 360;
+            if(SoakFields()>0) news+="   |   Rain watered the fields";
+            else if(urgent>0) news+="   |   Water "+urgent+" today!";
             if(SeasonDay==1) news+="   |   "+Season+(Winter?"    /    Herd indoors":" begins");
             if(SeasonIndex==2 && SeasonDay==4) news+="   |   Winter in 4 days    /    Store hay";
             if(turnout)

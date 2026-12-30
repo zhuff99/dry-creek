@@ -21,6 +21,7 @@ Shader "DryCreek/Frontier"
         CBUFFER_END
         float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
         float4 _Lamp,_Hall;
+        float4 _FrontSky, _FrontWind, _FrontAir; // cover, rain, fog, dust / snow, wind, lightning, dampness
         // Painted by Country.cs over everything outdoors: distance off the track, grass, red rock, height.
         TEXTURE2D(_CountryMap); SAMPLER(sampler_CountryMap);
         float4 _CountryBox;
@@ -75,7 +76,8 @@ Shader "DryCreek/Frontier"
             float t=_Time.y*1.55+dot(w.xz,float2(.42,.31));
             float gust=.55+.45*sin(_Time.y*.36+dot(w.xz,float2(.07,.05)));
             float2 push=float2(sin(t)+.42*sin(t*2.3+w.z*1.9),.6*cos(t*.83+w.x*1.3));
-            w.xz+=push*gust*(kind/.784)*.5*saturate(w.y-Land(w.xz).a);
+            push+=float2(.76,.18)*_FrontWind.y;
+            w.xz+=push*gust*(kind/.784)*(.5+.34*_FrontWind.y)*saturate(w.y-Land(w.xz).a);
             return w;
         }
 
@@ -151,6 +153,30 @@ Shader "DryCreek/Frontier"
                 return Noise(uv*float2(1.1,2.7)-flow)*.55+Noise(uv*float2(3.1,5.6)-flow*2.2+9)*.3+Noise(uv*float2(9,13)-flow*4)*.15;
             }
 
+            float RainRings(float2 at)
+            {
+                float2 tile=at*1.9;
+                float seed=Hash(floor(tile));
+                float age=frac(_Time.y*2.4+seed*15);
+                float r=length(frac(tile)-.5+.31*(float2(seed,frac(seed*81))-.5));
+                return (1-smoothstep(.012,.05,abs(r-age*.39)))*(1-age)*_FrontSky.y;
+            }
+
+            float3 Air(float3 color,float3 at,float reach)
+            {
+                float haze=max(smoothstep(38,165,reach)*.84,smoothstep(165,228,reach));
+                float mist=max(_FrontSky.z,_FrontSky.w*.88);
+                if(mist>.001)
+                {
+                    float distancePastPlayer=reach-distance(_WorldSpaceCameraPos,_Lamp.xyz);
+                    float bank=Noise(at.xz*.095-float2(.09,.014)*_Time.y);
+                    float density=.17+.19*bank+.68*smoothstep(-3,31,distancePastPlayer);
+                    haze=max(haze,saturate(density*mist));
+                }
+                color=lerp(color,_FrontAir.rgb,haze);
+                return color*(1+_FrontWind.z)+float3(.17,.22,.32)*_FrontWind.z;
+            }
+
             float3 Water(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
             {
                 float2 uv=w.xz;
@@ -173,6 +199,7 @@ Shader "DryCreek/Frontier"
                 float foam=smoothstep(.60,.70,lace+bank*.32-.12)*bank+smoothstep(.76,.82,lace)*.35*(creek?1:0);
                 color=lerp(color,float3(.80,.90,.90)*light*1.15,saturate(foam)*.72);
                 if(_Frost>.5) color=lerp(color,float3(.62,.78,.88)*light,smoothstep(.62,.9,edge+(h-.5)*.3)*.8);
+                if(_FrontSky.y>0) color+=RainRings(uv)*sky*.62;
                 return color;
             }
 
@@ -221,7 +248,9 @@ Shader "DryCreek/Frontier"
                 float3 sky=lerp(float3(.105,.150,.300),float3(.46,.545,.70),_SunUp);
                 sky=lerp(sky,float3(.56,.45,.52),_Evening*.55);
                 float3 bounce=lerp(float3(.060,.066,.125),float3(.40,.295,.205),_SunUp);
-                if(_Mode>.5) return half4(Water(w,toEye,sun,sky,clouds),solid);
+                sky*=lerp(float3(1,1,1),float3(.68,.78,.97),_FrontSky.x);
+                bounce*=1-.39*_FrontSky.x;
+                if(_Mode>.5) return half4(Air(Water(w,toEye,sun,sky,clouds),w,reach),solid);
 
                 float3 albedo=lerp(p.paint,float3(2,.32,.16),_Hurt);
                 if(ground && !earth) n=float3(0,1,0);
@@ -317,6 +346,18 @@ Shader "DryCreek/Frontier"
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
                 if(!ground) ambient*=lerp(.72,1,smoothstep(0,.7,up));
                 float3 color=albedo*(ambient+sun.color*key);
+                if(_FrontWind.w>0 && !leaf && !glow && !IsSoft(p.kind))
+                {
+                    float damp=_FrontWind.w*saturate(n.y);
+                    color*=1-damp*.32;
+                    if(ground)
+                    {
+                        float puddle=smoothstep(.56,.70,Fbm(w.xz*.52+14))*damp;
+                        float gleam=.17+.34*(1-saturate(dot(n,toEye)));
+                        color=lerp(color,color*.57+sky*gleam,puddle);
+                        if(_FrontSky.y>0) color+=RainRings(w.xz)*sky*(.07+.55*puddle);
+                    }
+                }
                 if(leaf)
                 {
                     float through=pow(saturate(dot(-toEye,sun.direction)*.5+.5),3);
@@ -340,11 +381,7 @@ Shader "DryCreek/Frontier"
                     lantern=max(lantern,saturate(1-distance(w,_Posts[i].xyz)/4.8));
                 float porch=_Range>.5?saturate(1-distance(w,float3(-4.6,1,2))/4.8):0;
                 color+=dark*albedo*float3(2.3,1.30,.50)*(lantern*lantern+porch*porch)*ao.indirectAmbientOcclusion;
-                float haze=max(smoothstep(38,165,reach)*.84,smoothstep(165,228,reach));
-                float3 air=lerp(float3(.050,.066,.165),float3(.84,.70,.56),_SunUp);
-                air=lerp(air,float3(.95,.42,.20),_Evening*.63);
-                air=lerp(air,float3(.62,.79,.94),_Frost*_SunUp);
-                return half4(lerp(color,air,haze),solid);
+                return half4(Air(color,w,reach),solid);
             }
             ENDHLSL
         }

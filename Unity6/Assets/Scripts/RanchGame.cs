@@ -21,7 +21,7 @@ namespace DryCreek
         bool backpack, selling, building, storing;
         float fade, summaryTime;
         string[] summary;
-        bool Panel => backpack || shopping || building || ledger || station!=null || journal;
+        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
         bool armed, aiming, shopping, attacked;
@@ -53,6 +53,8 @@ namespace DryCreek
             // Checks run without a sound.
             if(capture) AudioListener.pause=true;
             if(!capture) imported=LoadImported();
+            state.SoakFields();
+            imported?.SoakFields();
             cam=GetComponent<Camera>();
             sound=gameObject.AddComponent<AudioSource>();
             sound.playOnAwake=false;
@@ -93,6 +95,9 @@ namespace DryCreek
 
         void OnDestroy()
         {
+            if(rainLoop) Destroy(rainLoop.clip);
+            if(windLoop) Destroy(windLoop.clip);
+            if(thunder) Destroy(thunder);
             view?.Dispose();
             DisposeHud();
             if(chart) Destroy(chart);
@@ -227,7 +232,7 @@ namespace DryCreek
 
         void ClosePanels()
         {
-            journal=shopping=backpack=building=selling=storing=ledger=false;
+            forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
             drag=-1;
             view.Selection(null);
@@ -277,6 +282,12 @@ namespace DryCreek
             }
             if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
+            if(forecastOpen)
+            {
+                if(Input.GetKeyDown(KeyCode.V) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E)) ClosePanels();
+                return;
+            }
+            if(!paused && !mapOpen && !Panel && Input.GetKeyDown(KeyCode.V)) { OpenForecast(); return; }
             if(journal)
             {
                 if(Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E)) ClosePanels();
@@ -321,7 +332,6 @@ namespace DryCreek
             cooldown-=dt; grace-=dt; reload-=dt;
             float old=state.minutes;
             Pass(dt,Input.GetKey(KeyCode.T));
-            if(freeze) state.minutes=old;
             if(state.minutes>=1560 || state.health<=0) { Dawn(true); return; }
             if(old<RanchState.Dusk && state.minutes>=RanchState.Dusk && state.turnout && !state.Winter)
                 Tell("Dusk    /    The herd is back in the barn.",4);

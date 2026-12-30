@@ -334,6 +334,8 @@ namespace DryCreek
             float hour=state.minutes/60;
             float light=Mathf.SmoothStep(0,1,Mathf.Clamp01((21-hour)/2.35f)) * Mathf.Clamp01(.84f+(hour-6)*.3f);
             float amber=Mathf.Clamp01((Mathf.Abs(hour-13)-4)/3)*light;
+            float cover=DrawWeather(state,pos,outdoors,dt,ref light,ref amber);
+            if(preview) Shader.SetGlobalVector("_FrontAir",new Vector4(.84f,.70f,.56f,1));
             Shader.SetGlobalInt("_PostCount",outdoors && light<1?LightLamps(pos):0);
             Shader.SetGlobalFloat("_SunUp",light);
             Shader.SetGlobalFloat("_Evening",amber);
@@ -350,19 +352,22 @@ namespace DryCreek
                 float track=Mathf.Round(hour*30)/30;
                 sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(25,64,Mathf.Clamp01(1-Mathf.Abs(track-13)/8)),(13-track)*10,0);
                 sun.color=Color.Lerp(new Color(1,.965f,.89f),new Color(1,.66f,.38f),amber);
-                sun.intensity=light*1.5f;
+                sun.intensity=light*1.5f*(1-.77f*cover);
+                sun.color=Color.Lerp(sun.color,new Color(.68f,.81f,1),cover);
                 float moon=Mathf.Clamp01((hour-20.6f)/1.1f);
                 if(moon>0 && light<.12f)
                 {
                     // The moon takes over the one lamp once the sun is too low to notice.
                     sun.transform.rotation=Quaternion.Euler(52,-34,0);
                     sun.color=new Color(.50f,.66f,1);
-                    sun.intensity=.52f*moon*(1-light/.12f);
+                    sun.intensity=.52f*moon*(1-light/.12f)*(1-cover*.8f);
                 }
                 // The same air the shader fades distant hills into.
                 var air=Color.Lerp(new Color(.050f,.066f,.165f),new Color(.84f,.70f,.56f),light);
                 air=Color.Lerp(air,new Color(.95f,.42f,.20f),amber*.63f);
                 if(outdoors && state.Winter) air=Color.Lerp(air,new Color(.62f,.79f,.94f),light);
+                air=WeatherAir(air,light);
+                Shader.SetGlobalVector("_FrontAir",air);
                 camera.backgroundColor=air.gamma;
                 lift=Mathf.MoveTowards(lift,SaddleLift*.6f,dt*2);
                 center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift+ground),dt<=0?1:1-Mathf.Exp(-dt*8));
@@ -408,14 +413,14 @@ namespace DryCreek
             // Nobody can see the windmill from town.
             if(Country.RanchDistance(pos.x,pos.z)>110) return;
             DrawPastures(dt);
-            foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*39);
+            foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*(39+Wind*95));
             Scatter(dt);
-            rotor.Rotate(0,0,-dt*43);
+            rotor.Rotate(0,0,-dt*(43+Wind*112));
             DrawAmbience(light,pos);
             for(int i=0;i<smoke.Length;i++)
             {
                 float t=Mathf.Repeat(Time.time*.31f+i/(float)smoke.Length,1);
-                smoke[i].position=new(-3.03f+t*t*1.42f,4.35f+t*2.13f,5.23f+t*.2f);
+                smoke[i].position=new(-3.03f+t*t*(1.42f+Wind*3),4.35f+t*(2.13f-Wind),5.23f+t*.2f);
                 smoke[i].localScale=Vector3.one*(.42f+t*1.35f);
                 Fade(smoke[i],Mathf.Min(1,t*7)*(1-t)*.72f);
             }

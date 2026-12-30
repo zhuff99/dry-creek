@@ -9,6 +9,7 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 - **God mode** prevents bites and restores health, stamina, water and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
+- Pick a weather condition in **F2** to try it immediately in your test ranch. **Auto** restores the seasonal forecast. A test shower waters the test fields only.
 - Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
 
 ## Field guide and settings
@@ -16,6 +17,14 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 Press **H** for the field guide, a leather book with a tab for each part of the game: starting out, controls, farming, clearing, building, animals, goods, the horse, the town, the country, danger and the seasons. Its checklist ticks itself off as you play. The pages read prices, recipes and tool levels from the game, and the pictures are taken from the game's own models the first time the book opens. The words are in `GuidePages.cs` and the binding is in `GuideBook.cs`.
 
 Press **Escape** for the settings: volume for everything, music and effects, camera speed and direction, full screen, vsync, text size and the length of a day. They are kept in `settings.json` beside the saves and apply to every ranch. Both menus pause the game and open from the title screen.
+
+## Weather and watering
+
+Press **V** or click the weather symbol below your money to check today and tomorrow. The forecast pauses time. Conditions can change at 6 AM, 10 AM, 2 PM, 6 PM and 10 PM. Reloading the same morning keeps the forecast. On a new ranch, the first rain arrives at 2 PM.
+
+Rain and thunderstorms water every tilled plot, including corn, beans, hay and bare tilled soil. You can be indoors or away from the ranch. Newly tilled soil also gets wet while it rains. Water stays in the soil until dawn and counts once toward growth. No water or stamina is spent on automatic watering.
+
+Watch for fog on cool mornings, dust storms in summer and fall, and snow in winter. Snow leaves your fields dry. Keep watering corn and beans by hand through winter. The **Effects** slider controls rain, wind and thunder.
 
 ## Keep a horse
 
@@ -149,6 +158,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | --- | --- |
 | WASD | Walk relative to the camera |
 | J | Open the town journal, check goods and deadlines, or turn in a delivery. Time pauses while reading. |
+| V | Check today's weather and tomorrow's forecast. |
 | Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
 | M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
 | Right click with hoe | Return empty tilled soil to bare ground for construction |

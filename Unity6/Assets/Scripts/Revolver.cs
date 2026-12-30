@@ -62,10 +62,10 @@ namespace DryCreek
             if(Action(5,"Heal")) state.health=10;
             if(Action(6,"Tire 25")) state.energy=Mathf.Max(0,state.energy-25);
             if(Action(7,"Rest")) state.energy=state.limit=100;
-            if(Action(8,"+1 hour")) state.minutes+=60;
+            if(Action(8,"+1 hour")) state.AdvanceMinutes(60);
             if(Action(9,"+$100")) state.cash+=100;
             if(Action(10,"+10 wood")) state.Add(Tool.Wood,10);
-            if(Action(11,"Night")) state.minutes=1310;
+            if(Action(11,"Night")) state.AdvanceMinutes(1310-state.minutes);
         }
 #endif
     }

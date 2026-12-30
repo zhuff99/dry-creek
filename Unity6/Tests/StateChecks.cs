@@ -193,10 +193,65 @@ static class StateChecks
         }
     }
 
+    static void WeatherChecks()
+    {
+        var skies=new HashSet<Sky>();
+        for(int d=1;d<=112;d++)
+        for(int b=0;b<Weather.Count;b++)
+        {
+            var sky=Weather.Forecast(d,b);
+            skies.Add(sky);
+            bool winter=(d-1)/7%4==3;
+            if(winter && Weather.Waters(sky) || !winter && sky==Sky.Snow || sky!=Weather.Forecast(d,b))
+                Check(false,"Seasonal forecast day "+d);
+        }
+        Check(skies.Count==7 && !skies.Contains(Sky.Auto),"All seven seasonal weather conditions");
+        var s=RanchState.Start(); var p=s.At(3,-4);
+        s.Work(p,Tool.Corn); p.dry=2;
+        int can=s.water; float energy=s.energy;
+        s.AdvanceMinutes(479);
+        Check(!s.Raining && p.Thirsty,"Still dry before the shower");
+        s.Tick(.1f,true,0);
+        Check(!s.Raining && !p.wet,"Frozen clock cannot trigger a shower");
+        s.AdvanceMinutes(1);
+        Check(s.Raining && p.wet && p.dry==0 && s.water==can && s.energy==energy &&
+            s.plots.TrueForAll(t=>t.tilled==t.wet),"Rain waters all tilled plots without spending water or energy");
+        Check(!s.Work(p,Tool.Water) && s.SoakFields()==0,"Rain cannot double water a plot");
+        var fresh=s.At(4,-5); s.Add(Tool.HaySeed,1);
+        Check(s.Work(fresh,Tool.Hoe) && fresh.wet && s.Work(fresh,Tool.HaySeed) && fresh.wet,"Till and sow hay during rain");
+        s.AdvanceMinutes(241);
+        Check(!s.Raining && p.wet && fresh.wet,"Soil stays damp after rain");
+        s.Dawn(false);
+        Check(p.growth==1 && fresh.growth==1 && !p.wet,"A shower counts as one day of watering");
+        var jump=RanchState.Start();
+        jump.AdvanceMinutes(850);
+        Check(jump.At(3,-4).wet && !jump.Raining,"Time skip through a whole shower");
+        var storm=RanchState.Start(); storm.testSky=Sky.Storm; storm.water=0;
+        Check(storm.SoakFields()>0 && storm.Work(storm.At(3,-4),Tool.Beans) && storm.At(3,-4).wet,"Thunderstorm waters beans with an empty can");
+        storm.Dawn(false);
+        Check(storm.At(3,-4).growth==1 && storm.At(3,-4).wet,"Morning storm waters the next day too");
+        var morning=RanchState.Start();
+        morning.day=9; morning.minutes=1310;
+        var thirsty=morning.At(3,-3); thirsty.dry=1;
+        var report=morning.Dawn(false);
+        Check(morning.Raining && thirsty.wet && thirsty.dry==0 && report.Contains("Rain watered") &&
+            !report.Contains(" today!"),"Dawn shower replaces the stale water warning");
+        var trip=RanchState.Start(); trip.minutes=815;
+        trip.Pan();
+        Check(trip.Raining && trip.At(4,-4).wet,"Panning through a weather change waters the ranch");
+        foreach(var kind in new[]{Sky.Dust,Sky.Snow,Sky.Fog,Sky.Cloudy,Sky.Clear})
+        {
+            var dry=RanchState.Start(); dry.testSky=kind;
+            Check(dry.SoakFields()==0 && !dry.At(3,-4).wet,kind+" leaves soil dry");
+        }
+    }
+
     public static void Main()
     {
+        WeatherChecks();
         TownWork();
         var s = RanchState.Start(false);
+        s.testSky=Sky.Clear; // The drought test needs four consecutive dry days.
         Plot p = s.At(3, -4);
         Check(s.water == 20 && s.cash == 150 && s.day == 1, "Fresh ranch");
         foreach (var a in s.Plan(p, Tool.Corn, true, true)) s.Work(a, Tool.Corn);

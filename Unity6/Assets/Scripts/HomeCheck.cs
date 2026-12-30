@@ -686,6 +686,7 @@ namespace DryCreek
                 else if(page<Spreads.Length && (frame-904)%4==0) { spread_=page; flipAt=-9; }
                 else if(page<Spreads.Length && (frame-904)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
+            if(motion>195) { CheckWeather(motion-195,Require); return; }
             if(motion>0)
             {
                 const float dt=1f/60;
@@ -703,7 +704,6 @@ namespace DryCreek
                 if(motion==195)
                 {
                     Require(groundSpeed>12 && riding && sprinting,"rider and horse at full stride");
-                    Debug.Log("Home route PASSED"); Application.Quit(0);
                 }
                 return;
             }
@@ -711,6 +711,70 @@ namespace DryCreek
             if(frame>430) HorseTick(1f/60);
             view.Draw(state,pos,face,false,aiming,1f/60);
             if(designing) view.Survey(focus,zoom,angle,shelf==3);
+        }
+
+        int thunderCues;
+        void CheckWeather(int frame,Action<bool,string> require)
+        {
+            switch(frame)
+            {
+                case 1:
+                    title=true; EnterDev(); devOpen=false;
+                    Change(Place.Cabin,Bedside,Vector3.back);
+                    state.minutes=839;
+                    var plant=state.At(3,-3); plant.wet=false; plant.dry=2;
+                    int can=state.water;
+                    Pass(.1f,true);
+                    require(plant.wet && plant.dry==0 && state.water==can && state.Raining,"rain waters ranch from indoors");
+                    require(!view.Falling,"no indoor precipitation");
+                    state.minutes=900;
+                    Change(Place.Ranch,new(0,0,-4),Vector3.back);
+                    view.Orbit(22,-7,3); noticeUntil=bannerUntil=0;
+                    break;
+                case 8:
+                    require(Resources.Load<Shader>("Precipitation").isSupported,"weather shader supported by player");
+                    require(view.Falling && view.Rain>0,"rain visible in the yard");
+                    ScreenCapture.CaptureScreenshot("weather-rain.png"); break;
+                case 9: OpenForecast(); break;
+                case 12: ScreenCapture.CaptureScreenshot("weather-forecast.png"); break;
+                case 13:
+                    ClosePanels(); TestWeather(Sky.Storm);
+                    require(Decode(JsonUtility.ToJson(state)).testSky==Sky.Auto,"test weather stays out of saves");
+                    break;
+                case 20: ScreenCapture.CaptureScreenshot("weather-storm.png"); break;
+                case 21: TestWeather(Sky.Clear); require(!view.Falling && state.At(3,-3).wet,"fields stay wet in clearing weather"); break;
+                case 24: ScreenCapture.CaptureScreenshot("weather-clear.png"); break;
+                case 25: TestWeather(Sky.Fog); break;
+                case 29: ScreenCapture.CaptureScreenshot("weather-fog.png"); break;
+                case 30: TestWeather(Sky.Dust); break;
+                case 34: ScreenCapture.CaptureScreenshot("weather-dust.png"); break;
+                case 35: state.day=22; TestWeather(Sky.Snow); break;
+                case 39: ScreenCapture.CaptureScreenshot("weather-snow.png"); break;
+                case 40: TestWeather(Sky.Auto); devOpen=true; break;
+                case 43: ScreenCapture.CaptureScreenshot("weather-tools.png"); break;
+                case 44:
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-weatherPreview")>=0)
+                    {
+                        devOpen=false; state.day=1; TestWeather(Sky.Storm);
+                        Time.captureFramerate=20;
+                    }
+                    break;
+            }
+            if(frame>=44)
+            {
+                if(devOpen || frame>=237)
+                {
+                    LeaveDev();
+                    require(state.testSky==Sky.Auto && !sandbox,"forecast restored after test");
+                    Debug.Log("Home route PASSED"); Application.Quit(0); return;
+                }
+                view.Draw(state,pos,face,false,false,.05f);
+                if(frame>=170 && frame<234) ScreenCapture.CaptureScreenshot("squall-"+(frame-170)+".png");
+                if(view.TakeThunder()) thunderCues++;
+                if(frame==232) require(thunder && thunderCues==1,"one delayed thunder cue in storm preview");
+                return;
+            }
+            view.Draw(state,pos,face,false,false,1f/60);
         }
 
         void CheckRiding(Action<bool,string> require)

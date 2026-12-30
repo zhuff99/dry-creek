@@ -160,12 +160,13 @@ namespace DryCreek
             float until=state.minutes+minutes;
             if(until>=1560)
             {
+                state.AdvanceMinutes(1560-state.minutes);
                 state.Dawn(false);
                 until=Mathf.Max(360,until-1440);
                 ResetAnimals(); view.NewDay(state);
                 Change(Place.Cabin,Bedside,Vector3.back);
             }
-            state.minutes=until;
+            state.AdvanceMinutes(until-state.minutes);
             devNote=state.Season+"   "+state.SeasonDay+"   /   Day "+state.day+"   /   "+Clock();
             view.Draw(state,pos,face,false,false,0);
         }
@@ -251,8 +252,8 @@ namespace DryCreek
                 Change(Place.Ranch,to,Vector3.forward); devNote=n==0?"Main Street.":Country.Sites[n-1].name+".";
             }
             if(Key(2,5,"Reset to demo ranch","›")) DemoRanch();
-            Center(y+451,devNote,15,Gold);
-            Center(y+484,"God mode restores health, stamina, water and ammo. The panel pauses play.",15,Muted);
+            WeatherControls(x+26,y+437);
+            Center(y+485,devNote,15,Gold);
             if(Button(new(x+26,y+535,418,49),wasTitle?"Discard test and return to title":"Discard test and resume ranch","›")) { LeaveDev(); return; }
             if(Button(new(x+457,y+535,417,49),"Play test ranch","F2")) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
         }

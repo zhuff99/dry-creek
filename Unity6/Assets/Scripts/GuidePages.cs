@@ -23,7 +23,7 @@ namespace DryCreek
             (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,BoardPage,JournalPage),
             (9,Trails,Places),
             (10,Nights,Gunplay),
-            (11,DayPage,YearPage)};
+            (11,DayPage,YearPage),(11,WeatherPage,RainPage)};
         (int tab,Action left,Action right)[] spreads;
 
         void Frontispiece()
@@ -443,6 +443,24 @@ namespace DryCreek
             Point("Work uses it up. It comes back when you stop for a moment.");
             Point("The <b>white mark</b> on the bar is the most you can get back to. Hard work lowers it until you sleep.");
             Point("Walking, running, riding and shooting are free.");
+        }
+
+        void WeatherPage()
+        {
+            Heading("Watching the sky");
+            Para("Press <b>V</b> or click the weather under your money to see today and tomorrow. The clock stops while you read.");
+            Point("Look for a change at 6 AM, 10 AM, 2 PM, 6 PM and 10 PM. A front can stay for several hours.");
+            Point("Expect showers in spring, dust on hot summer afternoons, mist on fall mornings and snow in winter.");
+            Point("When thunder rolls over the hills, watch the windmills and the cottonwoods.");
+        }
+
+        void RainPage()
+        {
+            Heading("A day off watering");
+            Para("Rain and thunderstorms water every tilled plot on your ranch. You can be in town or indoors when the clouds open.");
+            Point("Soil stays wet until morning. Till new ground while it rains and it will be wet too.");
+            Point("A shower saves thirsty crops and uses no water from the can. A crop grows at most once a night.");
+            Point("Snow, dust and fog leave the soil dry. Keep watering corn and beans through winter.");
         }
 
         void YearPage()

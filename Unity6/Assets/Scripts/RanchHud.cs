@@ -39,6 +39,7 @@ namespace DryCreek
             foreach(var photo in photos) if(photo) Destroy(photo);
             if(serif) Destroy(serif);
             if(sans) Destroy(sans);
+            foreach(var icon in skyIcons) if(icon) Destroy(icon);
         }
 
         bool PointerOnHud()
@@ -49,7 +50,7 @@ namespace DryCreek
             Vector2 mouse=Input.mousePosition;
             return mouse.y<130*Scale && Mathf.Abs(mouse.x-Screen.width/2f)<310*Scale || mouse.y<58*Scale && mouse.x<314*Scale ||
                    mouse.y>Screen.height-108*Scale && mouse.x<275*Scale ||
-                   mouse.y>Screen.height-160*Scale && mouse.x>Screen.width-235*Scale;
+                   mouse.y>Screen.height-196*Scale && mouse.x>Screen.width-235*Scale;
         }
 
         static void Fill(Rect rect,Color c)
@@ -128,10 +129,10 @@ namespace DryCreek
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             if(devOpen) { DevPanel(); GUI.matrix=old; return; }
-            if(sandbox)
+            if(sandbox && !forecastOpen)
             {
-                Fill(new Rect(Width-258,153,234,36),Ebony);
-                Text(Width-254,158,226,"F2   TEST   /   SAVING OFF",14,Ocean,true,TextAnchor.MiddleCenter);
+                Fill(new Rect(Width-258,198,234,36),Ebony);
+                Text(Width-254,203,226,"F2   TEST   /   SAVING OFF",14,Ocean,true,TextAnchor.MiddleCenter);
             }
             if(title) { if(settingsOpen) SettingsMenu(); else if(guideOpen) Guide(); else Title(); GUI.matrix=old; return; }
             if(designing) { DesignHud(); GUI.matrix=old; return; }
@@ -143,6 +144,7 @@ namespace DryCreek
             }
             if(paused) { if(settingsOpen) SettingsMenu(); else Guide(); GUI.matrix=old; return; }
             if(journal) { JournalHud(); GUI.matrix=old; return; }
+            if(forecastOpen) { ForecastHud(); GUI.matrix=old; return; }
             Frame(24,22,241,126);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);
@@ -190,6 +192,7 @@ namespace DryCreek
                 }
                 CornerKeys();
                 JournalShortcut();
+                WeatherShortcut();
                 if(armed)
                 {
                     Vector2 cursor=Event.current.mousePosition;

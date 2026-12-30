@@ -330,9 +330,7 @@ namespace DryCreek
         {
             if(Input.GetKeyDown(KeyCode.Escape) || state.minutes>=LiveryClose) { LeaveLivery(); return; }
             if(state.horse.owned && Input.GetKeyDown(KeyCode.Return)) NameHorse();
-            float old=state.minutes;
             Pass(dt,false);
-            if(freeze) state.minutes=old;
             Stroll(); HorseTick(dt);
             view.Draw(state,pos,face,false,false,dt);
         }

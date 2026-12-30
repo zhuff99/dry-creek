@@ -184,7 +184,7 @@ namespace DryCreek
         void Dust(bool here,float dt)
         {
             puffWait-=dt;
-            bool wet=ranch.Winter;
+            bool wet=ranch.Winter || Rain>0 || Snow>0;
             if(here && horseSpeed>4 && puffWait<=0)
             {
                 puffWait=galloping?.055f:.12f;
@@ -274,7 +274,7 @@ namespace DryCreek
 
         void DrawAmbience(float light,Vector3 pos)
         {
-            bool warm=light<.35f && !ranch.Winter;
+            bool warm=light<.35f && !ranch.Winter && Rain+DustLoad+Snow<.05f;
             for(int i=0;i<sparks.Length;i++)
             {
                 float t=Time.time*.23f+i*7.3f;
@@ -292,7 +292,7 @@ namespace DryCreek
                 float cycle=Time.time*.024f+i*.47f,t=Mathf.Repeat(cycle,1);
                 float x=Mathf.Lerp(-36,36,t),hop=Mathf.Abs(Mathf.Sin(Time.time*2.3f+i));
                 float z=(i==0?-.55f:-17.1f)+Mathf.Sin(t*19)*.3f;
-                weeds[i].gameObject.SetActive(!ranch.Winter);
+                weeds[i].gameObject.SetActive(!ranch.Winter && Rain+Snow<.05f);
                 weeds[i].position=new(x,.31f+hop*.26f,z);
                 weeds[i].rotation=Quaternion.Euler(0,0,-x*150);
             }

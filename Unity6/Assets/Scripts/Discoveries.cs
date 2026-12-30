@@ -47,7 +47,7 @@ namespace DryCreek
         public bool Soak()
         {
             if(soaked==day) return false;
-            soaked=day; minutes+=60;
+            soaked=day; AdvanceMinutes(60);
             energy=limit=Math.Max(limit,100-5*damage); health=10;
             return true;
         }
@@ -59,7 +59,7 @@ namespace DryCreek
             if(panned==day) return "This gravel is worked out until tomorrow.";
             if(energy<PanCost || limit<PanCost) return "You're too tired to pan.";
             if(Room(Tool.Nugget)<1) return "Make room in your backpack first.";
-            panned=day; minutes+=30; Exert(PanCost);
+            panned=day; AdvanceMinutes(30); Exert(PanCost);
             if(RanchLand.Noise(day,17,95)>.5f) return "Nothing but gravel today.";
             Add(Tool.Nugget,1);
             return "Color in the pan!    /    +1 gold nugget";
