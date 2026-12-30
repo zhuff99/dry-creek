@@ -362,21 +362,20 @@ namespace DryCreek
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
             aiming=Outdoors && !InTown && !Panel && armed && Input.GetMouseButton(1);
-            if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.C)) view.ResetCamera(pos);
-            bool orbit=!Panel && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
-            if(!Panel) view.Orbit(orbit?Input.GetAxisRaw("Mouse X")*4*prefs.turn:0,orbit?Input.GetAxisRaw("Mouse Y")*(prefs.invert?3:-3)*prefs.turn:0,Input.mouseScrollDelta.y*1.28f*prefs.zoom);
+            bool orbit=CameraInput();
 
-            Vector3 move=Vector3.ClampMagnitude(view.Forward*Input.GetAxisRaw("Vertical")+view.Right*Input.GetAxisRaw("Horizontal"),1);
+            Vector3 move=TravelInput(Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"));
             Vector3 before=pos;
             MoveRancher(move,dt,Shift && !Input.GetMouseButton(0) && !Panel);
             if(waypoint.HasValue && Outdoors && (pos-waypoint.Value).sqrMagnitude<(OnRanch?2.25f:12)) waypoint=null;
-            if(move.sqrMagnitude>.01f && cooldown<=0) face=(pos-before).sqrMagnitude>.000001f?(pos-before).normalized:move.normalized;
+            if(move.sqrMagnitude>.01f && cooldown<=0)
+            {
+                var travel=pos-before;
+                face=travel.sqrMagnitude<.000001f || !riding && Vector3.Dot(travel,move)<0?move.normalized:travel.normalized;
+            }
 
-            Ray ray=cam.ScreenPointToRay(Input.mousePosition);
-            float level=Outdoors?Country.Ground(pos.x,pos.z):0;
-            var plane=new Plane(Vector3.up,-level-(aiming?.57f:0));
-            Vector3 aim=plane.Raycast(ray,out float d) ? ray.GetPoint(d) : pos+face;
-            aim.y=0;
+            if(view.Following) view.Track(pos,aiming,sprinting,dt);
+            Vector3 aim=PointAt(cam.ScreenPointToRay(Pointer),LookMode);
             bool overHud=PointerOnHud() || orbit;
             target="";
             if(Outdoors || place==Place.Indoors) Stroll();
@@ -401,24 +400,29 @@ namespace DryCreek
         }
 
         bool sprinting;
-        float footSpeed;
+        Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)
         {
             if(riding) { Ride(move,dt,fast); return; }
             bool careful=aiming || armed && reload>0;
             sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
             float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1)*Wading;
-            // Substep fast travel so even narrow rails stop a sprint on a slow frame.
-            // A quick push off and a softer change into sprint, with no coasting on release.
-            if(move.sqrMagnitude<.0001f) { footSpeed=0; return; }
-            footSpeed=Mathf.MoveTowards(footSpeed,speed,dt*(speed>footSpeed?86:104));
-            Vector3 delta=move*footSpeed*dt;
-            int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
-            delta/=n;
-            for(int i=0;i<n;i++)
+            // Accelerate the actual motion vector, not just its length. Integrate in
+            // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
+            Vector3 goal=move*speed;
+            bool brake=goal.sqrMagnitude<.0001f;
+            for(float time=dt;time>0;time-=.0125f)
             {
+                float step=Mathf.Min(time,.0125f);
+                bool reverse=Vector3.Dot(footVelocity,goal)<0;
+                float rate=brake?80:reverse?96:sprinting?68:38;
+                footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
+                if(footVelocity.sqrMagnitude<.0001f && brake) break;
+                Vector3 delta=footVelocity*step;
                 if(!Solid(pos+Vector3.right*delta.x) && !Bumps(pos+Vector3.right*delta.x)) pos.x+=delta.x;
+                else footVelocity.x=0;
                 if(!Solid(pos+Vector3.forward*delta.z) && !Bumps(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
+                else footVelocity.z=0;
             }
         }
 
@@ -477,7 +481,7 @@ namespace DryCreek
                 return;
             }
             // A tall crop projects over the soil behind it at low camera angles.
-            Ray ray=cam.ScreenPointToRay(Input.mousePosition);
+            Ray ray=LookMode?new Ray(aim+Vector3.up*6,Vector3.down):cam.ScreenPointToRay(Pointer);
             float first=float.PositiveInfinity;
             int cx=Mathf.RoundToInt(pos.x),cz=Mathf.RoundToInt(pos.z);
             for(int x=cx-3;x<=cx+3;x++)

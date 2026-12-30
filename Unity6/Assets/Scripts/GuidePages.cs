@@ -38,9 +38,9 @@ namespace DryCreek
         void FirstDay()
         {
             Heading("Your first day");
-            Step(1,"<b>Pick the ripe crops</b> south of the house. Point at one and left click.");
+            Step(1,"<b>Pick ripe crops</b> south of the house. Look down or hold Alt to point, then left click.");
             Step(2,"<b>Till bare ground.</b> Press 1 for the hoe and left click.");
-            Step(3,"<b>Sow a seed.</b> Pick seeds from the bar along the bottom and click the tilled soil.");
+            Step(3,"<b>Sow a seed.</b> Select seeds with 3 or 4 and click the tilled soil.");
             Step(4,"<b>Water it</b> once a day with the watering can. Fill the can at the creek or the pond with E.");
             Step(5,"<b>Ship your harvest.</b> Press Shift + E at the crate by the house. The money comes in the morning.");
             Step(6,"<b>Go to bed after 8 PM.</b> Press E at the porch, then E at the bed. Sleeping is what saves the game.");
@@ -68,10 +68,12 @@ namespace DryCreek
         void KeysFoot()
         {
             Heading("Getting around");
-            Keys("W A S D","Walk"); Keys("Shift","Hold to run. It costs no energy.");
-            Keys("E","Use whatever is in front of you: doors, people, water, the crate, your bed");
+            Keys("W A S D","Walk relative to the camera"); Keys("Shift","Hold to run. It costs no energy.");
+            Keys("E","Use doors, wells, the crate or your bed");
             Keys("Tab","Open your pack. You can still walk."); Keys("M","Map. Tab switches between the ranch and the country.");
-            Keys("Middle_mouse","Hold and drag to turn the camera"); Keys("Wheel","Zoom in and out"); Keys("C","Put the camera back");
+            Keys("Mouse","Look around outdoors"); Keys("Alt","Hold for the pointer and tool bar");
+            Keys("F5","Overhead view. Drag the middle mouse button to orbit.");
+            Keys("Wheel","Zoom in and out"); Keys("C","Center the camera behind you");
             Keys("T","Hold to hurry time along"); Keys("H","This book"); Keys("Esc","Settings, or close what is open");
         }
 
@@ -79,7 +81,7 @@ namespace DryCreek
         {
             Heading("Working and carrying");
             Keys("1 to 9","Choose a tool or seed from the bar");
-            Keys("Left_click","Use the tool in your hand. Hold it to keep working.");
+            Keys("Left_click","Work the highlighted plot. Look down to reach closer soil.");
             Keys("Shift + Left_click","Hoe, sow, water or mow three plots in a row",190);
             Keys("Right_click","With the hoe: turn empty tilled soil back into bare ground");
             Keys("E","At the crate: ship what you're holding"); Keys("Shift + E","At the crate: ship the whole harvest");

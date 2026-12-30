@@ -13,6 +13,7 @@ namespace DryCreek
         float reach=1;              // 0 with the hand at the holster, 1 with it back in front.
         float aimed,gait,stride,kick,kickSpeed,loading,loadWait,cocked,drumTurn,drumGoal,sinceShot=9;
         Vector3 lastStep;
+        float cornerLean;
 
         // 0 holstered or carried low, 1 leveled, above 1 while it kicks.
         public float GunLevel => aimed*reach*(1+Mathf.Max(0,kick)*.02f);
@@ -124,7 +125,8 @@ namespace DryCreek
             float lean=-(3+stride*9)*blend*(1-raise);
             float sway=Mathf.Sin(beat)*blend;
             float bob=blend*(-.046f-.027f*Mathf.Cos(2*beat-.4f)+stride*.02f)+breath*.006f;
-            body.localRotation=Quaternion.Euler(lean+kick*.16f,brace-step*.14f*(1-raise),-sway*2);
+            cornerLean=Toward(cornerLean,Following && !aiming && !riding?local.x*stride*10:0,10,dt);
+            body.localRotation=Quaternion.Euler(lean+kick*.16f,brace-step*.14f*(1-raise),-sway*2-cornerLean);
             // Pivot about the belt instead of tipping the whole figure around its feet.
             body.localPosition=new Vector3(.018f*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
             for(int i=0;i<2;i++)

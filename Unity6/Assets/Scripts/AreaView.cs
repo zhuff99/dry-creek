@@ -69,6 +69,8 @@ namespace DryCreek
             held.gameObject.SetActive(!Rooms.Inside(place));
             tracer.gameObject.SetActive(false);
             Selection(null);
+            Following=false;
+            if(skyBox) skyBox.gameObject.SetActive(false);
             ResetCamera(pos);
             if(!Rooms.Inside(next) && Country.Town(pos.x,pos.z)) yaw=0;
             if(Rooms.Inside(next)) { yaw=0; pitch=41; }

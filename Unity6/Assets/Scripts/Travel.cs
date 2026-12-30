@@ -25,12 +25,13 @@ namespace DryCreek
             }
             else { called=spooked=0; stray=HorseAt; }
             pace=riding?direction*4:Vector3.zero;
-            groundSpeed=footSpeed=0; winded=false;
+            groundSpeed=0; footVelocity=Vector3.zero; winded=false;
             armed=aiming=false; last=null; target=prompt="";
             fade=capture?0:.24f;
             HideCone();
             HorseTick(0);
             view.Show(place,pos,face);
+            if(Outdoors && !title && !prefs.overhead) view.SetFollow(true,pos,face);
             view.Equip(tool,false);
             justDropped.Clear();
             Parcels(false);
@@ -187,7 +188,7 @@ namespace DryCreek
         bool CabinClick()
         {
             var bounds=new Bounds(cabin+new Vector3(0,1.5f,2.98f),new Vector3(5.1f,3.1f,3.6f));
-            return bounds.IntersectRay(cam.ScreenPointToRay(Input.mousePosition));
+            return bounds.IntersectRay(cam.ScreenPointToRay(Pointer));
         }
 
         void Drop(Stack stack,Vector3 location,bool leaveFirst)

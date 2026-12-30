@@ -1,0 +1,110 @@
+using UnityEngine;
+
+namespace DryCreek
+{
+    public sealed partial class RanchView
+    {
+        public bool Following { get; private set; }
+        float followZoom=4.7f,focusBlend,runBlend;
+        bool positioned;
+        Transform skyBox;
+
+        void DrawSky()
+        {
+            if(!skyBox)
+            {
+                var cube=new Model();
+                cube.Box(0,0,0,200,200,200,0xffffff);
+                materials.Add(new Material(Resources.Load<Shader>("FrontierSky")){hideFlags=HideFlags.DontSave});
+                skyBox=Make("Desert sky",cube,Vector3.zero,null,materials.Count-1);
+            }
+            skyBox.position=camera.transform.position;
+            Shader.SetGlobalVector("_FrontSun",-sun.transform.forward);
+        }
+
+        public void SetFollow(bool enabled,Vector3 pos,Vector3 face)
+        {
+            Following=enabled && place==Place.Ranch && look==Vector3.zero;
+            if(skyBox) skyBox.gameObject.SetActive(Following);
+            ResetCamera(pos);
+            if(Following) Recenter(face);
+            else camera.fieldOfView=35;
+        }
+
+        public void Recenter(Vector3 face)
+        {
+            yaw=Mathf.Atan2(face.x,face.z)*Mathf.Rad2Deg;
+            pitch=14;
+        }
+
+        // Prepare the lens before picking so a turn and a click use the same frame's ray.
+        public void Track(Vector3 pos,bool aiming,bool running,float dt)
+        {
+            positioned=true;
+            float Blend(float rate) => dt<=0?1:1-Mathf.Exp(-rate*dt);
+            focusBlend=Mathf.Lerp(focusBlend,aiming?1:0,Blend(14));
+            runBlend=Mathf.Lerp(runBlend,running && !aiming?1:0,Blend(6));
+            lift=Mathf.Lerp(lift,SaddleLift,Blend(9));
+            camera.fieldOfView=54+runBlend*4-focusBlend*12;
+            float high=1.34f+lift*.82f;
+            var target=pos+Vector3.up*(Level(pos)+high);
+            // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
+            float vertical=Mathf.Lerp(center.y,target.y,Blend(10));
+            center=Vector3.Lerp(center,target,Blend(24));
+            center.y=Mathf.Max(vertical,target.y-.32f);
+            var rot=Quaternion.Euler(pitch,yaw,0);
+            // Leave a clear line down the right shoulder to the plot under the reticle.
+            float work=Mathf.InverseLerp(14,36,pitch);
+            float shoulder=Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.78f,focusBlend);
+            var pivot=center+Right*shoulder;
+            float desired=Mathf.Lerp(followZoom,3.05f,focusBlend)+lift*1.42f+runBlend*.32f;
+            var away=rot*Vector3.back;
+            float clear=Clearance(pivot,away,desired);
+            // Pull in immediately, ease back only after the obstruction clears.
+            eyeback=Mathf.Min(clear,Mathf.Lerp(eyeback,clear,Blend(5)));
+            var eye=pivot+away*eyeback;
+            eye.y=Mathf.Max(eye.y,Level(eye)+.32f);
+            camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(pivot-eye));
+        }
+
+        // World geometry is generated without physics colliders. Sweep against the same
+        // land and building footprints used by the walking and construction systems.
+        float Clearance(Vector3 pivot,Vector3 away,float desired)
+        {
+            float back=Country.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),desired);
+            var ray=new Ray(pivot,away);
+            void Wall(Bounds bounds)
+            {
+                if(bounds.IntersectRay(ray,out float hit) && hit>.01f) back=Mathf.Min(back,hit-.24f);
+            }
+            if(Country.TownDistance(pivot.x,pivot.z)<desired+2)
+            {
+                foreach(var lot in Town.Lots)
+                {
+                    var mid=lot.At(0,-lot.d*.5f);
+                    bool side=lot.turn%180!=0;
+                    Wall(new Bounds(townAt+new Vector3(mid.x,3,mid.z),new Vector3(side?lot.d:lot.w,7,side?lot.w:lot.d)));
+                }
+            }
+            if(Country.RanchDistance(pivot.x,pivot.z)<desired+2)
+            {
+                Wall(new Bounds(new Vector3(-4.6f,2,3.75f),new Vector3(5.4f,4.5f,5.3f)));
+                Plot previous=null;
+                for(float t=.25f;t<back;t+=.34f)
+                {
+                    var at=pivot+away*t;
+                    var p=ranch.Anchor(ranch.At(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z)));
+                    if(p==null || p==previous) continue;
+                    previous=p;
+                    if(p.piece==Piece.Barn || p.piece==Piece.Shed || p.piece==Piece.Silo || Plans.Processor(p.piece))
+                    {
+                        float w=Plans.Width(p),d=Plans.Depth(p),h=p.piece==Piece.Shed?2.4f:4.8f;
+                        Wall(new Bounds(Spot(p)+new Vector3((w-1)/2,h/2,(d-1)/2),new Vector3(w,h,d)));
+                    }
+                }
+            }
+            // Nearby walls use the existing cutaway instead of pushing through the avatar.
+            return Mathf.Clamp(back,Mathf.Min(desired,riding?3.2f:2.25f),desired);
+        }
+    }
+}

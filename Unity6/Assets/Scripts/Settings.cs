@@ -9,7 +9,7 @@ namespace DryCreek
     public class Preferences
     {
         public float master=1,music=.7f,effects=1,turn=1,zoom=1,size=1,day=1;
-        public bool invert,fullscreen=true,vsync=true;
+        public bool invert,overhead,fullscreen=true,vsync=true;
 
         public void Tidy()
         {
@@ -110,6 +110,8 @@ namespace DryCreek
             prefs.turn=Slider(3,left,row,"Turning speed",prefs.turn,.25f,2.5f,prefs.turn.ToString("0.0")+"×");
             prefs.zoom=Slider(4,left,row+44,"Zoom speed",prefs.zoom,.25f,2.5f,prefs.zoom.ToString("0.0")+"×");
             prefs.invert=Toggle(left,row+88,"Flip up and down",prefs.invert);
+            bool third=Toggle(left,row+124,"Third person outdoors    /    F5",!prefs.overhead);
+            if(third==prefs.overhead) SwitchView(!third);
 
             Heading(right,y+76,"Screen"); row=y+122;
             bool full=Toggle(right,row,"Full screen",prefs.fullscreen);

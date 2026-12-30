@@ -333,7 +333,7 @@ namespace DryCreek
         readonly float[] aside=new float[Town.Lots.Length]; readonly MaterialPropertyBlock faded=new();
         void StepAside(Vector3 pos,float dt)
         {
-            var eye=camera.transform.position-townAt; var chest=pos-townAt+Vector3.up*(1+Level(pos)); var across=camera.transform.right*2.1f;
+            var eye=camera.transform.position-townAt; var chest=pos-townAt+Vector3.up*(1+Level(pos)); var across=camera.transform.right*(Following?.55f:2.1f);
             for(int i=0;i<aside.Length;i++)
             {
                 if(!raised[i]) continue; var l=Town.Lots[i]; float goal=0;

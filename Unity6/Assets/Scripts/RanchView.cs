@@ -120,6 +120,7 @@ namespace DryCreek
             if(!preview)
             {
                 camera.fieldOfView=35;
+                camera.nearClipPlane=.09f;
                 camera.clearFlags=CameraClearFlags.SolidColor;
                 camera.farClipPlane=235;
                 sun.shadows=LightShadows.Soft;
@@ -317,12 +318,22 @@ namespace DryCreek
             tracer.gameObject.SetActive(true);
             flash=.09f;
         }
-        public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*(.85f+Height(pos)); }
+        public void ResetCamera(Vector3 pos)
+        {
+            yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*(.85f+Height(pos));
+            positioned=false; runBlend=focusBlend=0;
+        }
         float Height(Vector3 pos) => Rooms.Inside(place)?0:Level(pos);
         public void Orbit(float spin,float tilt,float zoom)
         {
             if(Rooms.Inside(place)) return;
             yaw+=spin;
+            if(Following)
+            {
+                pitch=Mathf.Clamp(pitch+tilt,-15,68);
+                followZoom=Mathf.Clamp(followZoom-zoom*.38f,3.45f,9.5f);
+                return;
+            }
             pitch=Mathf.Clamp(pitch+tilt,20,70);
             distance=Mathf.Clamp(distance-zoom,8,36);
         }
@@ -369,23 +380,30 @@ namespace DryCreek
                 air=WeatherAir(air,light);
                 Shader.SetGlobalVector("_FrontAir",air);
                 camera.backgroundColor=air.gamma;
-                lift=Mathf.MoveTowards(lift,SaddleLift*.6f,dt*2);
-                center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift+ground),dt<=0?1:1-Mathf.Exp(-dt*8));
-                var rot=Quaternion.Euler(pitch,yaw,0);
-                float back=distance;
-                if(outdoors)
+                if(Following)
                 {
-                    var away=rot*Vector3.back;
-                    back=Mathf.Max(5.5f,Country.Sight(new(center.x,center.y,center.z),new(away.x,away.y,away.z),distance)-.4f);
+                    if(!positioned || dt<=0) Track(pos,aiming,running,dt);
+                    positioned=false;
+                    DrawSky();
                 }
-                // In quickly, out slowly.
-                eyeback=dt<=0?back:Mathf.Lerp(eyeback,back,1-Mathf.Exp(-dt*(back<eyeback?14:3.5f)));
-                if(back>=distance-.5f && Mathf.Abs(eyeback-distance)<.6f) eyeback=distance;
-                var eye=center-rot*Vector3.forward*eyeback;
-                // Never look out from inside a hill.
-                if(outdoors) eye.y=Mathf.Max(eye.y,Level(eye)+1.4f);
-                camera.transform.SetPositionAndRotation(eye,eye.y>center.y+.2f?Quaternion.LookRotation(center-eye):rot);
-                if(Rooms.Inside(place)) RoomCamera(pos,dt);
+                else
+                {
+                    camera.fieldOfView=35;
+                    if(outdoors)
+                    {
+                        lift=Mathf.MoveTowards(lift,SaddleLift*.6f,dt*2);
+                        center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift+ground),dt<=0?1:1-Mathf.Exp(-dt*8));
+                        var rot=Quaternion.Euler(pitch,yaw,0);
+                        var away=rot*Vector3.back;
+                        float back=Mathf.Max(5.5f,Country.Sight(new(center.x,center.y,center.z),new(away.x,away.y,away.z),distance)-.4f);
+                        eyeback=dt<=0?back:Mathf.Lerp(eyeback,back,1-Mathf.Exp(-dt*(back<eyeback?14:3.5f)));
+                        if(back>=distance-.5f && Mathf.Abs(eyeback-distance)<.6f) eyeback=distance;
+                        var eye=center+away*eyeback;
+                        eye.y=Mathf.Max(eye.y,Level(eye)+1.4f);
+                        camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(center-eye));
+                    }
+                    else RoomCamera(pos,dt);
+                }
             }
             player.position=pos+Vector3.up*ground;
             if(pulse>0)

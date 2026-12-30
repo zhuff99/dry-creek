@@ -18,6 +18,14 @@ Press **H** for the field guide, a leather book with a tab for each part of the 
 
 Press **Escape** for the settings: volume for everything, music and effects, camera speed and direction, full screen, vsync, text size and the length of a day. They are kept in `settings.json` beside the saves and apply to every ranch. Both menus pause the game and open from the title screen.
 
+## Third-person travel
+
+Outdoors, move the mouse to look around. **W** moves toward the view, **A/D** move across it, and **S** turns the rancher back toward you. Hold **Shift** to sprint or gallop. The wheel adjusts distance and **C** centers the camera behind the direction you're facing. Hold the right mouse button with the revolver drawn for a closer shoulder view.
+
+For chores, turn toward a plot and look down. Check the highlighted tile before using a tool. Hold **Alt** for a free pointer, the full tool bar and clickable shortcuts. Opening the backpack, a menu or construction mode also frees the pointer. Indoors you get a cutaway view of the room.
+
+Press **F5** outdoors to switch between third person and the original overhead camera. The setting is saved separately from your ranch. **Escape → Camera** also lets you choose the view, sensitivity, zoom speed and vertical inversion.
+
 ## Weather and watering
 
 Press **V** or click the weather symbol below your money to check today and tomorrow. The forecast pauses time. Conditions can change at 6 AM, 10 AM, 2 PM, 6 PM and 10 PM. Reloading the same morning keeps the forecast. On a new ranch, the first rain arrives at 2 PM.
@@ -190,7 +198,9 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
 | M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
 | Right click with hoe | Return empty tilled soil to bare ground for construction |
-| Middle drag, wheel, C | Orbit, zoom, reset outdoors. With a saw equipped, middle click removes a piece. |
+| Mouse, wheel, C | Look around, zoom, recenter outdoors. In overhead view, hold the middle button to orbit. With a saw equipped, middle click removes a piece. |
+| Hold Alt | Free the pointer and show the tool bar in third person |
+| F5 | Switch outdoor camera views |
 | 1–9, Tab | Equip a slot, open or close the backpack |
 | Right-click food or drink in the backpack | Use one portion |
 | K in the cabin, E by the hearth | Open or close the cookbook |

@@ -66,6 +66,7 @@ namespace DryCreek
                 float x=screen.x/Scale,y=Height-screen.y/Scale;
                 bool done=state.Ready(p);
                 if(y<85 || y>Height-189) continue;
+                if(x<54 || x>Width-54 || x<321 && y<210 || x>Width-267 && y<214) continue;
                 Fill(new Rect(x-53,y-16,106,32),Ebony);
                 GUI.DrawTexture(new Rect(x-47,y-12,24,24),icons[(int)p.output]);
                 Text(x-20,y-14,70,done?"Ready":Duration(state.Remaining(p)),14,done?Ocean:Gold,true,TextAnchor.MiddleCenter);

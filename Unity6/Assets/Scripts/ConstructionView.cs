@@ -75,6 +75,7 @@ namespace DryCreek
 
         public void Survey(Vector3 focus,float zoom,float angle,bool home=false)
         {
+            camera.fieldOfView=35;
             var rot=Quaternion.Euler(home?28:56,angle,0);
             camera.transform.SetPositionAndRotation(focus-rot*(Vector3.forward*zoom+Vector3.right*(zoom*.141f)),rot);
         }

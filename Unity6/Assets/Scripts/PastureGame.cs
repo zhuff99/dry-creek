@@ -58,7 +58,7 @@ namespace DryCreek
                 Vector3 at=view.PenPosition(a.pen);
                 if((at-pos).sqrMagnitude>12.25f) continue;
                 var screen=cam.WorldToScreenPoint(at+Vector3.up*(a.Cow?.61f:.31f));
-                if(screen.z<0 || Vector2.Distance(screen,Input.mousePosition)>(a.Cow?37:23)*Scale) continue;
+                if(screen.z<0 || Vector2.Distance(screen,Pointer)>(a.Cow?37:23)*Scale) continue;
                 target=a.name+"    /    "+CareLabel(a)+(a.petted?"    /    Petted":"    /    Click to pet");
                 if(Input.GetMouseButtonDown(0)) PetAnimal(a);
                 return true;

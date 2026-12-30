@@ -48,6 +48,9 @@ namespace DryCreek
             }
             switch(frame)
             {
+                case 1:
+                    // The original route includes staged overhead views. Test the chase view separately below.
+                    SwitchView(true); break;
                 case 2:
                     foreach(bool godot in new[]{false,true})
                     {
@@ -184,9 +187,9 @@ namespace DryCreek
                     noticeUntil=0; state.minutes=620;
                     float energy=state.energy;
                     MoveRancher(Vector3.right,.1f,false); float walk=pos.x;
-                    pos=Vector3.zero; MoveRancher(Vector3.right,.1f,true);
+                    pos=footVelocity=Vector3.zero; MoveRancher(Vector3.right,.1f,true);
                     Require(pos.x>walk*1.7f && state.energy==energy,"sprint speed and energy");
-                    pos=new(3,0,-5.7f);
+                    footVelocity=Vector3.zero; pos=new(3,0,-5.7f);
                     MoveRancher(Vector3.back,.1f,true);
                     Require(pos.z> -6.3f,"sprint respects narrow fence");
                     pos=new(0,0,-1);
@@ -738,10 +741,57 @@ namespace DryCreek
                     ClosePanels(); EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Chowder));
                     Require(!state.Own(Tool.Chowder) && state.Food==100 && state.Hydration==100,"eat packed homemade serving");
                     break;
-                case 940: Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
+                case 940:
+                    SwitchView(false);
+                    Require(!view.Following,"indoor cutaway with travel camera selected");
+                    Change(Place.Ranch,new(0,0,-6),Vector3.forward);
+                    state.testSky=Sky.Clear; state.minutes=730;
+                    Require(view.Following && LookMode && !mouseCaptured && cam.fieldOfView==54 &&
+                        Resources.Load<Shader>("FrontierSky").isSupported,"third person starts outdoors without capturing test cursor");
+                    CheckTravel(Require);
+                    Change(Place.Ranch,new(0,0,-7),Vector3.forward);
+                    noticeUntil=bannerUntil=0; break;
+                case 946: ScreenCapture.CaptureScreenshot("third-ranch.png"); break;
+                case 947:
+                    Change(Place.Ranch,new(-4.6f,0,.32f),Vector3.back);
+                    Require(Vector3.Distance(pos,cam.transform.position)<4,"camera pulls forward by the cabin wall"); break;
+                case 951: ScreenCapture.CaptureScreenshot("third-porch.png"); break;
+                case 952:
+                    Change(Place.Ranch,new(0,0,-4),Vector3.right);
+                    Select(0);
+                    view.Orbit(0,26,0);
+                    view.Draw(state,pos,face,false,false,0);
+                    var soil=PointAt(cam.ScreenPointToRay(Pointer),true);
+                    Require((soil-pos).magnitude<2.81f && Vector3.Dot(soil-pos,face)>.5f,"centered tool reaches ground ahead");
+                    Farm(soil,false);
+                    var plotScreen=cam.WorldToViewportPoint(new Vector3(Mathf.Round(soil.x),0,Mathf.Round(soil.z)));
+                    var headScreen=cam.WorldToViewportPoint(pos+Vector3.up*1.55f);
+                    Require(plotScreen.x>headScreen.x+.07f && plotScreen.y>.2f,"selected soil visible past shoulder"); break;
+                case 956:
+                    Require(target=="Open ground","work preview targets a nearby open plot");
+                    ScreenCapture.CaptureScreenshot("third-farm.png"); break;
+                case 957:
+                    Change(Place.Ranch,new(20,0,0),Vector3.right);
+                    armed=aiming=true; view.Equip(tool,true);
+                    view.Draw(state,pos,face,false,true,0);
+                    var sight=PointAt(cam.ScreenPointToRay(Pointer),true);
+                    for(int i=0;i<28;i++) view.Draw(state,pos,face,false,true,1f/60);
+                    Require(cam.fieldOfView<45 && Vector3.Dot(sight-pos,face)>0,"shoulder aim points forward");
+                    break;
+                case 966: ScreenCapture.CaptureScreenshot("third-aim.png"); break;
+                case 967:
+                    Change(Place.Ranch,Street(-22,0),Vector3.right);
+                    backpack=true; Require(!LookMode,"backpack frees pointer");
+                    ClosePanels(); Require(LookMode,"resume mouse look");
+                    break;
+                case 973: ScreenCapture.CaptureScreenshot("third-town.png"); break;
+                case 974:
+                    SwitchView(true); Require(!LookMode && cam.fieldOfView==35,"overhead restores wide farming view");
+                    state.testSky=Sky.Auto;
+                    Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            const int firstSpread=944;
+            const int firstSpread=978;
             int motion=frame-firstSpread-Spreads.Length*4;
             if(frame>=firstSpread && motion<=0)
             {
@@ -752,8 +802,9 @@ namespace DryCreek
                     CloseMenus(); Require(!paused,"guide closes");
                     CheckRiding(Require);
                     motionPreview=Array.IndexOf(Environment.GetCommandLineArgs(),"-motionPreview")>=0;
+                    SwitchView(false);
                     Change(Place.Ranch,Street(-31,0),Vector3.right);
-                    view.Orbit(9,-12,13); state.minutes=750;
+                    state.minutes=750; state.testSky=Sky.Clear;
                     noticeUntil=bannerUntil=0;
                 }
                 else if(page<Spreads.Length && (frame-firstSpread)%4==0) { spread_=page; flipAt=-9; }
@@ -776,6 +827,7 @@ namespace DryCreek
                     ScreenCapture.CaptureScreenshot("motion-"+motion+".png");
                 if(motion==195)
                 {
+                    state.testSky=Sky.Auto;
                     Require(groundSpeed>12 && riding && sprinting,"rider and horse at full stride");
                 }
                 return;
@@ -802,7 +854,7 @@ namespace DryCreek
                     require(!view.Falling,"no indoor precipitation");
                     state.minutes=900;
                     Change(Place.Ranch,new(0,0,-4),Vector3.back);
-                    view.Orbit(22,-7,3); noticeUntil=bannerUntil=0;
+                    view.Orbit(22,1,0); noticeUntil=bannerUntil=0;
                     break;
                 case 8:
                     require(Resources.Load<Shader>("Precipitation").isSupported,"weather shader supported by player");
@@ -848,6 +900,24 @@ namespace DryCreek
                 return;
             }
             view.Draw(state,pos,face,false,false,1f/60);
+        }
+
+        void CheckTravel(Action<bool,string> require)
+        {
+            view.Orbit(90,0,0);
+            require(Vector3.Dot(TravelInput(1,0),Vector3.right)>.999f && Mathf.Abs(TravelInput(1,1).magnitude-1)<.001f,"free look steers forward and limits diagonals");
+            view.Recenter(Vector3.back);
+            require(Vector3.Dot(view.Forward,Vector3.back)>.999f,"recenter follows facing");
+            foreach(int fps in new[]{10,30,60,120})
+            {
+                float dt=1f/fps;
+                pos=new(0,0,-8); footVelocity=Vector3.zero;
+                for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,true);
+                require(pos.z< -15.6f && pos.z> -16,"consistent running speed at "+fps+" Hz");
+                float z=pos.z;
+                for(int i=0;i<fps/4;i++) MoveRancher(Vector3.zero,dt,false);
+                require(z-pos.z<.48f && footVelocity==Vector3.zero,"braking distance at "+fps+" Hz");
+            }
         }
 
         void CheckRiding(Action<bool,string> require)

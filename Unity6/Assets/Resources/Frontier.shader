@@ -94,7 +94,11 @@ Shader "DryCreek/Frontier"
             float along=dot(rel,sight);
             float radius=length(rel-sight*along);
             if(_Tree>.5 || IsLeaf(kind))
-                return lerp(1,lerp(.42,1,smoothstep(.55,1.5,radius)),smoothstep(.35,1.1,along)*smoothstep(.3,.8,up));
+            {
+                // Ease through the outer branches when orbiting in close quarters.
+                float lens=smoothstep(.4,1.6,distance(w,_WorldSpaceCameraPos));
+                return lens*lerp(1,lerp(.42,1,smoothstep(.55,1.5,radius)),smoothstep(.35,1.1,along)*smoothstep(.3,.8,up));
+            }
             if(along<1.15 || up<.3) return 1;
             return smoothstep(.72,1.25,radius);
         }

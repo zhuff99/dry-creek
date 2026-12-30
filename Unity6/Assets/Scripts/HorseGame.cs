@@ -111,7 +111,7 @@ namespace DryCreek
 
         void Mount()
         {
-            riding=view.riding=true; pos=HorseAt; pace=Vector3.zero; groundSpeed=stride=0;
+            riding=view.riding=true; pos=HorseAt; footVelocity=pace=Vector3.zero; groundSpeed=stride=0;
             state.horse.hitched=false; called=spooked=0;
             armed=aiming=false; layingPasture=false;
             float a=state.horse.heading*Mathf.Deg2Rad;
@@ -321,10 +321,10 @@ namespace DryCreek
             coatPick=state.horse.owned?state.horse.coat:0;
             horseName=state.horse.owned?state.horse.name:Horse.Names[coatPick];
             pos=liveryGate; face=Vector3.back;
-            view.look=new(2.6f,0,-3.7f); view.ResetCamera(pos); view.Closer(13); Play("Accept4");
+            view.look=new(2.6f,0,-3.7f); view.SetFollow(false,pos,face); view.Closer(13); Play("Accept4");
         }
 
-        void LeaveLivery() { livery=false; view.look=Vector3.zero; view.ResetCamera(pos); }
+        void LeaveLivery() { livery=false; view.look=Vector3.zero; view.SetFollow(!prefs.overhead,pos,face); }
 
         void LiveryTick(float dt)
         {
