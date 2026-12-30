@@ -13,6 +13,7 @@ namespace DryCreek
         }
 
         float timer;
+        bool motionPreview;
         void CheckRoute(int frame)
         {
             void Require(bool ok,string label)
@@ -501,12 +502,12 @@ namespace DryCreek
                     for(int i=0;i<240;i++) HorseTick(1f/60);
                     Require((HorseAt-pos).magnitude<2.2f && !Solid(HorseAt,true),"whistle");
                     Mount(); state.minutes=1000;
-                    pos=new(-6,0,-17); face=Vector3.left; pace=Vector3.left*13; sprinting=true;
+                    pos=new(-6,0,-17); face=Vector3.left; pace=Vector3.left*13; groundSpeed=13; sprinting=true;
                     state.horse.x=pos.x; state.horse.z=pos.z; state.horse.heading=-90;
                     view.ResetCamera(pos); view.Closer(13); break;
                 case 482: ScreenCapture.CaptureScreenshot("gallop.png"); break;
                 case 483:
-                    state.minutes=1290; pos=new(-10,0,-22); pace=Vector3.zero; sprinting=false;
+                    state.minutes=1290; pos=new(-10,0,-22); pace=Vector3.zero; groundSpeed=0; sprinting=false;
                     state.horse.x=pos.x; state.horse.z=pos.z;
                     armed=aiming=true; face=new Vector3(.3f,0,-.95f).normalized; view.Equip(tool,true);
                     view.ResetCamera(pos); view.Closer(15); break;
@@ -668,22 +669,95 @@ namespace DryCreek
                 case 900: ClosePanels(); LeaveTownRoom(); Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            if(frame>=904)
+            int motion=frame-904-Spreads.Length*4;
+            if(frame>=904 && motion<=0)
             {
                 int page=(frame-904)/4;
                 if(page==Spreads.Length)
                 {
                     Require(bookSpill=="","every page fits    "+bookSpill);
                     CloseMenus(); Require(!paused,"guide closes");
-                    Debug.Log("Home route PASSED"); Application.Quit(0);
+                    CheckRiding(Require);
+                    motionPreview=Array.IndexOf(Environment.GetCommandLineArgs(),"-motionPreview")>=0;
+                    Change(Place.Ranch,Street(-31,0),Vector3.right);
+                    view.Orbit(9,-12,13); state.minutes=750;
+                    noticeUntil=bannerUntil=0;
                 }
                 else if(page<Spreads.Length && (frame-904)%4==0) { spread_=page; flipAt=-9; }
                 else if(page<Spreads.Length && (frame-904)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
+            }
+            if(motion>0)
+            {
+                const float dt=1f/60;
+                if(motion==90)
+                {
+                    state.horse.x=pos.x; state.horse.z=pos.z; state.horse.heading=90;
+                    state.horse.tired=false; state.horse.wind=state.horse.MaxWind;
+                    Mount();
+                }
+                bool run=motion>42 && motion<90 || motion>138;
+                MoveRancher(Vector3.right,dt,run); HorseTick(dt);
+                view.Draw(state,pos,Vector3.right,true,false,dt,running:sprinting);
+                if(motionPreview ? motion%3==0 && (motion>=12 && motion<90 || motion>=114) : motion is 37 or 71 or 78 or 128 or 171 or 178 or 185 or 192)
+                    ScreenCapture.CaptureScreenshot("motion-"+motion+".png");
+                if(motion==195)
+                {
+                    Require(groundSpeed>12 && riding && sprinting,"rider and horse at full stride");
+                    Debug.Log("Home route PASSED"); Application.Quit(0);
+                }
+                return;
             }
             if(!Panel && !livery) Interact(false);
             if(frame>430) HorseTick(1f/60);
             view.Draw(state,pos,face,false,aiming,1f/60);
             if(designing) view.Survey(focus,zoom,angle,shelf==3);
+        }
+
+        void CheckRiding(Action<bool,string> require)
+        {
+            var previous=state;
+            state=RanchState.Start();
+            state.Raze(10,-35,17,17);
+            state.GrantHorse(0,"Copper");
+            var horse=state.horse;
+            for(int x=11;x<=25;x++) state.At(x,-26).piece=x==18?Piece.Gate:Piece.Fence;
+            void StartAt(float x,float z)
+            {
+                horse.x=x; horse.z=z; horse.wind=horse.MaxWind; horse.tired=false; Mount();
+            }
+            foreach(int fps in new[]{10,30,60,120})
+            {
+                float dt=1f/fps;
+                StartAt(17.32f,-33);
+                for(int i=0;i<fps;i++) MoveRancher(Vector3.forward,dt,true);
+                require(pos.z> -24 && Mathf.Abs(pos.x-18)<.45f && !Solid(pos),"ride through offset gate at "+fps+" Hz, "+pos);
+                float before=pos.z;
+                for(int i=0;i<fps/4;i++) MoveRancher(Vector3.zero,dt,false);
+                require(pos.z-before<1 && pace==Vector3.zero,"short gallop stop at "+fps+" Hz");
+                StartAt(13,-33);
+                for(int i=0;i<fps;i++) MoveRancher(Vector3.forward,dt,true);
+                require(pos.z< -26.5f && pos.x==13 && !Solid(pos) && !sprinting,"solid fence stops horse at "+fps+" Hz");
+                MoveRancher(Vector3.back,.1f,false);
+                require(pos.z< -26.8f,"back away from fence");
+                StartAt(18,-33);
+                state.At(18,-30).obstacle=Obstacle.Oak;
+                for(int i=0;i<fps*.6f;i++) MoveRancher(Vector3.forward,dt,true);
+                require(pos.z> -29.4f && !Solid(pos),"steer around a trunk at "+fps+" Hz, "+pos);
+                state.At(18,-30).obstacle=Obstacle.None;
+            }
+            StartAt(18,-33); horse.wind=.1f;
+            for(int i=0;i<40;i++) MoveRancher(Vector3.forward,1f/60,true);
+            require(winded && !sprinting && horse.wind>2,"recover breath without switching gaits every frame");
+            StartAt(16,-31); riding=false; pos=new(16,0,-22); Whistle();
+            bool crossed=false,clean=true;
+            for(int i=0;i<240 && called>0;i++)
+            {
+                HorseTick(1f/60);
+                if(Mathf.Abs(horse.z+26)<.49f) crossed=true;
+                if(Solid(HorseAt)) clean=false;
+            }
+            require(crossed && clean && (HorseAt-pos).magnitude<2,"whistle routes through pasture gate");
+            state=previous; winded=false; called=0; riding=false; view.riding=false;
         }
     }
 }

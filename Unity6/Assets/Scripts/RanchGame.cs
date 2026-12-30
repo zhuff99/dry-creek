@@ -347,7 +347,7 @@ namespace DryCreek
             Vector3 before=pos;
             MoveRancher(move,dt,Shift && !Input.GetMouseButton(0) && !Panel);
             if(waypoint.HasValue && Outdoors && (pos-waypoint.Value).sqrMagnitude<(OnRanch?2.25f:12)) waypoint=null;
-            if(move.sqrMagnitude>.01f && cooldown<=0) face=move.normalized;
+            if(move.sqrMagnitude>.01f && cooldown<=0) face=(pos-before).sqrMagnitude>.000001f?(pos-before).normalized:move.normalized;
 
             Ray ray=cam.ScreenPointToRay(Input.mousePosition);
             float level=Outdoors?Country.Ground(pos.x,pos.z):0;
@@ -378,6 +378,7 @@ namespace DryCreek
         }
 
         bool sprinting;
+        float footSpeed;
         void MoveRancher(Vector3 move,float dt,bool fast)
         {
             if(riding) { Ride(move,dt,fast); return; }
@@ -385,7 +386,10 @@ namespace DryCreek
             sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
             float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1)*Wading;
             // Substep fast travel so even narrow rails stop a sprint on a slow frame.
-            Vector3 delta=move*speed*dt;
+            // A quick push off and a softer change into sprint, with no coasting on release.
+            if(move.sqrMagnitude<.0001f) { footSpeed=0; return; }
+            footSpeed=Mathf.MoveTowards(footSpeed,speed,dt*(speed>footSpeed?86:104));
+            Vector3 delta=move*footSpeed*dt;
             int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
             delta/=n;
             for(int i=0;i<n;i++)
@@ -420,6 +424,14 @@ namespace DryCreek
             // Giants are too wide to squeeze past on the next tile.
             var giant=state.Giant(p);
             if(giant!=null && (at-RanchView.Spot(giant)).sqrMagnitude<(giant.obstacle==Obstacle.Outcrop?1.7f:.95f)) return true;
+            if(p!=null && p.piece==Piece.None && Growth.Of(p.obstacle).solid && !Growth.Of(p.obstacle).giant)
+            {
+                float radius=p.obstacle switch {
+                    Obstacle.Aspen or Obstacle.Snag=>.32f,
+                    Obstacle.Stone or Obstacle.Oak or Obstacle.Pine or Obstacle.Stump=>.39f,
+                    _=>.5f };
+                return (at-RanchView.Spot(p)).sqrMagnitude<radius*radius;
+            }
             return p!=null && (Growth.Of(p.obstacle).solid ||
                 !Plans.Walkable(p.piece) && (animal || p.piece!=Piece.Gate) &&
                 (!ignorePieces || state.Anchor(p)?.piece is Piece.Barn or Piece.Silo or Piece.Trough ||

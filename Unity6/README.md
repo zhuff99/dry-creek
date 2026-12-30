@@ -21,10 +21,11 @@ Press **Escape** for the settings: volume for everything, music and effects, cam
 
 Follow the road east to town. The **livery corral** is beside the red livery stable on the south side of Main Street, across from the hotel and the carpenter, and is open from 8 AM to 8 PM. Press **E** at the gate. Choose a chestnut, buckskin, dapple grey or paint, give it a name and pay **$240**. The saddle and tack are included. Each ranch keeps one horse. Come back to the livery to change its name.
 
-- Press **E** beside the horse to ride and **E** again to dismount. A trot is faster than sprinting on foot. Hold **Shift** to gallop. The **Breath** meter drains during a gallop and refills at a trot or standing still. Riding doesn't use your energy.
+- Press **E** beside the horse to ride and **E** again to dismount. A trot is faster than sprinting on foot. Hold **Shift** to gallop. When the horse runs out of breath, it trots until it recovers 30% of its capacity. You can keep holding Shift. Riding costs no player energy.
+- Aim near the middle of a gate. The horse makes small corrections to clear the posts and steer past trunks. Release movement to brake. With the revolver aimed, you steer directly.
 - Ride anywhere outdoors, including the road to town. Get down to work the land, build or go through a door.
 - Get down beside a rail to **hitch** the horse. There is one between the well and the wagon, and two on Main Street. Build your own with **B → Yard → Hitching post**. A loose horse grazes and wanders, and bolts if you fire near it.
-- Press **Z** to whistle. The horse comes to you from up to 130 paces off. It always walks home overnight, to your first hitching post with room or to the rail by the wagon.
+- Press **Z** to whistle. The horse comes from up to 130 paces away and looks for a route through pasture gates or around fences. It walks home overnight to your first hitching post with room or to the rail by the wagon.
 - Draw with **Q** to shoot from the saddle on the ranch. Aiming slows the horse to a walk.
 - Once a day the horse needs **one hay or fiber, one water and a brushing**. Press **F** beside it to do all three. It drinks by itself when you ride to the creek or the pond. A silo and a trough take care of it at dawn with the herd. Full care raises the bond, and each point adds breath. A horse that misses food or water won't gallop the next day. Count it when storing winter hay.
 

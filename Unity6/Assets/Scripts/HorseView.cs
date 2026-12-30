@@ -10,9 +10,12 @@ namespace DryCreek
             public readonly Transform root;
             readonly Transform body,neck,head,tail;
             readonly Transform[] thighs=new Transform[4],shins=new Transform[4];
+            readonly Transform[] reins;
             readonly bool saddle;
             int coat;
-            float phase,graze,effort;
+            float phase,graze,effort,walk;
+            public float Run {get; private set;}
+            public Vector3 Seat => body.TransformPoint(new Vector3(0,.98f,.015f));
             public float Bob {get; private set;}
 
             static float KneeZ(int i) => i>1?.09f:.005f;
@@ -22,9 +25,14 @@ namespace DryCreek
                 root=new GameObject("Horse").transform;
                 root.SetParent(parent,false);
                 body=view.Make("Barrel",HorseModels.Body(coat,saddle),Vector3.zero,root);
-                neck=view.Make("Neck",HorseModels.Neck(coat,saddle),new(0,1.25f,-.74f),body);
+                neck=view.Make("Neck",HorseModels.Neck(coat,false),new(0,1.25f,-.74f),body);
                 head=view.Make("Head",HorseModels.Head(coat,saddle),new(0,.64f,-.37f),neck);
                 tail=view.Make("Tail",HorseModels.Tail(coat),new(0,1.29f,.93f),body);
+                if(saddle)
+                {
+                    reins=new Transform[4];
+                    for(int k=0;k<4;k++) reins[k]=view.Make("Rein",HorseModels.Rein(),Vector3.zero,root);
+                }
                 for(int i=0;i<4;i++)
                 {
                     thighs[i]=view.Make("Leg",HorseModels.Thigh(coat,i>1),new(HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]),root);
@@ -45,33 +53,77 @@ namespace DryCreek
                 if(coat==next) return;
                 coat=next;
                 void Coat(Transform part,Model m) => Fill(part.GetComponent<MeshFilter>().sharedMesh,m);
-                Coat(body,HorseModels.Body(coat,saddle)); Coat(neck,HorseModels.Neck(coat,saddle));
+                Coat(body,HorseModels.Body(coat,saddle)); Coat(neck,HorseModels.Neck(coat,false));
                 Coat(head,HorseModels.Head(coat,saddle)); Coat(tail,HorseModels.Tail(coat));
                 for(int i=0;i<4;i++) { Coat(thighs[i],HorseModels.Thigh(coat,i>1)); Coat(shins[i],Shin(i)); }
             }
 
-            public void Animate(float speed,bool gallop,bool eating,float dt)
+            // Endpoints move independently with the head and the rider's hands.
+            public void Reins(Transform[] sleeves=null,bool oneHand=false)
             {
-                effort=Mathf.MoveTowards(effort,Mathf.Clamp01(speed/4.5f),dt*5);
+                if(reins==null) return;
+                void Strap(int index,Vector3 a,Vector3 b)
+                {
+                    var d=b-a;
+                    reins[index].SetPositionAndRotation(a,Quaternion.LookRotation(d));
+                    reins[index].localScale=new Vector3(1,1,d.magnitude);
+                }
+                for(int i=0;i<2;i++)
+                {
+                    int sign=2*i-1;
+                    var bit=head.TransformPoint(new Vector3(sign*.122f,-.17f,-.325f));
+                    var grip=sleeves==null?body.TransformPoint(new Vector3(sign*.04f,1.68f,-.27f)):
+                        sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-.21f,0));
+                    var bend=(bit+grip)*.5f+root.right*(sign*.055f)-root.up*(sleeves==null?.22f:.085f);
+                    Strap(2*i,bit,bend); Strap(2*i+1,bend,grip);
+                }
+            }
+
+            public void Animate(float speed,bool gallop,bool eating,float dt,bool mounted=false)
+            {
+                effort=Mathf.MoveTowards(effort,Mathf.Clamp01(speed/2.4f),dt*7);
+                Run=Toward(Run,gallop?Mathf.InverseLerp(8.8f,12.5f,speed):0,10,dt);
+                walk=Toward(walk,1-Mathf.InverseLerp(2,5.5f,speed),12,dt);
                 graze=Mathf.MoveTowards(graze,eating && speed<.2f?1:0,dt*1.3f);
-                if(speed>.1f) phase+=dt*Mathf.Min(15,3.2f+speed*(gallop?.85f:1.15f));
-                float reach=(gallop?43:27)*effort,fold=(gallop?70:52)*effort;
+                float length=Mathf.Lerp(Mathf.Lerp(4.05f,2.1f,walk),5.9f,Run);
+                phase=Mathf.Repeat(phase+dt*speed/length,1);
+                float beat=phase*2*Mathf.PI;
+                float contact=Mathf.Lerp(.92f,1.08f,Run)/length;
+                float trot=-.038f*Mathf.Cos(2*beat-1.2f);
+                Bob=effort*(Mathf.Lerp(trot,.075f*Mathf.Sin(beat-1),Run)-.026f);
+                body.localPosition=Vector3.up*Bob;
+                float pitch=Mathf.Sin(beat)*4.1f*Run;
+                body.localRotation=Quaternion.Euler(pitch,0,Mathf.Sin(beat)*walk*effort*1.8f);
                 for(int i=0;i<4;i++)
                 {
-                    // Diagonal pairs at a trot. Fore and hind pairs at a gallop.
-                    float at=phase+(gallop?(i>1?Mathf.PI*.9f:0)+(i%2)*.65f:i==0 || i==3?0:Mathf.PI);
-                    thighs[i].localRotation=Quaternion.Euler(Mathf.Sin(at)*reach,0,0);
-                    shins[i].localRotation=Quaternion.Euler(-Mathf.Max(0,Mathf.Cos(at))*fold,0,0);
+                    // Four beats at a walk, diagonal pairs at a trot, then a leading foreleg.
+                    bool rear=i>1;
+                    float offset=i==0 || i==3?0:.5f;
+                    if(rear) offset+=.25f*walk;
+                    offset+=Run*(i switch { 1=>-.365f, 2=>.035f, 3=>-.33f, _=>0 });
+                    FootPath(phase+offset,length,contact,out float forward,out float lift);
+                    float z=KneeZ(i),rest=Mathf.Atan2(z,.44f)*Mathf.Rad2Deg;
+                    float upper=Mathf.Sqrt(.44f*.44f+z*z);
+                    float advance=forward*effort-z;
+                    float shoulder=forward*effort*.26f;
+                    advance-=shoulder;
+                    float y=HorseModels.Hip+Bob-HorseModels.LegZ[i]*pitch*Mathf.Deg2Rad;
+                    float rise=lift*(.16f+.14f*Run-.055f*walk)*effort;
+                    float maxDrop=Mathf.Sqrt(Mathf.Max(.01f,(upper+.455f)*(upper+.455f)-advance*advance));
+                    float drop=Mathf.Min(maxDrop,y-rise);
+                    LegAngles(advance,drop,upper,.455f,rear,out float hip,out float knee);
+                    // Shoulder and haunch travel under the barrel while the foot is planted.
+                    thighs[i].localPosition=new Vector3(HorseModels.LegX[i],drop+rise,HorseModels.LegZ[i]-shoulder);
+                    thighs[i].localRotation=Quaternion.Euler(hip+rest,0,0);
+                    shins[i].localRotation=Quaternion.Euler(knee-rest,0,0);
                 }
-                Bob=(gallop?.075f*Mathf.Sin(phase+.6f):.035f*Mathf.Abs(Mathf.Sin(phase)))*effort;
-                body.localPosition=Vector3.up*Bob;
-                body.localRotation=Quaternion.Euler(gallop?Mathf.Sin(phase)*4.2f*effort:0,0,0);
                 float t=Time.time,down=Mathf.SmoothStep(0,1,graze);
                 float idle=Mathf.Sin(t*.9f)*2.4f*(1-effort);
-                neck.localRotation=Quaternion.Euler(Mathf.Lerp(idle-(gallop?17:5)*effort+Mathf.Sin(phase+.9f)*(gallop?7:3)*effort,-112+Mathf.Sin(t*2.6f)*2.5f,down),
+                neck.localRotation=Quaternion.Euler(Mathf.Lerp(idle-(5+12*Run)*effort+Mathf.Sin(beat+.9f)*(3+4*Run)*effort,-112+Mathf.Sin(t*2.6f)*2.5f,down),
                     Mathf.Sin(t*.43f)*7*(1-effort)*(1-down),0);
-                head.localRotation=Quaternion.Euler(Mathf.Lerp((gallop?11:2)*effort,60+Mathf.Sin(t*5.2f)*3,down),0,0);
-                tail.localRotation=Quaternion.Euler(-(gallop?48:14)*effort,0,Mathf.Sin(t*1.7f)*11+Mathf.Sin(phase)*5*effort);
+                head.localRotation=Quaternion.Euler(Mathf.Lerp((2+9*Run)*effort,60+Mathf.Sin(t*5.2f)*3,down),0,0);
+                tail.localRotation=Quaternion.Euler(-(14+34*Run)*effort,0,Mathf.Sin(t*1.7f)*11+Mathf.Sin(beat)*5*effort);
+                if(!mounted) Reins();
             }
         }
 
@@ -102,8 +154,8 @@ namespace DryCreek
                     float a=h.heading*Mathf.Deg2Rad,sx=Mathf.Sin(a)*.8f,sz=Mathf.Cos(a)*.8f;
                     float climb=Mathf.Atan2(Country.Ground(h.x+sx,h.z+sz)-Country.Ground(h.x-sx,h.z-sz),1.6f)*Mathf.Rad2Deg;
                     var facing=Quaternion.Euler(climb,h.heading+180,0);
-                    mount.root.rotation=dt<=0?facing:Quaternion.Slerp(mount.root.rotation,facing,1-Mathf.Exp(-dt*9));
-                    mount.Animate(horseSpeed,galloping,grazingHorse && !riding,dt);
+                    mount.root.rotation=dt<=0?facing:Quaternion.Slerp(mount.root.rotation,facing,1-Mathf.Exp(-dt*14));
+                    mount.Animate(horseSpeed,galloping,grazingHorse && !riding,dt,riding);
                 }
             }
             if(!Rooms.Inside(place))
@@ -160,19 +212,25 @@ namespace DryCreek
         void Ride(Vector3 face)
         {
             var seat=mount.root.rotation;
-            player.position=mount.root.position+Vector3.up*(.96f+mount.Bob);
+            player.position=mount.Seat;
             player.rotation=seat;
             float twist=0;
             if(aimed>0) twist=Smooth(aimed)*Mathf.Clamp(Mathf.DeltaAngle(seat.eulerAngles.y,Quaternion.LookRotation(-face).eulerAngles.y),-125,125);
-            body.localPosition=Vector3.zero;
-            body.localRotation=Quaternion.Euler((galloping?-13:-2)+kick*.16f,twist,0);
+            float lean=-3-12*mount.Run-mount.Bob*32;
+            body.localRotation=Quaternion.Euler(lean+kick*.16f,twist,0);
+            body.localPosition=Vector3.up*.55f-body.localRotation*(Vector3.up*.55f);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;
-                legs[i].localRotation=Quaternion.Euler(20,0,s*31);
-                var reins=Quaternion.Euler(47+mount.Bob*120,0,-s*9);
+                legs[i].localPosition=new Vector3(s*.234f,.51f,0);
+                legs[i].localRotation=Quaternion.Euler(39,0,s*46);
+                knees[i].localRotation=Quaternion.Euler(-63,0,-s*28);
+                boots[i].localRotation=Quaternion.Inverse(legs[i].localRotation*knees[i].localRotation)*Quaternion.Euler(6,0,s*4);
+                elbows[i].localRotation=Quaternion.Euler(gunShown?0:28,0,0);
+                var reins=Quaternion.Euler(38+mount.Bob*55,0,-s*14);
                 arms[i].localRotation=GunArm(i,reins,Smooth(aimed)*Smooth(reach),Smooth(loading)*Smooth(reach),Smooth(reach),0);
             }
+            mount.Reins(elbows,gunShown);
         }
 
         // Turns the camera away from the rancher, toward the livery corral.

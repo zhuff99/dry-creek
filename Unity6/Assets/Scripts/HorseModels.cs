@@ -66,10 +66,10 @@ namespace DryCreek
             m.Ball(0,1.70f,-.272f,.052f,.026f,.052f,Brass);
             for(int s=-1;s<=1;s+=2)
             {
-                m.Box(s*.392f,1.13f,-.03f,.045f,.44f,.19f,Hide,0,0,s*5);
-                m.Box(s*.412f,.86f,-.03f,.036f,.20f,.055f,Tack);
-                m.Box(s*.412f,.735f,-.03f,.13f,.032f,.17f,Hide);
-                for(int f=-1;f<=1;f+=2) m.Box(s*.412f,.80f,-.03f+f*.075f,.12f,.15f,.022f,Hide);
+                m.Box(s*.392f,1.235f,-.08f,.045f,.26f,.15f,Hide,0,0,s*5);
+                m.Box(s*.44f,1.02f,-.13f,.19f,.033f,.155f,Hide);
+                for(int f=-1;f<=1;f+=2) m.Box(s*.51f,1.115f,-.13f+f*.068f,.026f,.19f,.023f,Tack);
+                m.Box(s*.457f,1.202f,-.13f,.13f,.022f,.153f,Hide);
                 m.Ball(s*.39f,1.30f,-.18f,.03f,.045f,.045f,Brass);
                 m.Rod(P(s*.17f,1.565f,.40f),P(s*.21f,1.565f,.40f),.118f,.118f,Tack,10);
             }
@@ -100,6 +100,13 @@ namespace DryCreek
                     m.Rod(P(s*.12f,.40f,-.62f),P(s*.19f,.20f,-.12f),.012f,.012f,Tack,5);
                     m.Rod(P(s*.19f,.20f,-.12f),P(s*.05f,.36f,.42f),.012f,.012f,Tack,5);
                 }
+            return m;
+        }
+
+        public static Model Rein()
+        {
+            var m=new Model();
+            m.Rod(P(0,0,0),P(0,0,1),.011f,.011f,Tack,6);
             return m;
         }
 

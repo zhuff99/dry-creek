@@ -25,6 +25,7 @@ namespace DryCreek
             }
             else { called=spooked=0; stray=HorseAt; }
             pace=riding?direction*4:Vector3.zero;
+            groundSpeed=footSpeed=0; winded=false;
             armed=aiming=false; last=null; target=prompt="";
             fade=capture?0:.24f;
             HideCone();

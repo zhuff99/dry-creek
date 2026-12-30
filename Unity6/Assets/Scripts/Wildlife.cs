@@ -263,10 +263,10 @@ namespace DryCreek
         readonly Vector3[] heads=new Vector3[16],afters=new Vector3[16];
         readonly bool[] routed=new bool[16];
 
-        bool Clear(Vector3 from,Vector3 to)
+        bool Clear(Vector3 from,Vector3 to,bool horse=false)
         {
-            int n=Mathf.CeilToInt((to-from).magnitude/.3f);
-            for(int i=1;i<n;i++) if(Solid(Vector3.Lerp(from,to,i/(float)n),true,true)) return false;
+            int n=Mathf.CeilToInt((to-from).magnitude/(horse?.15f:.3f));
+            for(int i=1;i<n;i++) if(Solid(Vector3.Lerp(from,to,i/(float)n),!horse,!horse)) return false;
             return true;
         }
 
@@ -274,8 +274,11 @@ namespace DryCreek
         {
             // Close enough to see: go straight there. The goal itself may be a wall or a person.
             var gap=goal-at;
-            if(gap.sqrMagnitude<.5f || Clear(at,goal-gap.normalized*.5f)) { routed[who]=false; return goal; }
-            if(routed[who] && (heads[who]-at).sqrMagnitude>.04f && (afters[who]-goal).sqrMagnitude<2.3f && !Solid(Vector3.MoveTowards(at,heads[who],.25f),true,true)) return heads[who];
+            bool horse=who==HorseRoute;
+            // A called horse uses the same gates as its rider. Only predators may plan through a fence.
+            bool Blocked(Vector3 p) => Solid(p,!horse,!horse);
+            if(gap.sqrMagnitude<.5f || Clear(at,goal-gap.normalized*.5f,horse)) { routed[who]=false; return goal; }
+            if(routed[who] && (heads[who]-at).sqrMagnitude>.04f && (afters[who]-goal).sqrMagnitude<2.3f && !Blocked(Vector3.MoveTowards(at,heads[who],.25f))) return heads[who];
             var start=new Vector2Int(Mathf.RoundToInt(at.x),Mathf.RoundToInt(at.z));
             int Cell(Vector2Int v) => v.x-start.x+Scent+Span*(v.y-start.y+Scent);
             Vector3 Spot(int cell) => new(cell%Span-Scent+start.x,0,cell/Span-Scent+start.y);
@@ -292,7 +295,7 @@ namespace DryCreek
                     var v=cell+d;
                     if(Mathf.Abs(v.x-start.x)>Scent || Mathf.Abs(v.y-start.y)>Scent || visited[Cell(v)]==search) continue;
                     var spot=new Vector3(v.x,0,v.y);
-                    if(Solid(spot,true,true) || Solid(spot-new Vector3(d.x,0,d.y)*.5f,true,true)) continue;
+                    if(Blocked(spot) || Blocked(spot-new Vector3(d.x,0,d.y)*.5f)) continue;
                     visited[Cell(v)]=search; cameFrom[Cell(v)]=Cell(cell);
                     float left=(spot-goal).sqrMagnitude;
                     if(left<1.1f) { end=Cell(v); there=true; break; }
@@ -304,8 +307,8 @@ namespace DryCreek
             if(end<0) { routed[who]=false; return at; }
             // Cut the corners: make for the farthest point of the route in plain sight.
             int step=end;
-            while(cameFrom[step]!=origin && cameFrom[step]>=0 && !Clear(at,Spot(step))) step=cameFrom[step];
-            heads[who]=Clear(at,Spot(step))?Spot(step):Spot(origin);
+            while(cameFrom[step]!=origin && cameFrom[step]>=0 && !Clear(at,Spot(step),horse)) step=cameFrom[step];
+            heads[who]=Clear(at,Spot(step),horse)?Spot(step):Spot(origin);
             afters[who]=goal; routed[who]=true;
             return heads[who];
         }

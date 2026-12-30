@@ -7,6 +7,9 @@ namespace DryCreek
     {
         bool riding,livery,focusHorse;
         Vector3 pace,stray;
+        float groundSpeed;
+        bool winded;
+        int skirtSide=1;
         string horseName="",liveryNote="";
         int coatPick;
         float stride,called,spooked,idle=5;
@@ -108,7 +111,7 @@ namespace DryCreek
 
         void Mount()
         {
-            riding=view.riding=true; pos=HorseAt; pace=Vector3.zero;
+            riding=view.riding=true; pos=HorseAt; pace=Vector3.zero; groundSpeed=stride=0;
             state.horse.hitched=false; called=spooked=0;
             armed=aiming=false; layingPasture=false;
             float a=state.horse.heading*Mathf.Deg2Rad;
@@ -120,7 +123,7 @@ namespace DryCreek
         void Dismount()
         {
             var h=state.horse;
-            riding=view.riding=false; pace=Vector3.zero; armed=aiming=false; HideCone();
+            riding=view.riding=false; pace=Vector3.zero; groundSpeed=stride=0; armed=aiming=false; HideCone();
             if(Rail(pos,out var spot,out float turn))
             {
                 h.x=spot.x; h.z=spot.z; h.heading=turn; h.hitched=true;
@@ -138,31 +141,75 @@ namespace DryCreek
             view.Equip(tool,false); Play("Grass2");
         }
 
-        bool Fits(Vector3 at) => !Solid(at) && !Solid(at+new Vector3(.2f,0,.2f)) && !Solid(at-new Vector3(.2f,0,.2f)) &&
-            !Solid(at+new Vector3(.2f,0,-.2f)) && !Solid(at-new Vector3(.2f,0,-.2f));
+        // Country obstacles already include clearance for a walker. Allow a little more for a saddle,
+        // without catching the corners of a square on every trunk and gatepost.
+        bool Fits(Vector3 at) => !Solid(at) && !Solid(at+Vector3.right*.14f) && !Solid(at-Vector3.right*.14f) &&
+            !Solid(at+Vector3.forward*.14f) && !Solid(at-Vector3.forward*.14f);
+
+        // Find a close parallel line past a post or into a gate. Only steer onto it by actually
+        // walking the intervening ground. A long fence or wall has no such opening.
+        Vector3 Bridle(Vector3 forward)
+        {
+            if(Fits(pos+forward*.16f) && Fits(pos+forward*.38f) && Fits(pos+forward*.60f)) return forward;
+            var side=new Vector3(forward.z,0,-forward.x);
+            bool left=true,right=true;
+            for(int i=1;i<=5;i++)
+            for(int j=0;j<2;j++)
+            {
+                int sign=j==0?skirtSide:-skirtSide;
+                if(sign<0?!left:!right) continue;
+                var lane=pos+side*(i*.15f*sign);
+                if(!Fits(lane)) { if(sign<0) left=false; else right=false; continue; }
+                if(!Fits(lane+forward*.19f) || !Fits(lane+forward*.42f) || !Fits(lane+forward*.66f)) continue;
+                skirtSide=sign;
+                return (forward+side*(sign*Mathf.Min(1.6f,i*.52f))).normalized;
+            }
+            return forward;
+        }
+
+        bool SaddleStep(Vector3 delta)
+        {
+            if(Fits(pos+delta)) { pos+=delta; return true; }
+            // Slide along the face being pressed against, including the edge of a narrow gate.
+            var x=Vector3.right*delta.x;
+            var z=Vector3.forward*delta.z;
+            if(Mathf.Abs(delta.z)>Mathf.Abs(delta.x)) (x,z)=(z,x);
+            if(x.sqrMagnitude>0 && Fits(pos+x)) { pos+=x; return true; }
+            if(z.sqrMagnitude>0 && Fits(pos+z)) { pos+=z; return true; }
+            // A horse mounted right beside a rail must be able to walk away from it.
+            if(!Fits(pos) && !Solid(pos+delta)) { pos+=delta; return true; }
+            return false;
+        }
 
         void Ride(Vector3 move,float dt,bool fast)
         {
             var h=state.horse;
-            bool gallop=fast && !aiming && move.sqrMagnitude>.01f && h.Gallop(dt);
-            if(!gallop) h.Breathe(dt);
-            if(fast && !gallop && !h.tired && h.wind<=0) Tell(h.name+" is winded.",1);
-            sprinting=gallop;
+            bool steering=move.sqrMagnitude>.01f;
+            if(h.wind>=h.MaxWind*.3f) winded=false;
+            if(h.wind<=0) winded=true;
+            bool gallop=fast && steering && !aiming && !h.tired && !winded;
             var goal=move*(aiming?3.4f:gallop?13.2f:h.tired?6.4f:8.9f)*Mathf.Lerp(1,Wading,.7f);
-            pace=Vector3.MoveTowards(pace,goal,dt*(goal.sqrMagnitude<pace.sqrMagnitude?27:21));
-            Vector3 delta=pace*dt;
-            int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
-            delta/=n;
-            // Squeeze out if a step ever leaves the horse wedged.
-            bool Clear(Vector3 at) => Fits(at) || !Solid(at) && !Fits(pos);
-            for(int i=0;i<n;i++)
+            Vector3 start=pos;
+            // Integrate steering and braking in small steps, even on a slow frame.
+            for(float remaining=dt;remaining>0;remaining-=.01f)
             {
-                if(Clear(pos+Vector3.right*delta.x)) pos.x+=delta.x; else pace.x=0;
-                if(Clear(pos+Vector3.forward*delta.z)) pos.z+=delta.z; else pace.z=0;
+                float tick=Mathf.Min(remaining,.01f);
+                float rate=!steering?96:Vector3.Dot(pace,goal)<=0 && pace.sqrMagnitude>.01f?94:
+                    (goal-pace).sqrMagnitude>goal.sqrMagnitude?66:38;
+                pace=Vector3.MoveTowards(pace,goal,tick*rate);
+                if(pace.sqrMagnitude<.0001f) continue;
+                var direction=pace.normalized;
+                if(steering && !aiming && Vector3.Dot(direction,move)>.8f) direction=Bridle(direction);
+                if(!SaddleStep(direction*(pace.magnitude*tick))) { pace=Vector3.zero; break; }
             }
-            if(pace.sqrMagnitude>.3f) h.heading=Mathf.Atan2(pace.x,pace.z)*Mathf.Rad2Deg;
+            var traveled=pos-start;
+            groundSpeed=dt>0?traveled.magnitude/dt:0;
+            if(groundSpeed>.1f) h.heading=Mathf.Atan2(traveled.x,traveled.z)*Mathf.Rad2Deg;
+            sprinting=gallop && groundSpeed>9;
+            if(sprinting && !h.Gallop(dt)) { winded=true; Tell(h.name+" is winded.",1.6f); }
+            else if(!sprinting && (!gallop || groundSpeed<.5f)) h.Breathe(dt);
             h.x=pos.x; h.z=pos.z;
-            Hoofbeats(pace.magnitude,dt,.34f);
+            Hoofbeats(groundSpeed,dt,.34f);
             if(place==Place.Ranch && !h.watered && RanchLand.AtWater(pos.x,pos.z))
             { h.watered=true; Play("Water10"); Tell(h.name+" drank from the "+(RanchLand.Shore(pos.x,pos.z)>2.2f?"creek.":"pond.")); }
         }
@@ -171,7 +218,7 @@ namespace DryCreek
         {
             stride+=speed*dt;
             if(speed<.5f || stride<(sprinting?1.55f:1.2f)) return;
-            stride=0;
+            stride-=sprinting?1.55f:1.2f;
             sound.pitch=1;
             sound.PlayOneShot(hoof,volume*UnityEngine.Random.Range(.75f,1));
         }
@@ -184,7 +231,7 @@ namespace DryCreek
             sound.PlayOneShot(whistle,.5f);
             float far=(HorseAt-pos).magnitude;
             if(far>Earshot) { Tell(h.name+" is too far off to hear you.    /    M shows where"); return; }
-            h.hitched=false; called=8+far/7; spooked=0;
+            h.hitched=false; called=8+far/7; spooked=0; routed[HorseRoute]=false;
         }
 
         void Spook()
@@ -199,7 +246,7 @@ namespace DryCreek
         {
             view.riding=riding; view.galloping=riding && sprinting;
             view.tradeCoat=livery && !state.horse.owned?coatPick:state.horse.owned?(state.horse.coat+1)%4:state.day%4;
-            if(riding) { view.horseSpeed=pace.magnitude; return; }
+            if(riding) { view.horseSpeed=groundSpeed; return; }
             view.horseSpeed=0; view.grazingHorse=false;
             if(!HorseHere) return;
             var h=state.horse;
@@ -220,6 +267,7 @@ namespace DryCreek
                 if((at-pos).sqrMagnitude<3.4f) { called=0; stray=at; idle=9; return; }
                 speed=8.4f;
                 step=Vector3.MoveTowards(at,NextStep(at,pos,HorseRoute),speed*dt);
+                if(!Clear(at,step,true)) { routed[HorseRoute]=false; return; }
             }
             else
             {
@@ -236,7 +284,7 @@ namespace DryCreek
                 speed=1.15f; view.grazingHorse=false;
                 step=Vector3.MoveTowards(at,stray,speed*dt);
             }
-            if((step-at).sqrMagnitude<.0000001f || Solid(step,true)) { stray=at; view.horseSpeed=0; return; }
+            if((step-at).sqrMagnitude<.0000001f || Solid(step,called<=0)) { stray=at; view.horseSpeed=0; return; }
             h.heading=Mathf.Atan2(step.x-at.x,step.z-at.z)*Mathf.Rad2Deg;
             h.x=step.x; h.z=step.z;
             view.horseSpeed=speed; view.galloping=speed>9;
@@ -248,7 +296,7 @@ namespace DryCreek
         {
             if(!HorseHere) return false;
             var side=Quaternion.Euler(0,state.horse.heading,0)*Vector3.forward*.45f;
-            foreach(int s in new[]{-1,1})
+            for(int s=-1;s<=1;s+=2)
             {
                 var hip=HorseAt+side*s;
                 float far=(next-hip).sqrMagnitude;
@@ -347,8 +395,9 @@ namespace DryCreek
             Frame(24,157,241,riding?66:88);
             Text(39,163,140,h.name,18,Gold,true);
             Text(150,164,100,"Bond  "+h.bond+" / 5",14,Muted,false,TextAnchor.MiddleRight);
-            Text(39,190,76,"BREATH",12,Muted);
+            Text(39,190,76,winded?"WINDED":"BREATH",12,winded?Gold:Muted);
             Meter(111,199,h.wind/100,h.tired?Muted:Ocean);
+            if(winded) Fill(new Rect(110+h.MaxWind*.402f,197,2,11),Gold);
             Fill(new Rect(110+h.MaxWind*1.34f,197,2,11),Ivory);
             if(!riding) Text(39,211,212,h.Mood,14,h.Cared?Ocean:Ivory);
         }

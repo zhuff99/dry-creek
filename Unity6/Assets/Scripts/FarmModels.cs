@@ -33,20 +33,36 @@ namespace DryCreek
             return m;
         }
 
-        public static Model Limb(bool arm)
+        // The guide uses the whole limb. The live rancher has elbow, knee and ankle pivots.
+        public static Model Limb(bool arm,int part=0)
         {
             var m=new Model{round=true};
             if(arm)
             {
-                m.Post(0,0,-.32f,.39f,.11f,Shirt,7,1.13f);
-                m.Post(0,0,-.355f,.071f,.118f,Canvas,7);
-                m.Rock(0,-.432f,0,.11f,.128f,.11f,Skin);
+                if(part==1) m.Post(0,0,-.25f,.32f,.11f,Shirt,7,1.13f);
+                else
+                {
+                    float offset=part==2?.22f:0;
+                    m.Post(0,0,-.32f+offset,part==2?.15f:.39f,.11f,Shirt,7,1.13f);
+                    m.Post(0,0,-.355f+offset,.071f,.118f,Canvas,7);
+                    m.Rock(0,-.432f+offset,0,.11f,.128f,.11f,Skin);
+                }
             }
             else
             {
-                m.Box(0,-.21f,0,.186f,.45f,.213f,Denim);
-                m.Box(0,-.43f,-.039f,.208f,.209f,.29f,Leather);
-                m.Box(0,-.546f,-.042f,.219f,.047f,.29f,Ink);
+                if(part==1) m.Box(0,-.136f,0,.186f,.32f,.213f,Denim);
+                else if(part==2)
+                {
+                    m.Box(0,-.047f,0,.183f,.17f,.198f,Denim);
+                    m.Box(0,-.136f,0,.202f,.146f,.209f,Leather);
+                }
+                else
+                {
+                    float offset=part==3?.46f:0;
+                    if(part==0) m.Box(0,-.21f,0,.186f,.45f,.213f,Denim);
+                    m.Box(0,(part==3?-.473f:-.43f)+offset,-.039f,.208f,part==3?.125f:.209f,.29f,Leather);
+                    m.Box(0,-.546f+offset,-.042f,.219f,.047f,.29f,Ink);
+                }
             }
             return m;
         }

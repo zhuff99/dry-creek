@@ -528,6 +528,8 @@ static class StateChecks
                 Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
         for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
         Check(Sound(Frontier.Landscape()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
+        Check(Sound(FarmModels.Limb(false,1)) && Sound(FarmModels.Limb(false,2)) && Sound(FarmModels.Limb(false,3)) &&
+            Sound(FarmModels.Limb(true,1)) && Sound(FarmModels.Limb(true,2)) && Sound(HorseModels.Rein()),"Jointed rider and reins");
         foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
         Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
         // Growth and rock: something of every kind, none of it out of reach for good.

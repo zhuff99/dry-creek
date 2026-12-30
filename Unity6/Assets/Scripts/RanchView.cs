@@ -12,6 +12,7 @@ namespace DryCreek
         readonly Light sun;
         readonly Transform root, player, body, held, rotor;
         readonly Transform[] arms = new Transform[2], legs = new Transform[2], smoke = new Transform[7];
+        readonly Transform[] elbows=new Transform[2], knees=new Transform[2], boots=new Transform[2];
         readonly Transform[] highlights = new Transform[3];
         readonly List<Material> materials = new();
         readonly List<Mesh> meshes = new();
@@ -84,10 +85,13 @@ namespace DryCreek
             body=Make("Cowboy",FarmModels.Body(),Vector3.zero,player);
             for(int i=0;i<2;i++)
             {
-                arms[i]=Make("Sleeve",FarmModels.Limb(true),new((2*i-1)*.315f,.955f,0),body);
-                legs[i]=Make("Boot",FarmModels.Limb(false),new((2*i-1)*.124f,.581f,0),player);
+                arms[i]=Make("Sleeve",FarmModels.Limb(true,1),new((2*i-1)*.315f,.955f,0),body);
+                elbows[i]=Make("Cuff",FarmModels.Limb(true,2),new(0,-.22f,0),arms[i]);
+                legs[i]=Make("Thigh",FarmModels.Limb(false,1),new((2*i-1)*.124f,.581f,0),player);
+                knees[i]=Make("Knee",FarmModels.Limb(false,2),new(0,-.25f,0),legs[i]);
+                boots[i]=Make("Boot",FarmModels.Limb(false,3),new(0,-.21f,0),knees[i]);
             }
-            held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.43f,0),arms[0]);
+            held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.21f,0),elbows[0]);
             CreateSidearm();
             avatar=player.GetComponentsInChildren<MeshRenderer>(true);
             for(int i=0;i<ghost.Length;i++)

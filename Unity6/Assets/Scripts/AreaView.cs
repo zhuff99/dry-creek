@@ -62,6 +62,7 @@ namespace DryCreek
             layers[(int)place].gameObject.SetActive(true);
             player.rotation=Quaternion.LookRotation(-direction);
             player.position=pos+Vector3.up*Height(pos);
+            lastStep=pos; phase=gait=stride=0;
             if(!Rooms.Inside(next)) { Stream(pos,70); PlaceTown(Country.TownDistance(pos.x,pos.z)<90); }
             held.gameObject.SetActive(!Rooms.Inside(place));
             tracer.gameObject.SetActive(false);
