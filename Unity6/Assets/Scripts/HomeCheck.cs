@@ -48,6 +48,13 @@ namespace DryCreek
             switch(frame)
             {
                 case 2:
+                    foreach(bool godot in new[]{false,true})
+                    {
+                        var paths=new System.Collections.Generic.List<string>(MorningFiles(godot,"oldest"));
+                        Require(paths[0].EndsWith(godot?"frontier-godot-v7.json":"frontier-v7.json") &&
+                            paths[1]==paths[0]+".bak" && paths[2]==Slot(godot,6) && paths[3]==paths[2]+".bak" &&
+                            paths[12]=="oldest","separate v7 morning and v6 fallback, imported="+godot);
+                    }
                     noticeUntil=0; state.minutes=570;
                     var old=Decode("{\"version\":1,\"day\":3,\"plots\":[{\"x\":4,\"z\":-4}],\"axe\":true,\"reserve\":11,\"cornSeed\":7,\"beans\":4}");
                     Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==7,"prototype save import");
@@ -600,6 +607,9 @@ namespace DryCreek
                         Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"way out of "+l.name); doors++;
                     }
                     Require(doors==Town.Lots.Length-1,"every door in town");
+                    prefs.day=2; state.minutes=1240; Stroll();
+                    Require(view.now[0].lot==22 && Shut(22)=="","Ada answers her door on longest days");
+                    prefs.day=1; Stroll(); Require(Shut(22)=="Nobody is home.","Ada still walking on normal days");
                     state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;
                     state.minutes=600; Change(Place.Ranch,Street(-24.5f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
                     Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); Require(notice.StartsWith("Pete Hanlon"),"talk to Pete, not "+notice);
@@ -614,7 +624,12 @@ namespace DryCreek
                 case 868: ScreenCapture.CaptureScreenshot("town-night.png"); break;
                 case 869: Visit(Town.Index(Kind.Saloon)); pos=new(-1,0,-2); noticeUntil=0; break;
                 case 876: Require(view.Seen(10).HasValue && view.Seen(11).HasValue,"Lottie and Fitch at the Spur"); ScreenCapture.CaptureScreenshot("town-saloon.png"); break;
-                case 877: LeaveTownRoom(); state.minutes=1420; Stroll(); Visit(19); noticeUntil=0; break;
+                case 877:
+                    EnterDev();
+                    Require(sandbox && place==Place.Indoors && view.visiting==Town.Index(Kind.Saloon),"test copy inside saloon");
+                    LeaveTownRoom(); Visit(19); LeaveDev();
+                    Require(!sandbox && place==Place.Indoors && visiting==Town.Index(Kind.Saloon) && view.visiting==visiting,"discard test restores original saloon");
+                    LeaveTownRoom(); state.minutes=1420; Stroll(); Visit(19); noticeUntil=0; break;
                 case 884:
                     foreach(int i in new[]{4,7,24}) Require(view.Seen(i).HasValue && view.now[i].act==Act.Sleep,Townsfolk.All[i].name+" in bed");
                     ScreenCapture.CaptureScreenshot("town-asleep.png"); break;

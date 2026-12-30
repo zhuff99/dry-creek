@@ -10,7 +10,9 @@ namespace DryCreek
     {
         RanchState state, imported;
         bool legacySlot;
-        string ImportedFile => Path.Combine(Application.persistentDataPath,"frontier-godot-v6.json");
+        static string Slot(bool godot,int version) => Path.Combine(Application.persistentDataPath,
+            (godot?"frontier-godot-v":"frontier-v")+version+".json");
+        string ImportedFile => Slot(true,7);
         RanchView view;
         Camera cam;
         AudioSource sound;
@@ -31,7 +33,18 @@ namespace DryCreek
         bool capture, title, confirmNew, hasSave;
         string saveMessage="";
         int captureFrame;
-        string SaveFile => legacySlot ? ImportedFile : Path.Combine(Application.persistentDataPath,"frontier-v6.json");
+        string SaveFile => Slot(legacySlot,7);
+
+        // Early Frontier builds wrote v7 data under v6 names. Read both, but never write to Foundry's slots.
+        static IEnumerable<string> MorningFiles(bool godot,string oldest)
+        {
+            for(int v=7;v>=1;v--)
+            {
+                string path=v==1?oldest:Slot(godot,v);
+                yield return path;
+                yield return path+".bak";
+            }
+        }
 
         void Awake()
         {
@@ -90,11 +103,7 @@ namespace DryCreek
         {
             string source=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "Godot","app_userdata","Dry Creek","ranch.json");
-            var pasture=Path.Combine(Application.persistentDataPath,"frontier-godot-v5.json");
-            var barn=Path.Combine(Application.persistentDataPath,"frontier-godot-v4.json");
-            var range=Path.Combine(Application.persistentDataPath,"frontier-godot-v3.json");
-            var prior=Path.Combine(Application.persistentDataPath,"frontier-godot-v2.json");
-            foreach(string path in new[]{ImportedFile,ImportedFile+".bak",pasture,pasture+".bak",barn,barn+".bak",range,range+".bak",prior,prior+".bak",source,source+".bak"})
+            foreach(string path in MorningFiles(true,source))
             {
                 if(!File.Exists(path)) continue;
                 try
@@ -112,14 +121,12 @@ namespace DryCreek
 
         RanchState LoadState()
         {
-            var legacy=Path.Combine(Application.persistentDataPath,"frontier-v1.json");
-            var pasture=Path.Combine(Application.persistentDataPath,"frontier-v5.json");
-            var barn=Path.Combine(Application.persistentDataPath,"frontier-v4.json");
-            var range=Path.Combine(Application.persistentDataPath,"frontier-v3.json");
-            var prior=Path.Combine(Application.persistentDataPath,"frontier-v2.json");
-            foreach(var path in new[]{SaveFile,SaveFile+".bak",pasture,pasture+".bak",barn,barn+".bak",range,range+".bak",prior,prior+".bak",legacy,legacy+".bak"})
+            var legacy=Slot(false,1);
+            bool found=false;
+            foreach(var path in MorningFiles(false,legacy))
             {
                 if(!File.Exists(path)) continue;
+                found=true;
                 try
                 {
                     var loaded=Decode(File.ReadAllText(path));
@@ -132,7 +139,7 @@ namespace DryCreek
                 }
                 catch(Exception error) { Debug.LogWarning(error.Message); }
             }
-            if(File.Exists(SaveFile) || File.Exists(legacy)) saveMessage="Could not read the saved ranch.";
+            if(found) saveMessage="Could not read the saved ranch.";
             return RanchState.Start();
         }
 

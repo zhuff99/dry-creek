@@ -81,7 +81,7 @@ namespace DryCreek
                 if(i>=0) chest[i]=new Stack(t,1);
                 else drops.Add(new Loose{area=Place.Cabin,x=0,z=-1,stack=new Stack(t,1)});
             }
-            if(version<7) Overgrow();
+            if(version<7) Overgrow(existing);
         }
 
         // Future buildings can use the same contiguous footprint check as today's single-tile plans.

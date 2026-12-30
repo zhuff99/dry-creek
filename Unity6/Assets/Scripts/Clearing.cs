@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace DryCreek
 {
@@ -132,7 +133,7 @@ namespace DryCreek
         }
 
         // Turns the plain cover of a new or older ranch into the varied one. Worked and cleared land is left alone.
-        public void Overgrow()
+        public void Overgrow(HashSet<(int,int)> existing=null)
         {
             version=7;
             for(int cx=-3;cx<3;cx++) for(int cz=-4;cz<0;cz++)
@@ -145,6 +146,8 @@ namespace DryCreek
                     var p=At(x+dx,z+dz);
                     if(p==null || p.tilled || p.piece!=Piece.None || p.hits>0) free=false;
                     else if(p.obstacle!=Obstacle.None) wild++;
+                    // Bare land is protected unless this tile was just added in ExpandRanch.
+                    else if(existing==null || existing.Contains((p.x,p.z))) free=false;
                 }
                 if(!free || wild<2 || drops.Exists(d=>d.area==Place.Ranch && Math.Abs(d.x-x)<2 && Math.Abs(d.z-z)<2)) continue;
                 bool rock=x>0 && z>RanchLand.Cross?RanchLand.Noise(cx,cz,64)<.75f:RanchLand.Noise(cx,cz,64)<.3f;

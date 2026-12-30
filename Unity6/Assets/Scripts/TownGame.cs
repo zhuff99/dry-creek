@@ -104,7 +104,15 @@ namespace DryCreek
         string Shut(int lot)
         {
             var l=Town.Lots[lot]; if(!l.Home) return l.Open(state.minutes)?"":ClockTime(l.Hours.from)+" to "+ClockTime(Mathf.Min(l.Hours.to,1440+120));
-            int inside=0,awake=0; foreach(int who in Townsfolk.Inside(lot,state.minutes,Sunday)) { inside++; if(view.now[who].act!=Act.Sleep) awake++; }
+            // Use the same positions as the people on screen, including day length and conversations.
+            int inside=0,awake=0;
+            for(int i=0;i<view.now.Length;i++)
+            {
+                var n=view.now[i];
+                if(Townsfolk.All[i].dog || n.walking || n.lot!=lot) continue;
+                inside++;
+                if(n.act!=Act.Sleep) awake++;
+            }
             return awake>0?"":inside>0?"The lamps are out. Everyone is asleep.":"Nobody is home.";
         }
         void AtDoor(int lot,bool press)

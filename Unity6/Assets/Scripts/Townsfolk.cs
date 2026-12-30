@@ -237,8 +237,6 @@ namespace DryCreek
             }
             return o;
         }
-        public static IEnumerable<int> Inside(int lot,float minutes,bool sunday=false)
-        { for(int i=0;i<All.Length;i++) { if(All[i].dog) continue; var n=At(i,minutes,sunday); if(!n.walking && n.lot==lot) yield return i; } }
 
         // What somebody says, given what they are doing.
         public static string Say(int who,float minutes,Now now,bool armed,int turn)

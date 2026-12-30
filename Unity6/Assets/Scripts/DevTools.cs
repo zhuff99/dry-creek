@@ -10,18 +10,20 @@ namespace DryCreek
         bool devOpen,wasTitle,god,wealth,freeze,instant,freeBuild;
         int cashBefore;
         Place returnPlace;
+        int returnLot;
         Vector3 returnPos,returnFace,oldBarnEntry,oldBarnFace;
         Vector3? oldWaypoint;
         string devNote="",previousMessage;
         readonly Vector3 marketLane=new(8,0,-17);
 
-        void LoadWorld(RanchState next,Place area,Vector3 at,Vector3 direction)
+        void LoadWorld(RanchState next,Place area,Vector3 at,Vector3 direction,int lot=-1)
         {
             state=next;
             view.World.gameObject.SetActive(false);
             view.Dispose(); pickups.Clear();
             ResetTestPanels();
             CreateWorld();
+            visiting=view.visiting=lot;
             Change(area,at,direction);
         }
 
@@ -40,12 +42,12 @@ namespace DryCreek
             var copy=Decode(JsonUtility.ToJson(state));
             if(copy==null) { Tell("Could not create the test copy."); return; }
             original=state; wasTitle=title; title=false;
-            returnPlace=place; returnPos=pos; returnFace=face; previousMessage=saveMessage;
+            returnPlace=place; returnLot=visiting; returnPos=pos; returnFace=face; previousMessage=saveMessage;
             oldBarnEntry=barnEntry; oldBarnFace=barnFace; oldWaypoint=waypoint;
             if(wasTitle) DemoRanch();
             else
             {
-                LoadWorld(copy,returnPlace,returnPos,returnFace);
+                LoadWorld(copy,returnPlace,returnPos,returnFace,returnLot);
                 devNote="Testing a temporary copy of your current ranch.";
             }
             devOpen=true;
@@ -55,7 +57,7 @@ namespace DryCreek
         {
             if(!sandbox) return;
             devOpen=god=wealth=freeze=instant=freeBuild=false;
-            LoadWorld(original,returnPlace,returnPos,returnFace);
+            LoadWorld(original,returnPlace,returnPos,returnFace,returnLot);
             original=null; title=wasTitle;
             barnEntry=oldBarnEntry; barnFace=oldBarnFace; waypoint=oldWaypoint;
             saveMessage=previousMessage;

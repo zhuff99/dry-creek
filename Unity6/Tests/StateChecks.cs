@@ -527,8 +527,11 @@ static class StateChecks
         // An older ranch: cleared land stays cleared, and nothing grows into what was built.
         var older=RanchState.Start(false); older.version=7; older.ExpandRanch(); older.version=6;
         older.Raze(-28,-34,20,8); var kept=older.At(-20,-30); kept.tilled=true;
+        older.Raze(8,-34,1,1);
+        var bare=older.plots.FindAll(t=>t.obstacle==Obstacle.None);
         int before=older.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count;
         older.Overgrow();
+        Check(older.OpenGround(8,-34) && bare.TrueForAll(t=>t.obstacle==Obstacle.None && older.Giant(t)==null),"Single cleared tiles stay buildable, including under neighboring roots");
         Check(older.version==7 && kept.tilled && older.plots.TrueForAll(t=>t.x< -28 || t.x>-9 || t.z< -34 || t.z>-27 || t.obstacle==Obstacle.None) &&
             older.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count<=before,"Older ranches grow wilder only where they were wild");
         Check(older.ValidTools() && older.axeLevel==1,"Older ranches start with worn tools");
