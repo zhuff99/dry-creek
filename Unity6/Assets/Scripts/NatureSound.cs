@@ -84,34 +84,49 @@ namespace DryCreek
             var clip=Voice(name); if(!clip) return; var s=throats[nextThroat++%throats.Length]; s.transform.position=at; s.maxDistance=reach; s.pitch=pitch*UnityEngine.Random.Range(.94f,1.06f); s.clip=clip; s.volume=loud*prefs.effects; s.Play();
         }
 
+        // Animals take turns. One call, then a good stretch of quiet before anything else idly speaks up.
+        float hush; readonly float[] spoke=new float[Enum.GetValues(typeof(Cry)).Length];
+        bool Turn() { if(hush>0) return false; hush=UnityEngine.Random.Range(7f,18f); return true; }
+        bool Again(Cry cry,float gap) { if(spoke[(int)cry]>0) return false; spoke[(int)cry]=gap; return true; }
+
         void NatureSound(float dt)
         {
             if(capture || voices==null || voices.Status!=TaskStatus.RanToCompletion) { view.cries.Clear(); return; }
             bool out_=Outdoors && summaryTime<=0; float hour=state.minutes/60,wet=view.Rain+view.Storm; bool winter=state.Winter,night=hour>20.4f || hour<5.6f;
+            hush-=dt; for(int i=0;i<spoke.Length;i++) spoke[i]-=dt;
             foreach(var (cry,at,kind) in view.cries)
             {
                 if(!out_) continue;
+                // Kept well under the footsteps. Only what the rancher sets off is much louder than the breeze.
                 switch(cry)
                 {
-                    case Cry.Song: Utter(kind==0 && UnityEngine.Random.value<.5f?"Song0b":"Song"+kind,at,.80f); break; case Cry.Caw: Utter(kind==(int)Fowl.Magpie?"Chatter":"Caw",at,.62f,1,75); break;
-                    case Cry.Flutter: Utter("Flutter",at,.85f); break; case Cry.Whir: Utter("Whir",at,1); break; case Cry.Screech: Utter("Screech",at,.62f,1,95); break; case Cry.Honk: Utter("Honk",at,.55f,1,110); break;
-                    case Cry.Quack: Utter("Quack",at,.60f); break; case Cry.Bark: Utter(kind==1?"Yip":"Bark",at,.62f); break; case Cry.Tick: Utter("Tick",at,.55f); break; case Cry.Splash: Utter("Splash",at,.62f); break; case Cry.Rustle: Utter("Rustle",at,.75f); break;
+                    case Cry.Song: if(Turn()) Utter(kind==0 && UnityEngine.Random.value<.5f?"Song0b":"Song"+kind,at,.15f); break;
+                    case Cry.Caw: if(Turn()) Utter(kind==(int)Fowl.Magpie?"Chatter":"Caw",at,.10f,1,75); break;
+                    case Cry.Screech: if(Turn()) Utter("Screech",at,.11f,1,95); break;
+                    case Cry.Honk: if(Again(cry,2.5f)) Utter("Honk",at,.10f,1,110); break;
+                    case Cry.Quack: if(Turn()) Utter("Quack",at,.11f); break;
+                    case Cry.Bark: if(kind==1?Turn():Again(cry,12)) Utter(kind==1?"Yip":"Bark",at,.15f); break;
+                    case Cry.Flutter: if(Again(cry,4)) Utter("Flutter",at,.32f); break;
+                    case Cry.Whir: if(Again(cry,4)) Utter("Whir",at,.34f); break;
+                    case Cry.Tick: if(Again(cry,14)) Utter("Tick",at,.12f); break;
+                    case Cry.Splash: if(Again(cry,5)) Utter("Splash",at,.22f); break;
+                    case Cry.Rustle: if(Again(cry,8)) Utter("Rustle",at,.32f); break;
                     case Cry.Step: Utter("Step"+kind+UnityEngine.Random.Range(0,3),at,kind==1?.62f:kind==3?.80f:.55f*(sprinting?1.25f:1)); break;
                 }
             }
             view.cries.Clear();
-            void Loop(AudioSource s,string name,float want) { if(want>0 && !s.clip) s.clip=Voice(name); s.volume=Mathf.MoveTowards(s.volume,want*prefs.effects,dt*.05f); if(s.volume>0 && !s.isPlaying) s.Play(); else if(s.volume==0 && s.isPlaying) s.Pause(); }
+            void Loop(AudioSource s,string name,float want) { if(want>0 && !s.clip) s.clip=Voice(name); s.volume=Mathf.MoveTowards(s.volume,want*prefs.effects,dt*.02f); if(s.volume>0 && !s.isPlaying) s.Play(); else if(s.volume==0 && s.isPlaying) s.Pause(); }
             float shelter=out_?1:title || summaryTime>0?0:.25f,quiet=InTown?.35f:1;
-            Loop(crickets,"Crickets",winter || wet>.2f?0:(night?.26f:hour>19.2f?.12f:0)*shelter*quiet); Loop(cicadas,"Cicadas",winter || wet>.05f || state.SeasonIndex==2 || hour<11 || hour>18?0:(state.SeasonIndex==1?.15f:.06f)*shelter*quiet);
+            Loop(crickets,"Crickets",winter || wet>.2f?0:(night?.050f:hour>19.2f?.025f:0)*shelter*quiet); Loop(cicadas,"Cicadas",winter || wet>.05f || state.SeasonIndex==2 || hour<11 || hour>18?0:(state.SeasonIndex==1?.030f:.012f)*shelter*quiet);
             if(!out_ || title) return;
             // Voices from animals nobody ever quite sees.
             Vector3 Somewhere(float near,float far) { float a=UnityEngine.Random.Range(0,6.2832f),r=UnityEngine.Random.Range(near,far); return pos+new Vector3(r*Mathf.Sin(a),3,r*Mathf.Cos(a)); }
             bool water=Country.CreekDistance(pos.x,pos.z)<26 || Mathf.Abs(pos.x-RanchLand.PondX)<24 && Mathf.Abs(pos.z-RanchLand.PondZ)<24;
-            chorus-=dt; if(chorus<0) { bool dawn=hour<8.5f; chorus=UnityEngine.Random.Range(dawn?1.2f:4,dawn?4:12); if(!winter && !night && wet<.3f && !InTown) Utter("Song"+new[]{"0","0b","1","2","3"}[UnityEngine.Random.Range(0,5)],Somewhere(16,38),.55f); }
-            frog-=dt; if(frog<0) { frog=UnityEngine.Random.Range(.4f,2.2f); if(water && !winter && (night || hour>18.8f || wet>.3f)) { var at=Somewhere(6,20); at.y=0; at.z=Mathf.Lerp(at.z,Country.CreekLine(at.x),Country.CreekDistance(pos.x,pos.z)<26?1:0); Utter("Frog",at,.40f,UnityEngine.Random.Range(.8f,1.25f)); } }
-            owl-=dt; if(owl<0) { owl=UnityEngine.Random.Range(24,60); if(night && wet<.3f) Utter("Owl",Somewhere(18,36),.70f); }
-            farOff-=dt; if(farOff<0) { farOff=UnityEngine.Random.Range(45,110); if(night) Utter(UnityEngine.Random.value<.6f?"Howl":"Yips",Somewhere(55,80),.62f,1,120); }
-            peckers-=dt; if(peckers<0) { peckers=UnityEngine.Random.Range(18,48); if(!night && wet<.2f && !InTown) Utter("Knock",Somewhere(18,34),.55f); }
+            chorus-=dt; if(chorus<0) { bool dawn=hour<8.5f; chorus=UnityEngine.Random.Range(dawn?8f:22,dawn?20:55); if(!winter && !night && wet<.3f && !InTown && Turn()) Utter("Song"+new[]{"0","0b","1","2","3"}[UnityEngine.Random.Range(0,5)],Somewhere(16,38),.12f); }
+            frog-=dt; if(frog<0) { frog=UnityEngine.Random.Range(3f,10f); if(water && !winter && (night || hour>18.8f || wet>.3f)) { var at=Somewhere(6,20); at.y=0; at.z=Mathf.Lerp(at.z,Country.CreekLine(at.x),Country.CreekDistance(pos.x,pos.z)<26?1:0); Utter("Frog",at,.12f,UnityEngine.Random.Range(.8f,1.25f)); } }
+            owl-=dt; if(owl<0) { owl=UnityEngine.Random.Range(60f,150f); if(night && wet<.3f && Turn()) Utter("Owl",Somewhere(18,36),.15f); }
+            farOff-=dt; if(farOff<0) { farOff=UnityEngine.Random.Range(120f,300f); if(night && Turn()) Utter(UnityEngine.Random.value<.6f?"Howl":"Yips",Somewhere(55,80),.20f,1,120); }
+            peckers-=dt; if(peckers<0) { peckers=UnityEngine.Random.Range(90f,200f); if(!night && wet<.2f && !InTown && Turn()) Utter("Knock",Somewhere(18,34),.18f); }
         }
     }
 }

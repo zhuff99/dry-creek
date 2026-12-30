@@ -17,7 +17,7 @@ namespace DryCreek
     public class Preferences
     {
         public float master=1,music=.7f,effects=1,turn=1,zoom=1,size=1,day=1;
-        public bool invert,overhead,fullscreen=true,vsync=true;
+        public bool invert,overhead,walk,fullscreen=true,vsync=true;
         public DevChoices dev=new();
 
         public void Tidy()

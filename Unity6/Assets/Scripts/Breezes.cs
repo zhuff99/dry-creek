@@ -178,10 +178,10 @@ namespace DryCreek
         }
         void Walk(Vector3 pos,float dt,bool dry)
         {
-            if(riding || jump.airborne || pace<.6f) return; stepped+=pace*dt; float length=pace>5?1.45f:.92f; if(stepped<length) return; stepped%=length;
+            if(riding || jump.airborne || pace<.6f) return; stepped+=pace*dt; float length=pace>5.6f?1.39f:pace>4.2f?1.18f:1.01f; if(stepped<length) return; stepped%=length;
             float d=Country.CreekDistance(pos.x,pos.z),ground=Country.Ground(pos.x,pos.z); bool wet=d<2 && ground<-.2f,boards=!wet && ground-Country.Lie(pos.x,pos.z)>.04f; float lush=boards || wet?0:Country.Lush(pos.x,pos.z); if(Country.Ranch(pos.x,pos.z)) lush*=.5f; if(Country.Bare(pos.x,pos.z)<0) lush=0;
             Say(Cry.Step,pos,wet?3:boards?2:ranch.Winter?4:lush>.42f?1:0); if(wet) { Splash(pos,.75f); return; }
-            if(!dry || boards || lush>.42f || pace<4.6f) return; int i=nextStep++%steps.Length; stepAge[i]=1; steps[i].position=pos+Vector3.up*(ground+.07f)-bearing*.15f+new Vector3(bearing.z,0,-bearing.x)*(i%2==0?.12f:-.12f); steps[i].gameObject.SetActive(true);
+            if(!dry || boards || lush>.42f || pace<5.4f) return; int i=nextStep++%steps.Length; stepAge[i]=1; steps[i].position=pos+Vector3.up*(ground+.07f)-bearing*.15f+new Vector3(bearing.z,0,-bearing.x)*(i%2==0?.12f:-.12f); steps[i].gameObject.SetActive(true);
         }
         void Leap(Vector3 pos,float dt)
         {

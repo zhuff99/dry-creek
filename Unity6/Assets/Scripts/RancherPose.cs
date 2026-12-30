@@ -103,7 +103,8 @@ namespace DryCreek
             float covered=travel.magnitude;
             float pace=dt>0 && moving && !riding && covered<1?covered/dt:0;
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*9);
-            stride=Toward(stride,running?Mathf.InverseLerp(4.6f,8,pace):0,12,dt);
+            // 0 a walk, about .25 a jog, over .5 a sprint.
+            stride=Toward(stride,running || pace>4.2f?Mathf.InverseLerp(3.05f,9.2f,pace):0,12,dt);
             float blend=Smooth(gait),length=Mathf.Lerp(2.02f,3.38f,stride);
             if(pace>0)
             {

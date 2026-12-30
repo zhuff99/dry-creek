@@ -68,12 +68,12 @@ namespace DryCreek
         void KeysFoot()
         {
             Heading("Getting around");
-            Keys("W A S D","Walk relative to the camera"); Keys("Shift","Hold to run while breath lasts");
+            Keys("W A S D","Jog relative to the camera"); Keys("Ctrl","Switch between a jog and a walk"); Keys("Shift","Hold to run while breath lasts");
             Keys("Space","Jump, or climb a low ledge");
             Keys("E","Use a door, well, crate or bed");
             Keys("Tab","Open your pack. You can still walk."); Keys("M","Map. Tab switches maps.");
             Keys("Mouse","Look around outdoors"); Keys("Alt","Hold for the pointer");
-            Keys("F5","Switch camera views"); Keys("F9","Take a picture");
+            Keys("F5, F9","Switch camera views, or take a picture");
             Keys("Wheel, C","Zoom, or center the camera");
             Keys("T","Hold to hurry time along"); Keys("H","This book"); Keys("Esc","Settings, or close what is open");
         }

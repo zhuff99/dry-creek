@@ -169,7 +169,7 @@ namespace DryCreek
                     float shy=f.haunt==Haunt.Covey?reach*.72f:reach; bool alarm=false;
                     foreach(var b in f.birds) { float up=Mathf.Max(0,b.at.y-Level(pos)-1.4f); alarm|=Flat(b.at,pos)+up*1.1f<shy; }
                     f.restless-=dt; if(alarm) Flush(f,pos,true); else if(f.restless<0) { f.restless=Roll(20,60); if(f.haunt!=Haunt.Covey) Flush(f,pos,false); }
-                    f.sing-=dt; if(f.sing<0) { f.sing=Roll(5,17); Say(f.kind==Fowl.Duck?Cry.Quack:f.kind is Fowl.Raven or Fowl.Magpie?Cry.Caw:Cry.Song,f.birds[dice.Next(f.birds.Length)].at,(int)f.kind); }
+                    f.sing-=dt; if(f.sing<0) { f.sing=Roll(20,60); Say(f.kind==Fowl.Duck?Cry.Quack:f.kind is Fowl.Raven or Fowl.Magpie?Cry.Caw:Cry.Song,f.birds[dice.Next(f.birds.Length)].at,(int)f.kind); }
                 }
                 if(f.haunt==Haunt.Covey && calm) March(f,pos,dt);
                 else foreach(var b in f.birds) { if(b.delay>=0) { b.delay-=dt; if(b.delay<0) TakeOff(f.kind,b); } if(b.flying) Fly(f.kind,b,dt); else Potter(f,b,dt); }
@@ -253,7 +253,7 @@ namespace DryCreek
                 // Now and then a few slow beats to hold height.
                 float burst=Mathf.Clamp01((Mathf.Sin(Time.time*.41f+i*1.7f)-.80f)*9); Flap(b,(hawk?5:15)+Mathf.Sin(Time.time*2.7f+i)*1.6f+burst*Mathf.Sin(Time.time*Beat(hawk?Fowl.Hawk:Fowl.Vulture))*27);
             }
-            screech-=dt; if(screech<0) { screech=Roll(22,55); if(fine) Say(Cry.Screech,beat+Vector3.up*15); }
+            screech-=dt; if(screech<0) { screech=Roll(60,150); if(fine) Say(Cry.Screech,beat+Vector3.up*15); }
             for(int k=0;k<skeins.Length;k++)
             {
                 var s=skeins[k]; bool geese=k==0;
@@ -266,7 +266,7 @@ namespace DryCreek
                     s.at=pos-s.way*105+side*Roll(-22,22)+Vector3.up*(Level(pos)+(geese?Roll(22,29):Roll(10,14))); s.left=210; s.call=2; foreach(var b in s.birds) b.root.gameObject.SetActive(true);
                 }
                 float speed=geese?12.5f:9; s.at+=s.way*speed*dt; s.left-=speed*dt; s.call-=dt; var right=new Vector3(s.way.z,0,-s.way.x);
-                if(s.call<0) { s.call=geese?Roll(.5f,1.5f):Roll(2,5); Say(geese?Cry.Honk:Cry.Caw,s.at,(int)s.kind); }
+                if(s.call<0) { s.call=geese?Roll(2.5f,5):Roll(6,14); Say(geese?Cry.Honk:Cry.Caw,s.at,(int)s.kind); }
                 for(int i=0;i<s.birds.Length;i++)
                 {
                     int row=(i+1)/2,arm=i%2==0?1:-1; var b=s.birds[i]; var off=geese?-s.way*row*1.5f+right*arm*row*1.35f:-s.way*(i*1.9f)+right*Mathf.Sin(i*2.6f+Time.time*.4f)*2.4f+Vector3.up*Mathf.Sin(i*1.7f+Time.time*.7f);
@@ -346,7 +346,7 @@ namespace DryCreek
                 down[i]-=dt; bool hide=!up || alarm>0; if(hide) down[i]=Mathf.Max(down[i],.4f+i*.7f);
                 float want=down[i]>0?0:1; if(peek[i]<=0 && want>0) { do hole[i]=dice.Next(mounds.Length); while(System.Array.FindIndex(hole,h=>h==hole[i])!=i || System.Array.FindLastIndex(hole,h=>h==hole[i])!=i); turned[i]=Roll(0,360); }
                 peek[i]=Mathf.MoveTowards(peek[i],want,dt*(want>0?2.2f:5.5f)); bool seen=peek[i]>0; if(dogs[i].gameObject.activeSelf!=seen) dogs[i].gameObject.SetActive(seen); if(!seen) continue;
-                var at=mounds[hole[i]].position; float yip=Mathf.Max(0,Mathf.Sin(Time.time*.33f+i*2.4f)-.93f)*14; if(yip>.5f && near<30 && Roll(0,1)<dt*1.3f) Say(Cry.Bark,at,1);
+                var at=mounds[hole[i]].position; float yip=Mathf.Max(0,Mathf.Sin(Time.time*.33f+i*2.4f)-.93f)*14; if(yip>.5f && near<30 && Roll(0,1)<dt*.3f) Say(Cry.Bark,at,1);
                 var look=pos-at; look.y=0; float face=near<24?Quaternion.LookRotation(-look).eulerAngles.y:turned[i]+Mathf.Sin(Time.time*.4f+i)*40;
                 dogs[i].position=at+Vector3.up*(-.30f+.42f*peek[i]+yip*.05f); dogs[i].rotation=Quaternion.Slerp(dogs[i].rotation,Quaternion.Euler(yip*13,face,0),1-Mathf.Exp(-dt*6)); dogs[i].localScale=Vector3.one*1.12f;
             }

@@ -208,7 +208,7 @@ namespace DryCreek
                 if(compact)
                 {
                     Fill(new Rect(24,Height-55,252,33),Ebony);
-                    Text(35,Height-53,233,"Alt   Pointer      /      F5   Overhead",15,Ivory);
+                    Text(35,Height-53,233,(prefs.walk?"Ctrl   Jog":"Ctrl   Walk")+"      /      Alt   Pointer",15,Ivory);
                 }
                 else CornerKeys();
                 JournalShortcut();

@@ -69,11 +69,19 @@ namespace DryCreek
             try
             {
                 InitNature(); voices.Wait(); int asked=0;
-                void Ask(Cry cry,int kind) { view.cries.Clear(); throats[nextThroat%throats.Length].clip=null; view.cries.Add((cry,pos,kind)); NatureSound(.02f); asked++; if(!throats[(nextThroat-1)%throats.Length].clip) throw new InvalidOperationException("No sound for "+cry+" "+kind); }
+                void Ask(Cry cry,int kind) { view.cries.Clear(); hush=0; Array.Clear(spoke,0,spoke.Length); throats[nextThroat%throats.Length].clip=null; view.cries.Add((cry,pos,kind)); NatureSound(.02f); asked++; if(!throats[(nextThroat-1)%throats.Length].clip) throw new InvalidOperationException("No sound for "+cry+" "+kind); }
                 foreach(Cry cry in Enum.GetValues(typeof(Cry))) if(cry!=Cry.Song && cry!=Cry.Step) Ask(cry,0);
                 foreach(var f in new[]{Fowl.Meadowlark,Fowl.Bluebird,Fowl.Goldfinch,Fowl.Robin,Fowl.Quail}) Ask(Cry.Song,(int)f); for(int i=0;i<5;i++) for(int k=0;k<6;k++) Ask(Cry.Step,i);
                 foreach(float at in new[]{420f,720f,1320f}) { state.minutes=at; frog=owl=peckers=farOff=chorus=-1; NatureSound(.02f); }
                 foreach(var name in voices.Result.Keys) if(!Voice(name)) throw new InvalidOperationException("Silent voice "+name);
+                // Every flock begging to be heard at once still has to leave the country mostly quiet.
+                foreach(float at in new[]{420f,720f,1320f})
+                {
+                    state.minutes=at; int from=nextThroat; float loudest=0; foreach(var s in throats) { s.Stop(); s.volume=0; }
+                    for(int i=0;i<1800;i++) { view.cries.Clear(); foreach(var cry in new[]{Cry.Song,Cry.Caw,Cry.Quack,Cry.Screech,Cry.Tick}) view.cries.Add((cry,pos,0)); NatureSound(.1f); foreach(var s in throats) loudest=Mathf.Max(loudest,s.volume); }
+                    float calls=(nextThroat-from)/3f; Debug.Log("Calls a minute at "+at/60+": "+calls+", loudest "+loudest);
+                    if(calls>22 || loudest>.3f*prefs.effects) throw new InvalidOperationException("Animals too noisy");
+                }
                 Debug.Log("Voices "+heard.Count+", asked "+asked);
             }
             finally { capture=true; state.minutes=hour; foreach(var s in throats) s.Stop(); crickets.Stop(); cicadas.Stop(); }
@@ -1036,6 +1044,10 @@ namespace DryCreek
                 float z=pos.z;
                 for(int i=0;i<fps/4;i++) MoveRancher(Vector3.zero,dt,false);
                 require(z-pos.z<.48f && footVelocity==Vector3.zero,"braking distance at "+fps+" Hz");
+                // A second at a jog, then a second at a walk. A sprint still works from either.
+                float Second(bool walk,bool fast) { prefs.walk=walk; pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath; for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,fast); return -8-pos.z; }
+                float jog=Second(false,false),walk=Second(true,false),run=Second(true,true); prefs.walk=false;
+                require(jog>4.1f && jog<4.7f && walk>2.6f && walk<3f && run>5.9f,"jog, walk and sprint at "+fps+" Hz, "+jog+" "+walk+" "+run);
             }
         }
 

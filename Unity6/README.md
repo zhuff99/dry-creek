@@ -23,7 +23,7 @@ Press **Escape** for the settings: volume for everything, music and effects, cam
 
 ## Third-person travel
 
-Outdoors, move the mouse to look around. **W** moves toward the view, **A/D** move across it, and **S** turns the rancher back toward you. Hold **Shift** to sprint or gallop. The wheel adjusts distance and **C** centers the camera behind the direction you're facing. Hold the right mouse button with the revolver drawn for a closer shoulder view.
+Outdoors, move the mouse to look around. **W** moves toward the view, **A/D** move across it, and **S** turns the rancher back toward you. The usual pace is a slow jog. Tap **Left Ctrl** to switch to a walk and back. Hold **Shift** to sprint or gallop. The wheel adjusts distance and **C** centers the camera behind the direction you're facing. Hold the right mouse button with the revolver drawn for a closer shoulder view.
 
 Tap **Space** outdoors to jump on foot or horseback. Keep moving into the jump to clear ranch fences. On foot you can land on rocks, logs, stumps, hay bales and crates and walk around on top. If a ledge is just out of reach, jump at it and the rancher climbs up. Cliffs and steep rock are solid, and boots slide off them. A run-up gives you more distance. You can steer a little in the air. Land before using a tool, aiming, mounting or dismounting.
 
@@ -233,7 +233,8 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 
 | Input | Action |
 | --- | --- |
-| WASD | Walk relative to the camera |
+| WASD | Jog relative to the camera |
+| Left Ctrl | Switch between a slow jog and a walk. The game remembers which. |
 | J | Open the town journal, check goods and deadlines, or turn in a delivery. Time pauses while reading. |
 | V | Check today's weather and tomorrow's forecast. |
 | Hold Shift while moving | Sprint outdoors. It uses breath, shown by a bar above the tool bar, but no energy. Out of breath, you walk until a third of it is back. Standing still brings it back fastest. Using a tool, aiming or reloading slows you down. |

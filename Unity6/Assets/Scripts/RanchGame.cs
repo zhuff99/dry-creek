@@ -364,6 +364,7 @@ namespace DryCreek
                     else { armed=!armed; view.Equip(tool,armed); Play("Whoosh"); }
                 }
                 if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Z)) Whistle();
+                if(!riding && Input.GetKeyDown(KeyCode.LeftControl)) { prefs.walk=!prefs.walk; SavePrefs(); Tell(prefs.walk?"Walking    /    Ctrl to jog":"Jogging    /    Ctrl to walk",1.8f); }
                 if(!Jumping && OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
@@ -408,6 +409,7 @@ namespace DryCreek
             Mirror();
         }
 
+        const float JogPace=4.6f,StrollPace=2.9f;
         bool sprinting;
         Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)
@@ -419,8 +421,10 @@ namespace DryCreek
             Breathe(sprinting,move.sqrMagnitude>.01f,dt);
             // Moved by something other than walking.
             if(!inside && (footAt-pos).sqrMagnitude>1e-6f) Alight();
+            // A slow jog is the usual pace. Rooms and empty lungs slow it to a walk, and Ctrl to a stroll.
             // A walking jump springs forward, so it still carries over a fence.
-            float speed=(sprinting?6.5f:careful?3.9f*gun.walk:Jumping?4.54f:3.9f)*Wading*(inside?1:Uphill(move));
+            float stroll=prefs.walk?StrollPace:inside || puffed?3.9f:JogPace;
+            float speed=(sprinting?6.5f:careful?3.9f*gun.walk:Jumping?Mathf.Max(4.54f,stroll):stroll)*Wading*(inside?1:Uphill(move));
             // Accelerate the actual motion vector, not just its length. Integrate in
             // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
             Vector3 goal=move*speed;
