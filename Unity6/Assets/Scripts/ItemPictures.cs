@@ -30,6 +30,7 @@ namespace DryCreek
                     // Long tools lie across the frame. Everything else sits at a slight angle.
                     bool tool_=item!=Tool.None && item<=Tool.Saw && item!=Tool.Corn && item!=Tool.Beans && item!=Tool.Water;
                     var turn=item==Tool.Water?Quaternion.Euler(-14,68,0):tool_?Quaternion.Euler(0,0,-44)*Quaternion.Euler(0,item==Tool.Hoe?38:72,0):
+                        KitchenRecipe.For(item)!=null?Quaternion.Euler(-41,19,0):
                         item==Tool.Wood?Quaternion.Euler(-22,34,0):Quaternion.Euler(-20,24,0);
                     int row=EdgeRow(item);
                     for(int level=1;row>=0 && level<=RanchState.BestLevel(item);level++) edges[row,level]=take(ItemModels.Edge(ItemModels.Icon(item),item,level),turn);

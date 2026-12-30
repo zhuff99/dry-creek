@@ -129,7 +129,7 @@ namespace DryCreek
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             if(devOpen) { DevPanel(); GUI.matrix=old; return; }
-            if(sandbox && !forecastOpen && !dining)
+            if(sandbox && !forecastOpen && !dining && !cooking)
             {
                 Fill(new Rect(Width-258,198,234,36),Ebony);
                 Text(Width-254,203,226,"F2   TEST   /   SAVING OFF",14,Ocean,true,TextAnchor.MiddleCenter);
@@ -146,6 +146,7 @@ namespace DryCreek
             if(journal) { JournalHud(); GUI.matrix=old; return; }
             if(forecastOpen) { ForecastHud(); GUI.matrix=old; return; }
             if(dining) { DiningHud(); GUI.matrix=old; return; }
+            if(cooking) { KitchenHud(); GUI.matrix=old; return; }
             Frame(24,22,241,170);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);
@@ -196,7 +197,7 @@ namespace DryCreek
                 CornerKeys();
                 JournalShortcut();
                 WeatherShortcut();
-                if(AtEatery) DiningShortcut();
+                if(AtEatery || place==Place.Cabin) DiningShortcut();
                 if(armed)
                 {
                     Vector2 cursor=Event.current.mousePosition;

@@ -7,7 +7,8 @@ namespace DryCreek
     public enum Tool { None, Hoe, Water, Corn, Beans, Axe, Pick, Scythe, Hammer, Saw,
         Ear, Pintos, Wood, Stone, Fiber, Pelt, Meat, Rounds, Milk, Egg, HaySeed,
         Cheese, Butter, Meal, Smoked, Preserves, Pickles, Aged, Bench, Arbor,
-        Nugget, Watch, Lunch, Lemonade }
+        Nugget, Watch, Lunch, Lemonade,
+        CampBeans, RoastCorn, FriedEgg, Chowder, Chili, Omelet, Cornbread, Hotcakes }
     public enum Piece { None, Fence, Gate, Lantern, Shed, Foundation, Barn,
         Dairy, Mill, Smokehouse, Cannery, Workshop, Silo, Trough,
         Dirt, Gravel, Boards, Flowers, Hitch, Bench, Arbor, Cellar, Pasture }
@@ -65,7 +66,8 @@ namespace DryCreek
         public static readonly string[] Names={"Empty","Hoe","Watering can","Corn seeds","Bean seeds","Axe","Pickaxe","Scythe",
             "Hammer","Saw","Corn","Beans","Wood","Stone","Fiber","Coyote pelt","Snake meat","Rounds","Milk","Egg","Hay seeds",
             "Cheese","Butter","Cornmeal","Smoked meat","Bean preserves","Pickled eggs","Aged cheese","Garden bench","Rose arbor",
-            "Gold nugget","Silver watch","Trail lunch","Bottled lemonade"};
+            "Gold nugget","Silver watch","Trail lunch","Bottled lemonade",
+            "Camp beans","Fire-roasted corn","Fried egg","Corn chowder","Rattler chili","Cheese omelet","Skillet cornbread","Butter hotcakes"};
         public static readonly string[] Goods={"Corn seeds","Bean seeds","Axe","Pickaxe","Scythe","Revolver rounds","Repair well","Hammer","Saw","Mend damage","Hay seeds"};
         public static readonly int[] Prices={12,8,150,150,80,2,250,120,120,5,4};
         static readonly Tool[] Stock={Tool.Corn,Tool.Beans,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Rounds,Tool.None,Tool.Hammer,Tool.Saw,Tool.None,Tool.HaySeed};
@@ -74,9 +76,10 @@ namespace DryCreek
             Tool.Fiber=>1,Tool.Pelt=>35,Tool.Meat=>12,Tool.Milk=>24,Tool.Egg=>10,
             Tool.Cheese=>84,Tool.Butter=>36,Tool.Meal=>48,Tool.Smoked=>36,Tool.Preserves=>38,
             Tool.Pickles=>35,Tool.Aged=>140,Tool.Bench=>32,Tool.Arbor=>55,
-            Tool.Nugget=>30,Tool.Watch=>65,_=>0
+            Tool.Nugget=>30,Tool.Watch=>65,_=>KitchenRecipe.For(item)?.price??0
         };
         public static int Max(Tool item) => item==Tool.Corn || item==Tool.Beans || item>Tool.Saw ? 99 : 1;
+        // Bulk shipping leaves cooked meals in the pack. A selected stack can still be shipped or sold.
         static bool Shippable(Tool t) => t==Tool.Ear || t==Tool.Pintos || t==Tool.Pelt || t==Tool.Meat ||
             t==Tool.Milk || t==Tool.Egg || t>=Tool.Cheese && t<=Tool.Aged;
         public int Value

@@ -148,6 +148,12 @@ namespace DryCreek
                 Box(3,2,12,12,ink); Box(4,3,10,10,kind==Tool.Pickles?0x87ac4e:red);
                 Box(4,6,10,4,white); Box(4,14,10,2,gold); Box(6,7,6,2,wood);
             }
+            else if(KitchenRecipe.For(kind)!=null)
+            {
+                Box(1,6,16,4,ink); Box(3,4,12,4,white); Box(2,8,14,2,0x33837b);
+                Box(4,10,10,3,kind==Tool.Chili || kind==Tool.CampBeans?red:gold);
+                Box(6,13,2,2,white); Box(10,14,2,2,white);
+            }
             else if(kind==Tool.Lunch)
             {
                 Box(1,3,16,11,ink); Box(2,4,14,9,white); Box(8,4,2,11,red); Box(2,8,14,2,red);

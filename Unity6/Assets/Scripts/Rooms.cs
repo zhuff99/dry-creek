@@ -198,6 +198,7 @@ namespace DryCreek
             Chest(m,-1.91f,2.91f);
             Shelf(m,.11f,3.16f);
             Fireside(m,true);
+            KitchenModels.Hearth(m);
             // Table with mismatched chairs, candle, place setting and pitcher.
             for(int s=-1;s<=1;s+=2)
             {

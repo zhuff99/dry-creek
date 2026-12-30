@@ -707,10 +707,41 @@ namespace DryCreek
                     Require(state.thirst==0,"drink at repaired ranch well with a full can");
                     state.well=repaired;
                     break;
-                case 920: Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
+                case 920:
+                    OpenKitchen(); Require(!cooking,"hearth restricted to cabin");
+                    Change(Place.Cabin,new(0,0,-2.77f),Vector3.forward);
+                    noticeUntil=0; state.minutes=780; state.hunger=65; state.thirst=58;
+                    state.corn=3; state.beans=4; state.Add(Tool.Egg,3); state.Add(Tool.Meal,2);
+                    state.chest[0]=new Stack(Tool.Milk,2);
+                    Head(new Vector3(.6f,0,1.45f),.12f); Head(new Vector3(1.78f,0,1.45f),.12f);
+                    break;
+                case 924: ScreenCapture.CaptureScreenshot("cabin-kitchen.png"); break;
+                case 925:
+                    Require(Interact(true) && cooking && Panel && !useChest,"reach and open hearth from cabin door");
+                    chosenDish=KitchenRecipe.For(Tool.Chowder); PrepareMeal(false);
+                    Require(state.minutes==780 && state.corn==3 && state.chest[0].count==2,"chest protected by default");
+                    useChest=true; break;
+                case 929: ScreenCapture.CaptureScreenshot("cookbook.png"); break;
+                case 930:
+                    PrepareMeal(true);
+                    Require(state.minutes==810 && state.corn==2 && state.chest[0].count==1 &&
+                        state.Count(Tool.Chowder)==1 && state.Food>70 && state.Hydration>70,"eat chowder and pack leftovers");
+                    chosenDish=KitchenRecipe.For(Tool.Cornbread); PrepareMeal(false);
+                    var supper=Decode(JsonUtility.ToJson(state));
+                    Require(supper!=null && supper.Count(Tool.Cornbread)==2 && supper.Count(Tool.Chowder)==1 &&
+                        supper.chest[0].count==1 && supper.minutes==840,"save homemade meals and remaining ingredients");
+                    break;
+                case 934: ScreenCapture.CaptureScreenshot("kitchen-batch.png"); break;
+                case 935:
+                    ClosePanels(); OpenKitchen();
+                    Require(cooking && !useChest,"reopening kitchen resets chest access");
+                    ClosePanels(); EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Chowder));
+                    Require(!state.Own(Tool.Chowder) && state.Food==100 && state.Hydration==100,"eat packed homemade serving");
+                    break;
+                case 940: Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            const int firstSpread=924;
+            const int firstSpread=944;
             int motion=frame-firstSpread-Spreads.Length*4;
             if(frame>=firstSpread && motion<=0)
             {

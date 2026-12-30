@@ -89,7 +89,7 @@ namespace DryCreek
                 foreach(var t in new[]{Tool.Wood,Tool.Stone,Tool.Fiber,Tool.Rounds}) Supply(t,99);
                 state.hay=Math.Max(100,state.hay); state.water=20;
             }
-            else foreach(var t in new[]{Tool.Corn,Tool.Beans,Tool.HaySeed,Tool.Ear,Tool.Pintos,Tool.Meat,Tool.Milk,Tool.Egg,Tool.Cheese}) Supply(t,20);
+            else foreach(var t in new[]{Tool.Corn,Tool.Beans,Tool.HaySeed,Tool.Ear,Tool.Pintos,Tool.Meat,Tool.Milk,Tool.Egg,Tool.Cheese,Tool.Meal,Tool.Butter}) Supply(t,20);
         }
 
         void DemoRanch()

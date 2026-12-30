@@ -7,6 +7,7 @@ namespace DryCreek
         Place place;
         readonly Transform[] layers = new Transform[9];
         readonly Transform[] flames = new Transform[8];
+        readonly Transform[] potSteam = new Transform[5];
 
         void CreatePlaces()
         {
@@ -35,6 +36,7 @@ namespace DryCreek
             else if(area==Place.Cabin)
             {
                 Make("Home",Rooms.Cabin(),Vector3.zero,parent);
+                for(int i=0;i<potSteam.Length;i++) potSteam[i]=Puff("Hearth steam",0xfff4d6,parent);
                 hatch=Make("Cellar hatch",Rooms.Hatch(),new(-1.63f,0,-.39f),parent);
                 for(int i=0;i<flames.Length;i++)
                 {
@@ -89,6 +91,14 @@ namespace DryCreek
             sun.intensity=1;
             if(place==Place.Barn) { AnimateBarn(); return; }
             if(place!=Place.Cabin) return;
+            for(int i=0;i<potSteam.Length;i++)
+            {
+                float age=Mathf.Repeat(Time.time*.58f+i/(float)potSteam.Length,1);
+                var puff=potSteam[i];
+                puff.localPosition=new Vector3(2.96f+.09f*Mathf.Sin(i*9+age*4),1.08f+age*.65f,2.39f);
+                puff.localScale=new Vector3(.18f,.28f,.2f)*(1+age);
+                Fade(puff,Mathf.Sin(age*Mathf.PI)*.38f);
+            }
             for(int i=0;i<flames.Length;i++)
             {
                 var f=flames[i];

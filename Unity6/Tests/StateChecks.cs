@@ -193,6 +193,64 @@ static class StateChecks
         }
     }
 
+    static void CookingChecks()
+    {
+        var unique=new HashSet<Tool>();
+        foreach(var r in KitchenRecipe.All)
+        {
+            var batch=RanchState.Start();
+            Check(unique.Add(r.dish) && KitchenRecipe.For(r.dish)==r && r.portions>=1 && r.portions<=RanchState.Max(r.dish)
+                && r.minutes>0 && r.price>0 && Serving.From(r.dish).food>0,"Kitchen recipe for "+r.Name);
+            var inputs=new HashSet<Tool>();
+            foreach(var (item,count) in r.ingredients)
+                Check(item!=r.dish && inputs.Add(item) && count>0 && batch.Add(item,count),"Ingredient for "+r.Name+" / "+item);
+            int cash=batch.cash;
+            Check(!batch.Cook(r,false,true) && batch.minutes==360,"Do not waste "+r.Name+" when full");
+            Check(batch.Cook(r,false,false) && batch.Count(r.dish)==r.portions && batch.minutes==360+r.minutes &&
+                batch.cash==cash && !batch.HasIngredients(r,false),"Pack whole batch of "+r.Name);
+            foreach(var part in r.ingredients) Check(batch.Count(part.item)==0,"Spent exact "+part.item+" for "+r.Name);
+            Check(batch.Ship()==0 && batch.Count(r.dish)==r.portions,"Bulk shipping keeps "+r.Name);
+            int slot=Array.FindIndex(batch.bag,b=>b.item==r.dish);
+            batch.hunger=batch.thirst=100;
+            Check(batch.Consume(slot) && batch.Food==r.serving.food && batch.Hydration==r.serving.drink
+                && batch.Count(r.dish)==r.portions-1,"Eat packed "+r.Name);
+        }
+
+        var s=RanchState.Start();
+        var beans=KitchenRecipe.For(Tool.CampBeans);
+        var chili=KitchenRecipe.For(Tool.Chili);
+        Check(!s.Cook(beans,true,false) && s.beanSeed==12 && s.minutes==360,"Bean seeds are never food");
+        s.Add(Tool.Meat,1); s.Add(Tool.Pintos,1); s.chest[0]=new Stack(Tool.Pintos,3);
+        Check(!s.Cook(chili,false,false) && s.Count(Tool.Meat)==1 && s.beans==1 && s.chest[0].count==3 &&
+            s.minutes==360,"Missing ingredients never consume time or goods");
+        s.minutes=820; s.hunger=80; s.thirst=65;
+        var dry=s.At(3,-4); dry.wet=false;
+        Check(s.Cook(chili,true,true) && s.beans==0 && s.chest[0].count==2 && !s.Own(Tool.Meat)
+            && s.Count(Tool.Chili)==1 && s.Food>70 && s.Hydration>50,"Backpack first, then chest, then serve one and pack one");
+        Check(s.minutes==860 && s.Raining && dry.wet,"Cooking across a rain front waters the ranch");
+        int stack=Array.FindIndex(s.bag,b=>b.item==Tool.Chili);
+        Check(s.Sell(stack,true,true)==chili.price && s.shipment==chili.price && !s.Own(Tool.Chili),"Ship prepared food by choice");
+        s.minutes=1540;
+        Check(!s.Cook(beans,true,false) && s.chest[0].count==2 && s.minutes==1540,"Cooking must finish before 2 AM");
+        s.minutes=1539;
+        Check(s.Cook(beans,true,false) && s.minutes==1559 && s.chest[0].count==1,"Finish supper just before curfew");
+
+        var full=RanchState.Start();
+        for(int i=0;i<full.bag.Length;i++) full.bag[i]=new Stack(Tool.Stone,99);
+        full.bag[0]=new Stack(Tool.Pintos,3); full.chest[0]=new Stack(Tool.Meat,1);
+        full.hunger=90;
+        Check(!full.Cook(chili,true,true) && full.beans==3 && full.hunger==90 && full.chest[0].count==1
+            && full.minutes==360,"No room for leftovers preserves ingredients and time");
+        Check(full.Cook(beans,false,true) && full.beans==2 && !full.Own(Tool.CampBeans),"Eat a single portion with a full pack");
+        full.bag[1]=new Stack(Tool.Pintos,1); full.bag[0]=new Stack(Tool.Pintos,1);
+        Check(full.Cook(chili,true,false) && full.Count(Tool.Chili)==2 && full.beans==0 && full.chest[0].count==0,
+            "Cooking frees ingredient slots across split stacks");
+        full.bag[0]=new Stack(Tool.Chili,98); full.bag[1]=new Stack(Tool.Pintos,4);
+        full.chest[0]=new Stack(Tool.Meat,2);
+        Check(!full.Cook(chili,true,false) && full.beans==4 && full.Count(Tool.Chili)==98 &&
+            full.Cook(chili,true,true) && full.Count(Tool.Chili)==99,"Partly filled stack fits one leftover but not two");
+    }
+
     static void Meals()
     {
         var s=RanchState.Start();
@@ -297,6 +355,7 @@ static class StateChecks
 
     public static void Main()
     {
+        CookingChecks();
         Meals();
         WeatherChecks();
         TownWork();

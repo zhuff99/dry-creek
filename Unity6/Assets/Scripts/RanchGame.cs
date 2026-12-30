@@ -21,7 +21,7 @@ namespace DryCreek
         bool backpack, selling, building, storing;
         float fade, summaryTime;
         string[] summary;
-        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen || dining;
+        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen || dining || cooking;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
         bool armed, aiming, shopping, attacked;
@@ -233,7 +233,7 @@ namespace DryCreek
         void ClosePanels()
         {
             mealUntil=0;
-            dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
+            cooking=dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
             drag=-1;
             view.Selection(null);
@@ -283,6 +283,12 @@ namespace DryCreek
             }
             if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
+            if(cooking)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.K)) ClosePanels();
+                return;
+            }
+            if(!paused && !mapOpen && !Panel && place==Place.Cabin && Input.GetKeyDown(KeyCode.K)) { OpenKitchen(); return; }
             if(dining)
             {
                 if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.N)) ClosePanels();

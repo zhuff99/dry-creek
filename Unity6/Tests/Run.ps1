@@ -10,6 +10,8 @@ $out = (New-Item -ItemType Directory -Force "$project/Logs").FullName
 $models = 'Model','FarmModels','Frontier','RanchState','Inventory','Rooms','MainStreet','GodotRanch','RanchLand','Livestock','BarnModels','Pasture','Construction','Production','RanchBuildings','Horse','HorseModels','ItemModels','Sidearm','Outskirts','Country','Landmarks','Discoveries','Clearing','GrowthModels','Town','TownOrders','TownBuild','TownBuildings','TownStreet','TownRooms','Decor','RoomDecor','Townsfolk','Lettering','Railroad' | ForEach-Object { "$project/Assets/Scripts/$_.cs" }
 $models += "$project/Assets/Scripts/Weather.cs"
 $models += "$project/Assets/Scripts/Meals.cs"
+$models += "$project/Assets/Scripts/Cooking.cs"
+$models += "$project/Assets/Scripts/KitchenModels.cs"
 & $runtime $compiler /nologo /nostdlib /langversion:9 $refs "/out:$out/StateChecks.exe" $models "$PSScriptRoot/StateChecks.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & "$mono/bin/mono.exe" "$out/StateChecks.exe"

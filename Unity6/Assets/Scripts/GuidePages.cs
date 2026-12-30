@@ -18,7 +18,7 @@ namespace DryCreek
             (3,Trees,Rocks),(3,Smith,Giants),
             (4,Build,Ranchyard),(4,Trade,HomePlace),
             (5,BarnPage,Pasture_),
-            (6,GoodsPage,GoodsTable),
+            (6,GoodsPage,GoodsTable),(6,CookingPage,CookbookPage),
             (7,HorseBuy,HorseCare),
             (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,DiningPage,TrailFoodPage),(8,BoardPage,JournalPage),
             (9,Trails,Places),
@@ -270,6 +270,27 @@ namespace DryCreek
             Step(3,"Go about your day. Work carries on while you're away and overnight.");
             Step(4,"Come back, press <b>E</b> and collect.");
             Tip("Sell goods to Amos for cash right away, or ship them at the crate and get paid in the morning.");
+        }
+
+        void CookingPage()
+        {
+            Heading("At the hearth");
+            Step(1,"Pick an ear of corn or harvest beans south of the cabin. Leave your seed packets for planting.");
+            Step(2,"Press <b>E</b> by the fire or <b>K</b> anywhere in your cabin. Pick a recipe. The clock waits while you read.");
+            Step(3,"Use the chest option to top up ingredients from storage. Your backpack is used first.");
+            Step(4,"Choose <b>Cook & eat</b> for one serving with leftovers packed, or <b>Cook & pack</b> to keep the entire batch.");
+            Para("For cornbread and hotcakes, grind corn at the mill. Churn butter and make cheese at the dairy.");
+            Tip("Right-click a serving in your pack to eat. To sell it, visit Amos or ship that stack at the crate. Bulk shipping leaves meals in your pack.");
+        }
+
+        void CookbookPage()
+        {
+            Heading("Family recipes");
+            foreach(var r in KitchenRecipe.All)
+            {
+                string food=string.Join(" + ",Array.ConvertAll(r.ingredients,p=>(p.count>1?p.count+" ":"")+state.Title(p.item).ToLower()+(p.item==Tool.Egg && p.count>1?"s":"")));
+                Entry("#"+r.dish,r.Name,r.minutes+" min",food+"    /    "+r.portions+(r.portions==1?" serving":" servings"),48);
+            }
         }
 
         void GoodsTable()

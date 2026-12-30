@@ -72,11 +72,15 @@ namespace DryCreek
 
         void DiningShortcut()
         {
+            bool home=place==Place.Cabin;
             var r=new Rect(Width-211,sandbox?238:197,187,36);
             Fill(r,r.Contains(Event.current.mousePosition)?new Color(.45f,.27f,.15f):new Color(.13f,.28f,.24f));
-            Text(r.x+14,r.y+4,24,"N",15,Gold,true);
-            Text(r.x+38,r.y+4,145,Town.Lots[visiting].Open(state.minutes)?"Food & drinks":"Service ended",15,Ivory);
-            if(GUI.Button(r,GUIContent.none,GUIStyle.none)) OpenDining();
+            Text(r.x+14,r.y+4,24,home?"K":"N",15,Gold,true);
+            Text(r.x+38,r.y+4,145,home?"Cabin kitchen":Town.Lots[visiting].Open(state.minutes)?"Food & drinks":"Service ended",15,Ivory);
+            if(GUI.Button(r,GUIContent.none,GUIStyle.none))
+            {
+                if(home) OpenKitchen(); else OpenDining();
+            }
         }
 
         void DiningHud()

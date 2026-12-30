@@ -133,6 +133,25 @@ Use **E** at the porch to enter the cabin, by the chest under the window to stor
 
 Follow the road east to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. The blacksmith keeps the same hours as the carpenter. 
 
+### Cook in the cabin
+
+The hearth works from day one. Harvest beans or corn south of the house, then press **E** by the hanging pot or **K** anywhere in the cabin. All eight recipes are available immediately. Open **H → Goods** to check ingredients while away from home.
+
+The cookbook shows what you have in your backpack. Enable **Use chest for missing ingredients** to include cabin storage for this visit. Cooking uses your backpack first. Reading pauses the clock. Cooking advances it, including weather, crop watering and production. Finish before 2 AM.
+
+| Recipe | Ingredients per batch | Minutes | Servings | Food / water per serving | Sale price each |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Camp beans | 1 portion of beans | 20 | 1 | 32 / 15 | $14 |
+| Fire-roasted corn | 1 ear of corn | 10 | 1 | 34 / 0 | $33 |
+| Fried egg | 1 egg | 10 | 1 | 25 / 0 | $13 |
+| Corn chowder | 1 ear of corn, 1 milk | 30 | 2 | 42 / 35 | $32 |
+| Rattler chili | 1 snake meat, 2 beans | 40 | 2 | 54 / 20 | $22 |
+| Cheese omelet | 2 eggs, 1 cheese | 20 | 2 | 58 / 5 | $57 |
+| Skillet cornbread | 1 cornmeal, 1 egg | 30 | 2 | 48 / 0 | $34 |
+| Butter hotcakes | 1 cornmeal, 1 milk, 1 butter | 30 | 3 | 45 / 10 | $40 |
+
+**Cook & eat** serves one portion and packs any leftovers. **Cook & pack** keeps the whole batch. Right-click a serving in your backpack to eat it later. You can sell cooked meals to Amos or ship a selected stack with **E** at the crate. Bulk shipping leaves them in your pack.
+
 ## The town
 
 Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it, including 16 homes. All but the stable can be entered during opening hours. The general store, carpenter, blacksmith and livery sell supplies and services. Finch's Kitchen and the Lucky Spur Saloon serve food and drinks.
@@ -174,6 +193,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | Middle drag, wheel, C | Orbit, zoom, reset outdoors. With a saw equipped, middle click removes a piece. |
 | 1–9, Tab | Equip a slot, open or close the backpack |
 | Right-click food or drink in the backpack | Use one portion |
+| K in the cabin, E by the hearth | Open or close the cookbook |
 | N inside Finch's Kitchen or the Lucky Spur | Open or close the food and drink menu |
 | Drag, Shift + drag | Move, merge or swap a stack, or split it. Release outside the bag to drop it. Walk away and return to collect it. |
 | Click in chest, Shift + click | Move a stack between storage and backpack, or move one item |

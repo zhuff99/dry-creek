@@ -65,7 +65,12 @@ namespace DryCreek
                 }
                 else if(place==Place.Cabin)
                 {
-                    if(state.expanded && (pos-trapdoor).sqrMagnitude<.93f)
+                    if((pos-new Vector3(2.96f,0,2.49f)).sqrMagnitude<4.5f)
+                    {
+                        prompt="E    Cook at the hearth";
+                        if(press) OpenKitchen();
+                    }
+                    else if(state.expanded && (pos-trapdoor).sqrMagnitude<.93f)
                     {
                         prompt="E    Descend to cheese cellar";
                         if(press) Door(Place.Cellar,new(0,0,-2.82f),Vector3.forward);

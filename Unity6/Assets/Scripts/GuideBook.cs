@@ -45,7 +45,7 @@ namespace DryCreek
         }
 
         // Makes the paper, the cover and the pictures the first time the book is opened.
-        void BindBook()
+        void BookMaterials()
         {
             if(paper) return;
             hand=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Book Antiqua","Times New Roman"},17);
@@ -93,6 +93,12 @@ namespace DryCreek
             });
             roundel=Draw(48,48,(x,y)=>new Color(1,1,1,Mathf.Clamp01(23-Mathf.Sqrt((x-23.5f)*(x-23.5f)+(y-23.5f)*(y-23.5f)))));
             photos.AddRange(new[]{paper,leather,tabShape,shade,brass,roundel});
+        }
+
+        void BindBook()
+        {
+            BookMaterials();
+            if(plates.Count>0) return;
             Pictures(take => Plates((name,model,tilt,spin)=>plates[name]=take(model,Quaternion.Euler(-tilt,0,0)*Quaternion.Euler(0,spin,0))),256);
         }
 
