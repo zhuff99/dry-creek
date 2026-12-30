@@ -149,6 +149,7 @@ namespace DryCreek
             {
                 int a=Mathf.FloorToInt((evt.mousePosition.x-r.x)/Unit)-RanchLand.Edge;
                 int b=RanchLand.North-Mathf.FloorToInt((evt.mousePosition.y-r.y)/Unit);
+                if(Jumps(evt)) { evt.Use(); JumpTo(new(a,0,b)); return; }
                 waypoint=evt.button==0?new Vector3(a,0,b):null;
                 if(evt.button==0 && site.Contains(evt.mousePosition))
                     waypoint=new Vector3(barnPin.x+(site.width/10-1)/2,0,barnPin.z+(site.height/10-1)/2)
@@ -179,7 +180,8 @@ namespace DryCreek
                 pasturePin==null?"Find 7 × 6 tiles of bare ground.":clearing==0?"This site is ready to build.":"Obstacles to clear    "+clearing,
                 "Click the site to mark the approach.","Aim at the black gate tile.","23 wood    /    10 energy"};
             for(int i=0;i<lines.Length;i++) Text(side,y+347+30*i,299,lines[i],15,Ivory);
-            Text(r.x,y+538,630,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
+            if(sandbox) Text(r.x,y+538,630,jumping?"Click any spot to stand there.":"Test mode    /    Shift and click to jump there.",16,Ivory);
+            else Text(r.x,y+538,630,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
             if(Button(new(side,y+532,277,40),"Map of the country","Tab")) TurnMap();
         }
 

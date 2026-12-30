@@ -173,9 +173,24 @@ namespace DryCreek
             wideChart.SetPixels32(dots); wideChart.Apply(false);
         }
 
+        // In test mode, Shift and a click on either map jumps there. From the developer panel, a plain click does.
+        bool jumping;
+        void OpenJump() { devOpen=false; ClosePanels(); CloseMenus(); mapOpen=wideMap=jumping=true; }
+        bool Jumps(Event e) => sandbox && e.button==0 && (jumping || e.shift);
+        void JumpTo(Vector3 to)
+        {
+            mapOpen=jumping=false; waypoint=null;
+            var open=Country.Open(to.x,to.z,(a,b)=>!Country.Inside(a,b) || Closed(new Vector3(a,0,b)));
+            Change(Place.Ranch,new(open.x,0,open.z),Vector3.back); Play("Whoosh");
+            int site=Country.SiteAt(pos.x,pos.z);
+            devNote="At "+(site>=0?Country.Sites[site].name:Country.Area(pos.x,pos.z))+"."; Tell(devNote);
+        }
+        // Outdoors, wherever the rancher happens to be now.
+        bool Closed(Vector3 at) { var now=place; place=Place.Ranch; bool shut=Solid(at); place=now; return shut; }
+
         void OpenMap()
         {
-            ClosePanels(); CloseMenus(); mapOpen=!mapOpen;
+            ClosePanels(); CloseMenus(); mapOpen=!mapOpen; jumping=false;
             if(!mapOpen) return;
             wideMap=Outdoors && !OnRanch;
             if(!wideMap) DrawMap();
@@ -187,7 +202,7 @@ namespace DryCreek
             DrawCountry();
             float x=Width/2-548,y=Height/2-326;
             Frame(x,y,1096,652);
-            Text(x+26,y+14,546,"Dry Creek Country",29,Gold,true);
+            Text(x+26,y+14,546,jumping?"Go anywhere":"Dry Creek Country",29,Gold,true);
             Text(x+400,y+23,300,"NORTH    ↑",16,Muted,false,TextAnchor.MiddleCenter);
             Text(x+670,y+21,400,state.FoundCount+" of "+Country.Sites.Length+" places found",18,Ivory,true,TextAnchor.MiddleRight);
             var r=new Rect(x+28,y+64,1040,500);
@@ -204,10 +219,11 @@ namespace DryCreek
             for(int i=0;i<Country.Sites.Length;i++)
             {
                 var s=Country.Sites[i];
-                if(!state.Found(i) && !state.surveyed) continue;
+                bool known=state.Found(i) || jumping;
+                if(!known && !state.surveyed) continue;
                 var t=Point(s.x,s.z);
-                Fill(new Rect(t.x-6,t.y-6,12,12),Ebony); Fill(new Rect(t.x-4,t.y-4,8,8),state.Found(i)?Gold:Muted);
-                Label(s.x,s.z,state.Found(i)?s.name:"?",state.Found(i)?Ivory:Muted,21);
+                Fill(new Rect(t.x-6,t.y-6,12,12),Ebony); Fill(new Rect(t.x-4,t.y-4,8,8),known?Gold:Muted);
+                Label(s.x,s.z,known?s.name:"?",known?Ivory:Muted,21);
             }
             void Pin(Vector3 at,Color color)
             {
@@ -221,14 +237,20 @@ namespace DryCreek
             if(e.type==EventType.MouseDown && r.Contains(e.mousePosition))
             {
                 var at=new Vector3(ChartWest+(e.mousePosition.x-r.x)/r.width*ChartWide,0,ChartSouth+(r.yMax-e.mousePosition.y)/r.height*ChartDeep);
+                if(Jumps(e))
+                {
+                    for(int i=0;i<Country.Sites.Length;i++) if((new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<64) at=SiteSpot(i);
+                    e.Use(); JumpTo(at); return;
+                }
                 waypoint=e.button==0?at:null;
                 if(e.button==0)
                     for(int i=0;i<Country.Sites.Length;i++)
                         if((state.Found(i) || state.surveyed) && (new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<64) waypoint=SiteSpot(i);
                 e.Use();
             }
-            Text(x+28,y+578,760,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
-            Text(x+28,y+607,760,state.surveyed?"A question mark is a place you have seen from the hill but not visited.":"Trails lead off the road. Climb a high place to see more of them.",15,Muted);
+            if(jumping) Text(x+28,y+578,760,"Click any spot to stand there. Click a name to go to that place.",16,Ivory);
+            else Text(x+28,y+578,760,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
+            Text(x+28,y+607,760,jumping?"Tab opens the ranch map, which works the same way. Escape goes back to the game.":sandbox?"Test mode    /    Shift and click to jump there.":state.surveyed?"A question mark is a place you have seen from the hill but not visited.":"Trails lead off the road. Climb a high place to see more of them.",15,Muted);
             if(Button(new(x+806,y+578,262,40),"Ranch survey","Tab")) TurnMap();
         }
     }

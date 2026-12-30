@@ -379,6 +379,11 @@ namespace DryCreek
                     state.wood=state.stone=0;
                     var freePlot=state.plots.Find(p=>state.OpenGround(p.x,p.z));
                     Require(state.PlacePiece(Piece.Bench,freePlot.x,freePlot.z,0) && state.Dismantle(freePlot) && !state.Own(Tool.Bench),"dev unlimited construction");
+                    // Everywhere on the map can be reached by clicking it.
+                    int landed=0;
+                    for(float jx=Country.MinX+3;jx<Country.MaxX-3;jx+=11) for(float jz=Country.MinZ+3;jz<Country.MaxZ-3;jz+=11)
+                    { OpenJump(); JumpTo(new(jx,0,jz)); Require(!mapOpen && !jumping && !Solid(pos) && (pos-new Vector3(jx,0,jz)).magnitude<16,"teleport to "+jx+", "+jz); landed++; }
+                    Debug.Log("Teleported to "+landed+" spots");
                     LeaveDev();
                     Require(!sandbox && !god && !wealth && !freeBuild && state.minutes==600 && place==Place.Barn && state.hay==43,"return to player ranch");
                     title=true; EnterDev();

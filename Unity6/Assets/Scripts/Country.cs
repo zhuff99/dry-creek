@@ -421,6 +421,19 @@ namespace DryCreek
             return false;
         }
 
+        // The nearest place to stand, looking outward in rings.
+        public static (float x,float z) Open(float x,float z,Func<float,float,bool> closed=null)
+        {
+            closed??=Blocked;
+            for(float r=0;r<60;r+=.5f)
+                for(int i=0,n=Math.Max(1,(int)(r*8));i<n;i++)
+                {
+                    float a=x+r*(float)Math.Sin(i*6.283185f/n),b=z-r*(float)Math.Cos(i*6.283185f/n);
+                    if(!closed(a,b) && !closed(a+.3f,b) && !closed(a-.3f,b) && !closed(a,b+.3f) && !closed(a,b-.3f)) return (a,b);
+                }
+            return (0,0);
+        }
+
         // Everything wild, for the checks.
         public static IEnumerable<Growth> Wild { get { Prepare(); foreach(var list in growth) foreach(var g in list) yield return g; } }
 

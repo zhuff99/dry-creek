@@ -4,7 +4,7 @@ Open `Builds/Frontier/Dry Creek.exe` on Windows. Keep the data folder and librar
 
 ## Developer tools
 
-Press **F2** on the title screen to try a fully stocked ranch with animals, a working dairy and a finished order in the mill. During play, **F2** creates a temporary copy of your current ranch. Close the panel with **F2** or **Escape** to play in test mode. Open it again and choose **Discard test** to return. Disk saving is disabled in test mode, including at dawn. Exit test mode before quitting if you want to finish a normal day and save.
+Press **F2** on the title screen to try a fully stocked ranch with animals, a working dairy and a finished order in the mill. During play, **F2** creates a temporary copy of your current ranch. Close the panel with **F2** or **Escape** to play in test mode. Open it again and choose **Discard test** to return. **Teleport** on the panel opens the map, and one click takes you to any spot on it. While testing, Shift and click on either map does the same. Disk saving is disabled in test mode, including at dawn. Exit test mode before quitting if you want to finish a normal day and save.
 
 - **God mode** prevents bites and restores health, stamina, water and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.

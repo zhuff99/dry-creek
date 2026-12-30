@@ -239,7 +239,7 @@ namespace DryCreek
                     state.FindPastures(); devNote="Nearby debris cleared. Crops and structures preserved.";
                 }
             }
-            if(Button(new(x+312,y+382,136,45),"Ranch","›")) { Change(Place.Ranch,Vector3.zero,Vector3.back); devNote="Home on the ranch."; }
+            if(Button(new(x+312,y+382,136,45),"Teleport","›")) { OpenJump(); return; }
             if(Button(new(x+453,y+382,136,45),"Next place","›"))
             {
                 // Steps through town and every place in the country.
