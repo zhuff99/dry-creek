@@ -804,30 +804,41 @@ namespace DryCreek
                     motionPreview=Array.IndexOf(Environment.GetCommandLineArgs(),"-motionPreview")>=0;
                     SwitchView(false);
                     Change(Place.Ranch,Street(-31,0),Vector3.right);
+                    view.Orbit(-49,-5,0);
+                    cooldown=reload=0;
                     state.minutes=750; state.testSky=Sky.Clear;
                     noticeUntil=bannerUntil=0;
                 }
                 else if(page<Spreads.Length && (frame-firstSpread)%4==0) { spread_=page; flipAt=-9; }
                 else if(page<Spreads.Length && (frame-firstSpread)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
-            if(motion>195) { CheckWeather(motion-195,Require); return; }
+            if(motion>504) { CheckWeather(motion-504,Require); return; }
+            if(motion>264)
+            {
+                CheckTools(motion-265,Require);
+                return;
+            }
             if(motion>0)
             {
                 const float dt=1f/60;
-                if(motion==90)
+                if(motion==132)
                 {
+                    Require(!Jumping && view.jump.height==0,"back on foot after landing");
                     state.horse.x=pos.x; state.horse.z=pos.z; state.horse.heading=90;
                     state.horse.tired=false; state.horse.wind=state.horse.MaxWind;
                     Mount();
                 }
-                bool run=motion>42 && motion<90 || motion>138;
-                MoveRancher(Vector3.right,dt,run); HorseTick(dt);
-                view.Draw(state,pos,Vector3.right,true,false,dt,running:sprinting);
-                if(motionPreview ? motion%3==0 && (motion>=12 && motion<90 || motion>=114) : motion is 37 or 71 or 78 or 128 or 171 or 178 or 185 or 192)
+                if(motion is 63 or 196) StartJump();
+                bool run=motion>38 && motion<132 || motion>172;
+                var input=motion>=110 && motion<132?Vector3.left:Vector3.right;
+                MoveRancher(input,dt,run); HorseTick(dt);
+                view.Draw(state,pos,input,true,false,dt,running:sprinting);
+                if(motion is 85 or 222) Require(view.jump.height>1.25f,"tucked jump at apex");
+                if(motionPreview ? motion%3==0 : motion is 37 or 58 or 85 or 108 or 116 or 171 or 190 or 222 or 245)
                     ScreenCapture.CaptureScreenshot("motion-"+motion+".png");
-                if(motion==195)
+                if(motion==264)
                 {
-                    state.testSky=Sky.Auto;
+                    Require(!Jumping && Fits(pos),"horse lands on clear ground");
                     Require(groundSpeed>12 && riding && sprinting,"rider and horse at full stride");
                 }
                 return;
@@ -836,6 +847,33 @@ namespace DryCreek
             if(frame>430) HorseTick(1f/60);
             view.Draw(state,pos,face,false,aiming,1f/60);
             if(designing) view.Survey(focus,zoom,angle,shelf==3);
+        }
+
+        static readonly Tool[] demoTools={Tool.Hoe,Tool.Corn,Tool.Water,Tool.Scythe,Tool.Axe,Tool.Pick,Tool.Saw,Tool.Hammer};
+        void CheckTools(int frame,Action<bool,string> require)
+        {
+            if(frame==0)
+            {
+                riding=false;
+                Change(Place.Ranch,new(0,0,-4),Vector3.right);
+                view.Orbit(-76,-1,3);
+                noticeUntil=bannerUntil=0;
+            }
+            int tick=frame%30;
+            if(tick==0)
+            {
+                state.bag[0]=new Stack(demoTools[frame/30],1);
+                Select(0);
+            }
+            if(tick==5) view.Swing();
+            view.Draw(state,pos,face,false,false,1f/60);
+            if(motionPreview ? frame%3==0 : tick is 10 or 16)
+                ScreenCapture.CaptureScreenshot("tool-"+frame+".png");
+            if(frame==239)
+            {
+                state.testSky=Sky.Auto;
+                require(!riding && !Jumping && tool==Tool.Hammer,"complete eight tool strokes");
+            }
         }
 
         int thunderCues;
@@ -932,9 +970,37 @@ namespace DryCreek
             {
                 horse.x=x; horse.z=z; horse.wind=horse.MaxWind; horse.tired=false; Mount();
             }
+            cooldown=reload=0;
+            void Leap(float dt,int fps,bool mounted)
+            {
+                if(mounted)
+                {
+                    // Enter the jump at a gallop, centered on the fence at the apex.
+                    StartAt(13,-31.85f); pace=Vector3.forward*13.2f;
+                }
+                else
+                {
+                    riding=view.riding=false; pos=new(13,0,-27.8f);
+                    footVelocity=Vector3.forward*4.54f;
+                }
+                StartJump();
+                bool cleared=false;
+                for(int i=0;i<fps+1;i++)
+                {
+                    float before=pos.z;
+                    MoveRancher(Vector3.forward,dt,mounted);
+                    if(i==fps/3) StartJump();
+                    // At 10 Hz a galloping horse can cross a whole tile in one frame.
+                    if(before<=-26 && pos.z> -26 && view.jump.height>=.94f) cleared=true;
+                }
+                require(cleared && !Jumping && view.jump.height==0 && pos.z> -25.5f && !Solid(pos),
+                    (mounted?"horse":"rancher")+" clears fence and cannot double jump at "+fps+" Hz, "+pos);
+            }
             foreach(int fps in new[]{10,30,60,120})
             {
                 float dt=1f/fps;
+                Leap(dt,fps,false);
+                Leap(dt,fps,true);
                 StartAt(17.32f,-33);
                 for(int i=0;i<fps;i++) MoveRancher(Vector3.forward,dt,true);
                 require(pos.z> -24 && Mathf.Abs(pos.x-18)<.45f && !Solid(pos),"ride through offset gate at "+fps+" Hz, "+pos);
@@ -952,6 +1018,22 @@ namespace DryCreek
                 require(pos.z> -29.4f && !Solid(pos),"steer around a trunk at "+fps+" Hz, "+pos);
                 state.At(18,-30).obstacle=Obstacle.None;
             }
+            riding=view.riding=false;
+            pos=new(13,0,-28); footVelocity=Vector3.zero;
+            StartJump();
+            for(int i=0;i<60;i++) MoveRancher(i<20?Vector3.forward:Vector3.zero,1f/60,false);
+            require(!Jumping && !Solid(pos) && pos.z< -26.5f,"short jump lands safely before fence");
+            StartAt(13,-29.6f);
+            StartJump();
+            for(int i=0;i<11;i++) MoveRancher(Vector3.forward,.1f,true);
+            require(!Jumping && Fits(pos) && pos.z< -26.5f,"horse needs a run-up to clear a distant fence");
+            riding=view.riding=false; pos=new(13,0,-32);
+            StartJump();
+            for(int i=0;i<10;i++) MoveRancher(Vector3.zero,.1f,false);
+            require(!Jumping && pos==new Vector3(13,0,-32),"standing jump lands in place");
+            state.At(13,-28).obstacle=Obstacle.Oak;
+            require(Solid(new(13,0,-28),clearance:1.58f) && Solid(new(-4,0,3),clearance:1.58f),"trees and cabin still block jumps");
+            state.At(13,-28).obstacle=Obstacle.None;
             StartAt(18,-33); horse.wind=.1f;
             for(int i=0;i<40;i++) MoveRancher(Vector3.forward,1f/60,true);
             require(winded && !sprinting && horse.wind>2,"recover breath without switching gaits every frame");

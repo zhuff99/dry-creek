@@ -90,7 +90,7 @@ namespace DryCreek
             if(riding)
             {
                 bool rail=Rail(pos,out _,out _);
-                prompt=rail?"E    Hitch "+h.name:"E    Dismount    /    Shift    Gallop";
+                prompt=rail?"E    Hitch "+h.name:"E    Dismount    /    Shift    Gallop    /    Space    Jump";
                 if(press) Dismount();
                 return true;
             }
@@ -143,8 +143,9 @@ namespace DryCreek
 
         // Country obstacles already include clearance for a walker. Allow a little more for a saddle,
         // without catching the corners of a square on every trunk and gatepost.
-        bool Fits(Vector3 at) => !Solid(at) && !Solid(at+Vector3.right*.14f) && !Solid(at-Vector3.right*.14f) &&
-            !Solid(at+Vector3.forward*.14f) && !Solid(at-Vector3.forward*.14f);
+        bool Fits(Vector3 at,float height=0) => !Solid(at,clearance:height) &&
+            !Solid(at+Vector3.right*.14f,clearance:height) && !Solid(at-Vector3.right*.14f,clearance:height) &&
+            !Solid(at+Vector3.forward*.14f,clearance:height) && !Solid(at-Vector3.forward*.14f,clearance:height);
 
         // Find a close parallel line past a post or into a gate. Only steer onto it by actually
         // walking the intervening ground. A long fence or wall has no such opening.
@@ -169,15 +170,16 @@ namespace DryCreek
 
         bool SaddleStep(Vector3 delta)
         {
-            if(Fits(pos+delta)) { pos+=delta; return true; }
+            float height=view.jump.height;
+            if(Fits(pos+delta,height)) { pos+=delta; return true; }
             // Slide along the face being pressed against, including the edge of a narrow gate.
             var x=Vector3.right*delta.x;
             var z=Vector3.forward*delta.z;
             if(Mathf.Abs(delta.z)>Mathf.Abs(delta.x)) (x,z)=(z,x);
-            if(x.sqrMagnitude>0 && Fits(pos+x)) { pos+=x; return true; }
-            if(z.sqrMagnitude>0 && Fits(pos+z)) { pos+=z; return true; }
+            if(x.sqrMagnitude>0 && Fits(pos+x,height)) { pos+=x; return true; }
+            if(z.sqrMagnitude>0 && Fits(pos+z,height)) { pos+=z; return true; }
             // A horse mounted right beside a rail must be able to walk away from it.
-            if(!Fits(pos) && !Solid(pos+delta)) { pos+=delta; return true; }
+            if(!Fits(pos,height) && !Solid(pos+delta,clearance:height)) { pos+=delta; return true; }
             return false;
         }
 
@@ -194,13 +196,14 @@ namespace DryCreek
             for(float remaining=dt;remaining>0;remaining-=.01f)
             {
                 float tick=Mathf.Min(remaining,.01f);
-                float rate=!steering?96:Vector3.Dot(pace,goal)<=0 && pace.sqrMagnitude>.01f?94:
+                JumpStep(tick);
+                float rate=view.jump.airborne?(steering?12:5):!steering?96:Vector3.Dot(pace,goal)<=0 && pace.sqrMagnitude>.01f?94:
                     (goal-pace).sqrMagnitude>goal.sqrMagnitude?66:38;
                 pace=Vector3.MoveTowards(pace,goal,tick*rate);
                 if(pace.sqrMagnitude<.0001f) continue;
                 var direction=pace.normalized;
-                if(steering && !aiming && Vector3.Dot(direction,move)>.8f) direction=Bridle(direction);
-                if(!SaddleStep(direction*(pace.magnitude*tick))) { pace=Vector3.zero; break; }
+                if(steering && !aiming && !Jumping && Vector3.Dot(direction,move)>.8f) direction=Bridle(direction);
+                if(!SaddleStep(direction*(pace.magnitude*tick))) { pace=Vector3.zero; }
             }
             var traveled=pos-start;
             groundSpeed=dt>0?traveled.magnitude/dt:0;
@@ -209,7 +212,7 @@ namespace DryCreek
             if(sprinting && !h.Gallop(dt)) { winded=true; Tell(h.name+" is winded.",1.6f); }
             else if(!sprinting && (!gallop || groundSpeed<.5f)) h.Breathe(dt);
             h.x=pos.x; h.z=pos.z;
-            Hoofbeats(groundSpeed,dt,.34f);
+            if(!view.jump.airborne) Hoofbeats(groundSpeed,dt,.34f);
             if(place==Place.Ranch && !h.watered && RanchLand.AtWater(pos.x,pos.z))
             { h.watered=true; Play("Water10"); Tell(h.name+" drank from the "+(RanchLand.Shore(pos.x,pos.z)>2.2f?"creek.":"pond.")); }
         }
@@ -219,6 +222,7 @@ namespace DryCreek
             stride+=speed*dt;
             if(speed<.5f || stride<(sprinting?1.55f:1.2f)) return;
             stride-=sprinting?1.55f:1.2f;
+            if(capture) return;
             sound.pitch=1;
             sound.PlayOneShot(hoof,volume*UnityEngine.Random.Range(.75f,1));
         }

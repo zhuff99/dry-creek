@@ -10,7 +10,8 @@ namespace DryCreek
     {
         readonly Camera camera;
         readonly Light sun;
-        readonly Transform root, player, body, held, rotor;
+        readonly Transform root, player, body, head, held, rotor;
+        public Jump jump;
         readonly Transform[] arms = new Transform[2], legs = new Transform[2], smoke = new Transform[7];
         readonly Transform[] elbows=new Transform[2], knees=new Transform[2], boots=new Transform[2];
         readonly Transform[] highlights = new Transform[3];
@@ -27,7 +28,7 @@ namespace DryCreek
         int lampCount;
         public Transform World => root;
         float flash,shot;
-        float yaw, pitch = 37, distance = 19, phase, swipe;
+        float yaw, pitch = 37, distance = 19, phase;
         Vector3 center;
         float eyeback=21.5f;
         public Vector3 Forward => Quaternion.Euler(0,yaw,0)*Vector3.forward;
@@ -82,7 +83,8 @@ namespace DryCreek
             player=new GameObject("Rancher").transform;
             player.SetParent(root,false);
             CreateAmbience();
-            body=Make("Cowboy",FarmModels.Body(),Vector3.zero,player);
+            body=Make("Cowboy",FarmModels.Body(false),Vector3.zero,player);
+            head=Make("Head and hat",FarmModels.Head(),Vector3.up*FarmModels.Neck,body);
             for(int i=0;i<2;i++)
             {
                 arms[i]=Make("Sleeve",FarmModels.Limb(true,1),new((2*i-1)*.315f,.955f,0),body);
@@ -206,7 +208,14 @@ namespace DryCreek
             }
         }
 
+        Plot strike;
+        Obstacle material;
         public void Chips(Plot plot,Obstacle type)
+        {
+            strike=plot; material=type;
+        }
+
+        void TossChips(Plot plot,Obstacle type)
         {
             chipTime=.43f;
             for(int i=0;i<chips.Length;i++)
@@ -219,6 +228,11 @@ namespace DryCreek
 
         void Scatter(float dt)
         {
+            if(strike!=null && workLeft<=.16f)
+            {
+                TossChips(strike,material);
+                strike=null;
+            }
             if(chipTime<=0) return;
             chipTime-=dt;
             for(int i=0;i<chips.Length;i++)
@@ -306,7 +320,6 @@ namespace DryCreek
             }
         }
 
-        public void Swing() => swipe=.34f;
         public void Shoot(Vector3 pos,Vector3 direction,float reach)
         {
             Vector3 start=muzzle.position;
@@ -351,7 +364,7 @@ namespace DryCreek
             Shader.SetGlobalFloat("_SunUp",light);
             Shader.SetGlobalFloat("_Evening",amber);
             // Nothing is cut away while the camera looks at something other than the rancher.
-            Shader.SetGlobalVector("_Lamp",look==Vector3.zero?pos+Vector3.up*(1+SaddleLift+ground):camera.transform.position+camera.transform.forward);
+            Shader.SetGlobalVector("_Lamp",look==Vector3.zero?pos+Vector3.up*(1+SaddleLift+ground+jump.height):camera.transform.position+camera.transform.forward);
             Shader.SetGlobalFloat("_Frost",place==Place.Ranch && state.Winter?1:0);
             Shader.SetGlobalFloat("_Fall",!Rooms.Inside(place) && state.SeasonIndex==2?Mathf.Clamp01(.35f+state.SeasonDay*.13f):0);
             Shader.SetGlobalFloat("_Range",place==Place.Ranch?1:0);
@@ -405,7 +418,7 @@ namespace DryCreek
                     else RoomCamera(pos,dt);
                 }
             }
-            player.position=pos+Vector3.up*ground;
+            player.position=pos+Vector3.up*(ground+jump.height);
             if(pulse>0)
             {
                 pulse=Mathf.Max(0,pulse-dt);
@@ -420,8 +433,7 @@ namespace DryCreek
                 tracer.localScale=new Vector3(thin,thin,shot);
                 if(flash<=0) tracer.gameObject.SetActive(false);
             }
-            if(face.sqrMagnitude>.001f)
-                player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(-face),1-Mathf.Exp(-dt*(aiming?34:16)));
+            if(!riding && face.sqrMagnitude>.001f) Turn(face,aiming,dt);
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);

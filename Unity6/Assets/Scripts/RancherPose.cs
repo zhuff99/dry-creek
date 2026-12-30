@@ -13,7 +13,22 @@ namespace DryCreek
         float reach=1;              // 0 with the hand at the holster, 1 with it back in front.
         float aimed,gait,stride,kick,kickSpeed,loading,loadWait,cocked,drumTurn,drumGoal,sinceShot=9;
         Vector3 lastStep;
-        float cornerLean;
+        float turn,turnStep;
+        Vector3 motion=Vector3.back;
+
+        // The eyes lead a turn. Limit how far the boots can pivot in one second,
+        // even on a full reversal. Short steps keep the outside foot moving.
+        void Turn(Vector3 face,bool aiming,float dt)
+        {
+            float yaw=player.eulerAngles.y;
+            float error=Mathf.DeltaAngle(yaw,Mathf.Atan2(-face.x,-face.z)*Mathf.Rad2Deg);
+            float rotate=error*(1-Mathf.Exp(-dt*(aiming?34:16)));
+            float limit=dt*(aiming?1440:850);
+            rotate=Mathf.Clamp(rotate,-limit,limit);
+            player.rotation=Quaternion.Euler(0,yaw+rotate,0);
+            turn=Toward(turn,Mathf.Clamp(error/75,-1,1),19,dt);
+            turnStep=Mathf.Repeat(turnStep+Mathf.Abs(rotate)/120,1);
+        }
 
         // 0 holstered or carried low, 1 leveled, above 1 while it kicks.
         public float GunLevel => aimed*reach*(1+Mathf.Max(0,kick)*.02f);
@@ -37,6 +52,7 @@ namespace DryCreek
 
         public void Equip(Tool t,bool gun)
         {
+            if(carried!=t || gun || riding) workLeft=0;
             carried=t;
             if(gun==gunOut) { if(gunShown==gunOut) ShowHeld(); return; }
             // The hand goes to the holster first. What it holds changes there.
@@ -82,13 +98,16 @@ namespace DryCreek
             Vector3 travel=pos-lastStep; lastStep=pos;
             float covered=travel.magnitude;
             float pace=dt>0 && moving && !riding && covered<1?covered/dt:0;
-            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*10);
+            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*9);
             stride=Toward(stride,running?Mathf.InverseLerp(4.6f,8,pace):0,12,dt);
-            float blend=Smooth(gait),length=Mathf.Lerp(1.94f,2.87f,stride);
-            if(pace>0) phase=Mathf.Repeat(phase+covered/length,1);
-            Vector3 local=player.InverseTransformDirection(travel.normalized);
+            float blend=Smooth(gait),length=Mathf.Lerp(2.14f,3.38f,stride);
+            if(pace>0)
+            {
+                if(!jump.airborne) phase=Mathf.Repeat(phase+covered/length,1);
+                motion=Vector3.Lerp(motion,player.InverseTransformDirection(travel.normalized),1-Mathf.Exp(-25*dt));
+            }
             float beat=phase*2*Mathf.PI;
-            float step=Mathf.Cos(beat-1)*Mathf.Lerp(27,43,stride)*blend;
+            float step=Mathf.Cos(beat-.63f)*blend*(-motion.z);
             float breath=Mathf.Sin(Time.time*1.9f)*(1-gait);
 
             // Draw and holster: down to the hip, swap, and up again.
@@ -120,39 +139,87 @@ namespace DryCreek
             muzzle.gameObject.SetActive(lit);
             if(lit) { muzzle.localRotation=Quaternion.Euler(0,0,drumGoal*1.7f); muzzle.localScale=Vector3.one*(1.25f-sinceShot*9); }
 
-            swipe=Mathf.Max(swipe-dt,0);
-            float brace=raise*-13;
-            float lean=-(3+stride*9)*blend*(1-raise);
-            float sway=Mathf.Sin(beat)*blend;
-            float bob=blend*(-.046f-.027f*Mathf.Cos(2*beat-.4f)+stride*.02f)+breath*.006f;
-            cornerLean=Toward(cornerLean,Following && !aiming && !riding?local.x*stride*10:0,10,dt);
-            body.localRotation=Quaternion.Euler(lean+kick*.16f,brace-step*.14f*(1-raise),-sway*2-cornerLean);
-            // Pivot about the belt instead of tipping the whole figure around its feet.
-            body.localPosition=new Vector3(.018f*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
-            for(int i=0;i<2;i++)
+            if(!riding)
             {
-                int s=2*i-1;
-                FootPath(phase+i*.5f,length,Mathf.Lerp(.285f,.215f,stride),out float reachZ,out float lift);
-                float travelZ=reachZ*blend;
-                float advance=-local.z*travelZ;
-                float ankle=.46f+bob-lift*blend*(.105f+.105f*stride);
-                float extension=Mathf.Sqrt(Mathf.Max(.001f,.46f*.46f-advance*advance));
-                float drop=Mathf.Min(ankle,extension);
-                LegAngles(advance,drop,.25f,.21f,false,out float hip,out float knee);
-                legs[i].localPosition=new Vector3(s*.124f+.018f*sway+local.x*travelZ*.56f,.57f+bob+drop-ankle,0);
-                legs[i].localRotation=Quaternion.Euler(hip-s*6*raise*(1-gait),0,0);
-                knees[i].localRotation=Quaternion.Euler(knee,0,0);
-                boots[i].localRotation=Quaternion.Euler(-hip-knee-lift*blend*(9+stride*19),0,0);
-                float swing=-s*step;
-                Quaternion rest;
-                if(i==0) rest=Quaternion.Euler((gunShown?9:13+Mathf.Sin(swipe*9.24f)*67)-swing*(gunShown?.4f:.69f)+breath*1.2f,0,-9);
-                else rest=Quaternion.Euler(-swing*.69f*(1-raise*.6f)+16*raise+breath*1.2f,0,9+13*raise);
-                float curl=(9+stride*32)*blend*(gunShown?0:1)*ready;
-                elbows[i].localRotation=Quaternion.Euler(curl,0,0);
-                arms[i].localRotation=GunArm(i,rest*Quaternion.Euler(-curl*.54f,0,0),raise,load,ready,-brace);
+                workLeft=Mathf.Max(0,workLeft-dt);
+                var work=Stroke();
+                float air=jump.tuck;
+                float sway=Mathf.Sin(beat+.65f)*blend;
+                float brace=-13*raise;
+                float free=(1-raise)*(1-work.weight)*(1-air);
+                float lean=-(4+stride*11)*blend*free-9*air-13*jump.crouch+work.lean;
+                float bank=turn*(3+stride*9)*free;
+                float twist=brace+step*(7+stride*6)*free+turn*13*(1-raise)+work.twist;
+                float bob=blend*(-.054f-(.025f+.026f*stride)*Mathf.Cos(2*beat-1.5f)+stride*.04f);
+                bob=bob*(1-air)+breath*.007f-jump.crouch*.112f-work.sink;
+                body.localRotation=Quaternion.Euler(lean+kick*.16f,twist,bank-2.6f*sway*free);
+                body.localPosition=new Vector3(-.026f*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
+                head.localRotation=Quaternion.Euler(-lean*.73f-work.weight*11+breath*1.8f,
+                    turn*25*(1-raise)-twist*.74f,-bank*.55f+2*sway);
+                for(int i=0;i<2;i++)
+                {
+                    int s=2*i-1;
+                    PlantBoot(i,length,blend,bob,sway,raise);
+                    // Arms oppose the advancing leg. A bent elbow brings the
+                    // fist up beside the ribs as the walk opens into a run.
+                    float swing=s*step*(26+stride*28);
+                    float curl=(15+stride*48)*blend;
+                    float arm=swing+8-curl*.42f+breath*1.5f;
+                    if(i==0)
+                    {
+                        if(gunShown) { arm=10+swing*.34f; curl=0; }
+                        else if(carrying) { arm=14+swing*.41f-curl*.26f; curl*=.64f; }
+                    }
+                    else { arm=Mathf.Lerp(arm,19,raise); curl*=1-raise; }
+                    arm=Mathf.Lerp(arm,s*41+4+15*jump.pitch,air);
+                    curl=Mathf.Lerp(curl,38,air)*(1-load)*ready;
+                    var rest=Quaternion.Euler(arm,0,s*(10+14*air+raise*11+stride*4));
+                    if(work.weight>0)
+                    {
+                        rest=Quaternion.Slerp(rest,i==0?work.arm:work.support,work.weight);
+                        curl=Mathf.Lerp(curl,i==0?work.curl:25,work.weight);
+                    }
+                    elbows[i].localRotation=Quaternion.Euler(curl,0,0);
+                    arms[i].localRotation=GunArm(i,rest,raise,load,ready,-brace);
+                }
+                PoseHand(raise,load);
+                if(!gunShown && carrying)
+                {
+                    // Keep a heavy implement level as the arm swings. The wrist
+                    // controls the blade or spout independently on the work stroke.
+                    var carry=Quaternion.Euler(carried==Tool.Water?0:12+stride*11,6,0);
+                    held.rotation=player.rotation*Quaternion.Slerp(carry,work.tool,work.weight);
+                }
+                Pour(work.pour);
             }
-            PoseHand(raise,load);
+            else { PoseHand(raise,load); Pour(0); }
             DriftSmoke(dt);
+        }
+
+        void PlantBoot(int i,float length,float blend,float bob,float sway,float raise)
+        {
+            int s=2*i-1;
+            float contact=Mathf.Lerp(.29f,.187f,stride);
+            float cycle=Mathf.Repeat(phase+i*.5f,1);
+            FootPath(cycle,length,contact,out float forward,out float lift);
+            float pivot=Mathf.Abs(turn)*(1-blend)*Mathf.Max(0,Mathf.Sin((turnStep+i*.5f)*2*Mathf.PI));
+            float air=jump.tuck;
+            float advance=-motion.z*forward*blend-s*.065f*raise*(1-blend);
+            advance=Mathf.Lerp(advance,-s*.182f+.04f,air);
+            float side=Mathf.Clamp(motion.x*forward*blend,-.155f,.155f)*(1-air);
+            float rise=Mathf.Lerp(lift*blend*(.127f+.14f*stride)+pivot*.092f,i==0?.22f:.136f,air);
+            float ankle=.46f+bob-rise;
+            float extension=Mathf.Sqrt(Mathf.Max(.001f,.46f*.46f-advance*advance-side*side));
+            float drop=Mathf.Min(ankle,extension);
+            LegAngles(advance,Mathf.Sqrt(drop*drop+side*side),.25f,.21f,false,out float hip,out float knee);
+            var lateral=Quaternion.Euler(0,0,Mathf.Atan2(side,drop)*Mathf.Rad2Deg);
+            legs[i].localPosition=new Vector3(s*.124f-.02f*sway,.57f+bob+drop-ankle,0);
+            legs[i].localRotation=lateral*Quaternion.Euler(hip,0,0);
+            knees[i].localRotation=Quaternion.Euler(knee,0,0);
+            // Roll off the toe, then present the heel before contact.
+            float roll=-lift*blend*(13+stride*26)*Mathf.Sin((cycle-contact)/(1-contact)*Mathf.PI*1.6f);
+            var sole=Quaternion.Euler(Mathf.Lerp(roll,i==0?-12:-42,air),turn*pivot*22-s*5,0);
+            boots[i].localRotation=Quaternion.Inverse(legs[i].localRotation*knees[i].localRotation)*sole;
         }
 
         // Rest, reach for the holster, aim with recoil, and both hands together to load.

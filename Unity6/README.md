@@ -22,6 +22,8 @@ Press **Escape** for the settings: volume for everything, music and effects, cam
 
 Outdoors, move the mouse to look around. **W** moves toward the view, **A/D** move across it, and **S** turns the rancher back toward you. Hold **Shift** to sprint or gallop. The wheel adjusts distance and **C** centers the camera behind the direction you're facing. Hold the right mouse button with the revolver drawn for a closer shoulder view.
 
+Tap **Space** outdoors to jump on foot or horseback. Keep moving into the jump to clear ranch fences, small rocks and stumps. A run-up gives you more distance. You can steer a little in the air. Land before using a tool, aiming, mounting or dismounting.
+
 For chores, turn toward a plot and look down. Check the highlighted tile before using a tool. Hold **Alt** for a free pointer, the full tool bar and clickable shortcuts. Opening the backpack, a menu or construction mode also frees the pointer. Indoors you get a cutaway view of the room.
 
 Press **F5** outdoors to switch between third person and the original overhead camera. The setting is saved separately from your ranch. **Escape → Camera** also lets you choose the view, sensitivity, zoom speed and vertical inversion.
@@ -196,6 +198,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | J | Open the town journal, check goods and deadlines, or turn in a delivery. Time pauses while reading. |
 | V | Check today's weather and tomorrow's forecast. |
 | Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
+| Space | Jump outdoors on foot or horseback. |
 | M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
 | Right click with hoe | Return empty tilled soil to bare ground for construction |
 | Mouse, wheel, C | Look around, zoom, recenter outdoors. In overhead view, hold the middle button to orbit. With a saw equipped, middle click removes a piece. |

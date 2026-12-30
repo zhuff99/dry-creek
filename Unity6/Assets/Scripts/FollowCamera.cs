@@ -46,7 +46,7 @@ namespace DryCreek
             runBlend=Mathf.Lerp(runBlend,running && !aiming?1:0,Blend(6));
             lift=Mathf.Lerp(lift,SaddleLift,Blend(9));
             camera.fieldOfView=54+runBlend*4-focusBlend*12;
-            float high=1.34f+lift*.82f;
+            float high=1.34f+lift*.82f+jump.height*.57f;
             var target=pos+Vector3.up*(Level(pos)+high);
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
             float vertical=Mathf.Lerp(center.y,target.y,Blend(10));

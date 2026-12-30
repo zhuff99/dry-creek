@@ -8,7 +8,7 @@ namespace DryCreek
         const int Ink=0x392632, Leather=0x81432a, Straw=0xffbd55, Brass=0xf1ae44,
             Skin=0xd58b5c, Shirt=0x297d86, Bandana=0xd9472a, Denim=0x30425a;
 
-        public static Model Body()
+        public static Model Body(bool withHead=true)
         {
             var m=new Model{round=true};
             m.Post(0,0,.51f,.56f,.255f,Shirt,8,1.07f);
@@ -17,6 +17,20 @@ namespace DryCreek
             m.Box(-.29f,.53f,0,.146f,.296f,.182f,Leather,0,0,-9);
             m.Post(0,0,.962f,.12f,.283f,Bandana);
             m.Box(0,.912f,-.255f,.155f,.155f,.053f,Bandana,0,0,45);
+            if(withHead) Face(m);
+            return m;
+        }
+
+        public const float Neck=1.055f;
+        public static Model Head()
+        {
+            var m=new Model{round=true,offset=P(0,-Neck,0)};
+            Face(m);
+            return m;
+        }
+
+        static void Face(Model m)
+        {
             m.Rock(0,1.31f,0,.337f,.376f,.324f,Skin,10);
             m.Rock(0,1.335f,.12f,.35f,.392f,.304f,Ink);
             for(int i=-1;i<=1;i+=2)
@@ -30,7 +44,6 @@ namespace DryCreek
             m.Post(0,0,1.52f,.274f,.358f,Straw,10,.83f);
             m.Post(0,0,1.53f,.087f,.367f,Leather,10,.98f);
             m.Box(.13f,1.574f,-.34f,.095f,.085f,.032f,Brass,0,-20,45);
-            return m;
         }
 
         // The guide uses the whole limb. The live rancher has elbow, knee and ankle pivots.

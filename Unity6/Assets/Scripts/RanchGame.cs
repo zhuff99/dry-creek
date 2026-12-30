@@ -202,6 +202,7 @@ namespace DryCreek
         void Tell(string text,float seconds=2.5f) { notice=text; noticeUntil=Time.time+seconds; }
         void Play(string clip)
         {
+            if(capture) return;
             var fx=Resources.Load<AudioClip>("Sounds/"+clip);
             if(fx) sound.PlayOneShot(fx,.39f);
         }
@@ -309,6 +310,7 @@ namespace DryCreek
             if(!paused && !mapOpen && !Panel && Input.GetKeyDown(KeyCode.J)) { OpenJournal(); return; }
             if(!paused && !mapOpen && !Panel && OnRanch && Input.GetKeyDown(KeyCode.B))
             {
+                if(Jumping) return;
                 if(riding) Tell("Dismount to build."); else BeginBuild();
                 return;
             }
@@ -358,10 +360,11 @@ namespace DryCreek
                     armed=!armed; view.Equip(tool,armed); Play("Whoosh");
                 }
                 if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Z)) Whistle();
-                if(OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
+                if(!Jumping && OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
-            aiming=Outdoors && !InTown && !Panel && armed && Input.GetMouseButton(1);
+            aiming=Outdoors && !InTown && !Panel && !Jumping && armed && Input.GetMouseButton(1);
+            if(Input.GetKeyDown(KeyCode.Space)) StartJump();
             bool orbit=CameraInput();
 
             Vector3 move=TravelInput(Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"));
@@ -381,11 +384,11 @@ namespace DryCreek
             if(Outdoors || place==Place.Indoors) Stroll();
             if(Outdoors) Discover();
             TownSounds(dt); AnvilTick(dt);
-            if(!Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
+            if(!Jumping && !Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
             if(!aiming) HideCone();
             if(Outdoors)
             {
-                if(!Panel)
+                if(!Panel && !Jumping)
                 {
                     if(armed) Gun(aim,overHud,dt,move.sqrMagnitude>.01f);
                     else if(riding || !OnRanch) view.Selection(null);
@@ -414,19 +417,20 @@ namespace DryCreek
             for(float time=dt;time>0;time-=.0125f)
             {
                 float step=Mathf.Min(time,.0125f);
+                JumpStep(step);
                 bool reverse=Vector3.Dot(footVelocity,goal)<0;
-                float rate=brake?80:reverse?96:sprinting?68:38;
+                float rate=view.jump.airborne?(brake?6:15):brake?80:reverse?96:sprinting?68:38;
                 footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
-                if(footVelocity.sqrMagnitude<.0001f && brake) break;
+                if(footVelocity.sqrMagnitude<.0001f && brake) continue;
                 Vector3 delta=footVelocity*step;
-                if(!Solid(pos+Vector3.right*delta.x) && !Bumps(pos+Vector3.right*delta.x)) pos.x+=delta.x;
+                if(!Solid(pos+Vector3.right*delta.x,clearance:view.jump.height) && !Bumps(pos+Vector3.right*delta.x)) pos.x+=delta.x;
                 else footVelocity.x=0;
-                if(!Solid(pos+Vector3.forward*delta.z) && !Bumps(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
+                if(!Solid(pos+Vector3.forward*delta.z,clearance:view.jump.height) && !Bumps(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
                 else footVelocity.z=0;
             }
         }
 
-        bool Solid(Vector3 at,bool animal=false,bool ignorePieces=false)
+        bool Solid(Vector3 at,bool animal=false,bool ignorePieces=false,float clearance=0)
         {
             float x=at.x,z=at.z;
             if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
@@ -442,17 +446,22 @@ namespace DryCreek
             if(Mathf.Abs(x+9.74f)<1.96f && Mathf.Abs(z-2.1f)<.38f) return true;
             if(Mathf.Abs(x-10.4f)<1.83f && Mathf.Abs(z-2.83f)<1.18f) return true;
             if(Mathf.Abs(x-6)<1.05f && Mathf.Abs(z-4.5f)<1.08f) return true;
-            if(Mathf.Abs(x-RanchState.RailX)<.98f && Mathf.Abs(z-RanchState.RailZ)<.2f) return true;
             if((at-well).sqrMagnitude<1.17f || (at-crate).sqrMagnitude<.84f) return true;
-            if(Mathf.Abs(z+6.3f)<.23f && Mathf.Abs(x)>.75f && Mathf.Abs(x)<7.22f) return true;
-            if(Mathf.Abs(Mathf.Abs(x)-6.2f)<.24f && z< -2.54f && z> -6.45f) return true;
-            if(Mathf.Abs(z-7.4f)<.26f && Mathf.Abs(x)>1.75f && Mathf.Abs(x)<10.25f) return true;
+            if(clearance<.94f)
+            {
+                if(Mathf.Abs(x-RanchState.RailX)<.98f && Mathf.Abs(z-RanchState.RailZ)<.2f) return true;
+                if(Mathf.Abs(z+6.3f)<.23f && Mathf.Abs(x)>.75f && Mathf.Abs(x)<7.22f) return true;
+                if(Mathf.Abs(Mathf.Abs(x)-6.2f)<.24f && z< -2.54f && z> -6.45f) return true;
+                if(Mathf.Abs(z-7.4f)<.26f && Mathf.Abs(x)>1.75f && Mathf.Abs(x)<10.25f) return true;
+            }
             Plot p=state.At(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
             // Giants are too wide to squeeze past on the next tile.
             var giant=state.Giant(p);
             if(giant!=null && (at-RanchView.Spot(giant)).sqrMagnitude<(giant.obstacle==Obstacle.Outcrop?1.7f:.95f)) return true;
+            if(clearance>=.94f && p?.piece==Piece.Fence) return false;
             if(p!=null && p.piece==Piece.None && Growth.Of(p.obstacle).solid && !Growth.Of(p.obstacle).giant)
             {
+                if(clearance>=.7f && p.obstacle is Obstacle.Stone or Obstacle.Stump or Obstacle.Slab) return false;
                 float radius=p.obstacle switch {
                     Obstacle.Aspen or Obstacle.Snag=>.32f,
                     Obstacle.Stone or Obstacle.Oak or Obstacle.Pine or Obstacle.Stump=>.39f,
@@ -545,7 +554,8 @@ namespace DryCreek
             }
             if(delta.sqrMagnitude>.01f) face=delta.normalized;
             last=p;
-            string fx=p.Ripe?"Bonus3":tool==Tool.Water?"Water10":tool==Tool.Corn || tool==Tool.Beans || tool==Tool.HaySeed?"Grass2":"Impact3";
+            bool harvest=p.Ripe;
+            string fx=harvest?"Bonus3":tool==Tool.Water?"Water10":tool==Tool.Corn || tool==Tool.Beans || tool==Tool.HaySeed?"Grass2":"Impact3";
             int oldHay=state.hay;
             bool wasOut=state.Outside;
             Tool usingTool=tool;
@@ -568,7 +578,7 @@ namespace DryCreek
             if(state.hay>oldHay) Tell("Hayloft    +"+(state.hay-oldHay)+" hay    /    "+state.hay+" stored");
             if(usingTool==Tool.HaySeed) Tell("Water on 3 days, then cut golden hay with the scythe.",4);
             if(usingTool!=tool) view.Equip(tool,false);
-            Play(fx); view.Swing();
+            Play(fx); view.Swing(harvest);
             cooldown=.33f;
         }
 

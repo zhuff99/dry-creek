@@ -17,6 +17,7 @@ namespace DryCreek
             layingPasture=false;
             ClosePanels();
             place=next; pos=point; face=direction; sprinting=false;
+            jumpTime=0; view.jump=default;
             if(Rooms.Inside(next)) riding=false;
             if(riding)
             {
@@ -260,6 +261,7 @@ namespace DryCreek
             else if(tool!=Tool.Hammer || !state.Mend(p))
             { Tell("Mending needs a hammer, damage, 1 wood and 2 energy."); return; }
             if(wasOut && !state.Outside) Tell("Pasture opened. The herd is safe in the barn.");
+            if(delta.sqrMagnitude>.01f) face=delta.normalized;
             view.Selection(null); view.Structure(p); view.Swing(); Play("Impact3"); cooldown=.32f;
         }
     }
