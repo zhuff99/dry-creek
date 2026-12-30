@@ -148,6 +148,7 @@ namespace DryCreek
             if(forecastOpen) { ForecastHud(); GUI.matrix=old; return; }
             if(dining) { DiningHud(); GUI.matrix=old; return; }
             if(cooking) { KitchenHud(); GUI.matrix=old; return; }
+            if(Talking && summaryTime<=0 && fade<=0) { TalkHud(); GUI.matrix=old; return; }
             Frame(24,22,241,170);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);

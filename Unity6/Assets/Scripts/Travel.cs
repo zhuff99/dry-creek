@@ -112,8 +112,10 @@ namespace DryCreek
                 else if(pos.z>-.59f+Rooms.Deep(place))
                 {
                     bool open=RanchState.Open(place,state.minutes);
-                    prompt=open ? place==Place.Store?"E    Trade with Amos":place==Place.Smithy?"E    Have Ruth improve a tool":"E    Hire Elias" : "Closed for the day";
-                    if(press && open) { shopping=true; noticeUntil=0; Play("Accept4"); }
+                    string trade=place==Place.Store?"Trade":place==Place.Smithy?"Improve a tool":"Hire";
+                    prompt=open ? "E    Talk to "+Townsfolk.All[Keeper].name+"    /    Shift + E    "+trade : "Closed for the day";
+                    if(open) Sitting(Keeper);
+                    if(press && open) { if(Shift) { shopping=true; noticeUntil=0; Play("Accept4"); } else OpenTalk(Keeper); }
                 }
                 return press && prompt!="";
             }

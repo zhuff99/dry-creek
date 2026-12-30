@@ -32,6 +32,56 @@ static class StateChecks
     static bool Sound(Model m) => m.points.Count==m.normals.Count && m.points.Count==m.colors.Count*3 &&
         m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
         m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
+    // Everybody has something to say, whatever the day brings, and it fits on the screen.
+    static void Talk()
+    {
+        void Fits(string words,string who) { if(string.IsNullOrEmpty(words) || words.Length>Conversations.Longest) Check(false,who+" says too much or nothing: "+words); }
+        var folk=new List<int>(); for(int i=0;i<Conversations.Count;i++) if(Conversations.All[i]!=null) folk.Add(i);
+        Check(Conversations.All.Length==Conversations.Count && folk.Count==Townsfolk.All.Length && Conversations.All[32]==null && Townsfolk.All[32].dog,"A conversation for everyone but the dog, and Gus");
+        var told=new HashSet<string>();
+        foreach(int who in folk)
+        {
+            var c=Conversations.All[who]; if(c.ask.Length>Conversations.Widest) Check(false,"Question too long: "+c.ask);
+            foreach(var part in new[]{c.life[0],c.life[1],c.life[2],c.news[0],c.news[1],c.work,c.place}) { Fits(part,Conversations.Name(who)); if(!told.Add(part)) Check(false,"Said twice: "+part); }
+        }
+        foreach(var r in Conversations.Rumors) Fits(r,"Rumor");
+        Check(Conversations.Rumors.Length==Country.Sites.Length,told.Count+" things to say, all different");
+        int menus=0,fewest=99;
+        for(int day=1;day<=56;day+=3) for(int minutes=370;minutes<1500;minutes+=190) foreach(int who in folk)
+        {
+            var s=RanchState.Start(); s.day=day; s.minutes=minutes; s.townChapter=s.townDeliveries=day%4; s.horse.owned=day%2==0; s.horse.name="Buttermilk"; s.damage=day%5==0?2:0; s.health=day%3==0?4:10; s.found=day*37&2047;
+            for(int k=0;k<day%4;k++) s.Meet(who,k);
+            foreach(int lot in new[]{-1,Town.Index(Kind.Cafe),Town.Index(Kind.Store)}) foreach(bool asked in new[]{false,true}) foreach(bool taken in new[]{false,true})
+            {
+                if(taken) { foreach(var row in new[]{Posting.Story,Posting.Field,Posting.Barn}) s.Sign(row); s.hay=20; foreach(var t in new[]{Tool.Pintos,Tool.Egg,Tool.Cheese,Tool.Ear,Tool.Meal,Tool.Milk,Tool.Butter}) if(s.Count(t)<6) s.Add(t,6); }
+                var menu=Conversations.Menu(s,who,lot,asked); menus++; fewest=Math.Min(fewest,menu.Count);
+                if(menu.Count>Conversations.Most || !menu.Exists(r=>r.ask==Ask.Life) || !menu.Exists(r=>r.ask is Ask.News or Ask.Places)) Check(false,"Choices for "+Conversations.Name(who));
+                for(int a=0;a<menu.Count;a++) { if(menu[a].text.Length>Conversations.Widest) Check(false,"Choice too long: "+menu[a].text); for(int b=0;b<a;b++) if(menu[a].ask==menu[b].ask) Check(false,"Same choice twice for "+Conversations.Name(who)); }
+                Fits(Conversations.Work(s,who,out _,out _),Conversations.Name(who));
+            }
+            var heard=new HashSet<string>(); int items=Conversations.Happenings(s,who).Count+2;
+            for(int t=0;t<items;t++) { string n=Conversations.News(s,who,t); Fits(n,Conversations.Name(who)); if(!heard.Add(n)) Check(false,Conversations.Name(who)+" repeats: "+n); }
+        }
+        Check(fewest>=3,menus+" sets of choices, three or four each");
+
+        var r1=RanchState.Start(); r1.Meet(26,0);
+        string one=Conversations.Life(r1,26),two=Conversations.Life(r1,26),wait=Conversations.Life(r1,26);
+        Check(one==Conversations.All[26].life[0] && two==Conversations.All[26].life[1] && r1.Heard(26)==2 && wait!=Conversations.All[26].life[2],"The last part of a story waits for another day");
+        r1.day=2; Check(Conversations.Life(r1,26)==Conversations.All[26].life[2] && r1.Heard(26)==3 && r1.Met(26)==1,"Come back tomorrow and hear the rest");
+        Check(Conversations.Life(r1,26)==one && !r1.Knows(5) && r1.Heard(5)==0,"Stories can be told again");
+        r1.known=null; Check(r1.Heard(3)==0 && !r1.Knows(3),"Saves from before conversations"); r1.Meet(3,1); Check(r1.Heard(3)==1,"and they can start one");
+
+        var r2=RanchState.Start(); r2.minutes=700;
+        Check(Conversations.Work(r2,0,out var offer,out _)==r2.Offer(Posting.Story).note && offer==Posting.Story,"Ada asks for her own order");
+        Conversations.Work(r2,2,out offer,out var lead); Check(offer==null && lead!=null,"Others point you to whoever needs help");
+        r2.Sign(Posting.Story); Conversations.Work(r2,0,out offer,out lead); Check(offer==null && lead.who==0,"An order can't be taken twice");
+        int cafe=Town.Index(Kind.Cafe); Check(!Conversations.Ready(r2,cafe,out _),"Nothing to hand over yet"); r2.Add(Tool.Pintos,2);
+        Check(Conversations.Ready(r2,cafe,out var ready) && ready==Posting.Story && !Conversations.Ready(r2,-1,out _) && Conversations.Menu(r2,0,cafe,false)[0].ask==Ask.Deliver,"Hand it over in the right building");
+        for(int i=0;i<Country.Sites.Length;i++) { int to=Conversations.Place(r2,1,i,out _); Check(to>=0 && !r2.Found(to),"Somewhere new: "+Country.Sites[to].name); r2.Discover(to); if(i%2==0) i--; if(r2.FoundCount==Country.Sites.Length) break; }
+        Check(r2.FoundCount==Country.Sites.Length && Conversations.Place(r2,1,0,out _)==-1,"Until there is nowhere left");
+        r2.health=6; r2.cash=11; Check(!r2.SeeDoctor() && r2.cash==11 && r2.health==6,"The doctor needs paying"); r2.cash=12; Check(r2.SeeDoctor() && r2.cash==0 && r2.health==10 && !r2.SeeDoctor(),"The doctor patches you up");
+    }
+
     static void Check(bool condition, string label)
     {
         if (!condition) throw new Exception(label);
@@ -151,6 +201,7 @@ static class StateChecks
             if(!p.dog && p.name!="Percival Lane" && p.name!="Adeline Frost" && !(eats && sleeps)) Check(false,p.name+" eats and sleeps");
         }
         Check(walks>300,Townsfolk.All.Length+" people and "+walks+" walks, all open");
+        Talk();
         int least=99; bool clear=true; V last=default;
         for(int day=0;day<2;day++) for(int i=0;i<Townsfolk.All.Length;i++) for(float t=360;t<1560;t+=.25f)
         {

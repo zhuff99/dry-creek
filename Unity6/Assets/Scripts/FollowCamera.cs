@@ -5,7 +5,8 @@ namespace DryCreek
     public sealed partial class RanchView
     {
         public bool Following { get; private set; }
-        float followZoom=4.7f,focusBlend,runBlend;
+        float followZoom=4.7f,focusBlend,runBlend,talkBlend,talkSide=1;
+        Vector3? speaker;
         bool positioned;
         Transform skyBox;
 
@@ -37,6 +38,17 @@ namespace DryCreek
             pitch=14;
         }
 
+        // Who you are talking to, so the camera can look over your shoulder at them.
+        public void Converse(Vector3? at,Vector3 pos)
+        {
+            if(at.HasValue && !speaker.HasValue)
+            {
+                // Swing whichever way is shorter.
+                var gap=at.Value-pos; talkSide=Mathf.DeltaAngle(Mathf.Atan2(gap.x,gap.z)*Mathf.Rad2Deg,yaw)<0?-1:1;
+            }
+            speaker=at;
+        }
+
         // Prepare the lens before picking so a turn and a click use the same frame's ray.
         public void Track(Vector3 pos,bool aiming,bool running,float dt)
         {
@@ -45,12 +57,20 @@ namespace DryCreek
             focusBlend=Mathf.Lerp(focusBlend,aiming?1:0,Blend(14));
             runBlend=Mathf.Lerp(runBlend,running && !aiming?1:0,Blend(6));
             lift=Mathf.Lerp(lift,SaddleLift,Blend(9));
+            talkBlend=Mathf.Lerp(talkBlend,speaker.HasValue?1:0,Blend(speaker.HasValue?4:6));
             Punch(dt);
             // Looking steeply up is only for aiming. Ease back once the arm drops.
             if(!aiming && pitch<-15) pitch=Mathf.Min(-15,pitch+dt*70);
-            camera.fieldOfView=54+runBlend*4-focusBlend*14;
+            camera.fieldOfView=54+runBlend*4-focusBlend*14-talkBlend*12;
             float high=1.34f+lift*.82f+jump.height*(jump.airborne || riding?.72f:1)+focusBlend*.06f;
             var target=pos+Vector3.up*(Level(pos)+high);
+            if(speaker.HasValue)
+            {
+                var gap=speaker.Value-pos; gap.y=0;
+                yaw=Mathf.LerpAngle(yaw,Mathf.Atan2(gap.x,gap.z)*Mathf.Rad2Deg+talkSide*34,Blend(4)); pitch=Mathf.Lerp(pitch,6,Blend(4));
+                // Low, so both of you stand clear of the words.
+                target=Vector3.Lerp(target,pos+gap*.5f+Vector3.up*(Level(pos)+.86f),talkBlend);
+            }
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
             float vertical=Mathf.Lerp(center.y,target.y,Blend(10));
             center=Vector3.Lerp(center,target,Blend(24));
@@ -58,9 +78,9 @@ namespace DryCreek
             var rot=Quaternion.Euler(pitch-punch,yaw+sideways,0);
             // Leave a clear line down the right shoulder to the plot under the reticle.
             float work=Mathf.InverseLerp(14,36,pitch);
-            float shoulder=Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f,focusBlend);
+            float shoulder=(1-talkBlend)*Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f,focusBlend);
             var pivot=center+Right*shoulder;
-            float desired=Mathf.Lerp(followZoom,2.6f,focusBlend)+lift*1.42f+runBlend*.32f;
+            float desired=Mathf.Lerp(Mathf.Lerp(followZoom,2.6f,focusBlend),3.7f,talkBlend)+lift*1.42f+runBlend*.32f;
             var away=rot*Vector3.back;
             float clear=Clearance(pivot,away,desired);
             // Pull in immediately, ease back only after the obstruction clears.

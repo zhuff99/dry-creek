@@ -21,7 +21,7 @@ namespace DryCreek
         bool backpack, selling, building, storing;
         float fade, summaryTime;
         string[] summary;
-        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen || dining || cooking;
+        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen || dining || cooking || Talking;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
         bool armed, aiming, shopping, attacked;
@@ -233,7 +233,7 @@ namespace DryCreek
 
         void ClosePanels()
         {
-            mealUntil=0;
+            mealUntil=0; CloseTalk();
             cooking=dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
             drag=-1;
@@ -315,6 +315,7 @@ namespace DryCreek
                 if(riding) Tell("Dismount to build."); else BeginBuild();
                 return;
             }
+            if(Talking && !paused && !mapOpen && TalkKeys()) return;
             if(station!=null)
             {
                 if(Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab)) ClosePanels();
@@ -382,6 +383,7 @@ namespace DryCreek
             Vector3 aim=PointAt(cam.ScreenPointToRay(Pointer),LookMode);
             bool overHud=PointerOnHud() || orbit;
             target="";
+            HoldTalk();
             if(Outdoors || place==Place.Indoors) Stroll();
             if(Outdoors) Discover();
             TownSounds(dt); AnvilTick(dt);

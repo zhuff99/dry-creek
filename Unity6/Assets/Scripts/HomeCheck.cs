@@ -14,6 +14,31 @@ namespace DryCreek
 
         float timer;
         bool motionPreview;
+        void AskFor(Ask ask)
+        {
+            int i=replies.FindIndex(r=>r.ask==ask); if(i<0) throw new InvalidOperationException("Home check failed at asking for "+ask);
+            Choose(i);
+        }
+        // Pete on the store porch, and then an order taken and delivered by talking.
+        void CheckTalk(Action<bool,string> Require)
+        {
+            Require(talk==26 && Panel && replies.Count==4,"conversation with Pete, not "+talk);
+            for(int i=0;i<30;i++) { state.minutes+=.5f; HoldTalk(); Stroll(); } Require(listener==26 && Talking,"Pete stays to talk");
+            if(sittings.TryGetValue(26,out var sitting)) { sitting.Wait(); HoldTalk(); } Require(portraits.TryGetValue(26,out var photo) && photo,"Pete's portrait");
+            AskFor(Ask.Life); string first=talkWords; AskFor(Ask.Life); Require(first!=talkWords && state.Heard(26)==2,"Pete's story goes on");
+            AskFor(Ask.News); var old=waypoint; int found=state.found; state.found=0; AskFor(Ask.Places); AskFor(Ask.Mark); state.found=found; Require(waypoint.HasValue && replies.Count==4,"directions on the map"); waypoint=old;
+            AskFor(Ask.Work); AskFor(Ask.Back);
+            var stood=pos; pos+=Vector3.back*6; HoldTalk(); Require(!Talking,"walking off ends it"); pos=stood;
+            OpenTalk(4); AskFor(Ask.Wares); Require(!shopping && Talking && replies.Count==2,"no trade away from the counter"); ClosePanels();
+            int chapter=state.townChapter,cash=state.cash,sent=state.townDeliveries; bool signed=state.storySigned; float now=state.minutes; var back=(place,pos,face,visiting);
+            state.townChapter=0; state.storySigned=false; int beans=state.Count(Tool.Pintos); if(beans<2) state.Add(Tool.Pintos,2-beans);
+            state.minutes=700; Visit(Town.Index(Kind.Cafe)); Stroll(); view.Draw(state,pos,face,false,false,0); Require(view.Seen(0).HasValue,"Ada in her kitchen");
+            var at=view.Seen(0).Value; pos=new(at.x,0,at.z-1.2f); OpenTalk(0); AskFor(Ask.Work); AskFor(Ask.Take); Require(state.storySigned,"take Ada's order in person");
+            int had=state.cash; AskFor(Ask.Deliver); Require(state.townChapter==1 && state.cash==had+40,"deliver it by talking");
+            AskFor(Ask.Wares); Require(dining && !Talking,"Ada's menu"); ClosePanels();
+            state.townChapter=chapter; state.storySigned=signed; state.townDeliveries=sent; state.cash=cash; int spare=beans-state.Count(Tool.Pintos); if(spare>0) state.Add(Tool.Pintos,spare); state.minutes=now;
+            LeaveTownRoom(); visiting=back.visiting; Change(back.place,back.pos,back.face);
+        }
         void CheckRoute(int frame)
         {
             void Require(bool ok,string label)
@@ -108,13 +133,13 @@ namespace DryCreek
                 case 87: ScreenCapture.CaptureScreenshot("store.png"); break;
                 case 89:
                     Use(0,Rooms.Deep(place));
-                    Require(shopping && state.Buy(0) && state.cornSeed==13,"store purchase"); break;
+                    Require(talk==4,"talk to Amos"); AskFor(Ask.Wares); Require(shopping && !Talking && state.Buy(0) && state.cornSeed==13,"store purchase"); break;
                 case 100: ScreenCapture.CaptureScreenshot("trading.png"); break;
                 case 102:
                     ClosePanels(); Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"store return");
                     UseDoor(Town.Index(Kind.Carpenter)); Require(place==Place.Workshop,"carpenter entry");
                     Use(0,Rooms.Deep(place)); state.damage=3;
-                    Require(shopping && state.Buy(9),"book repair");
+                    Require(talk==5,"talk to Elias"); AskFor(Ask.Wares); Require(shopping && state.Buy(9),"book repair");
                     ClosePanels(); break;
                 case 113: ScreenCapture.CaptureScreenshot("workshop.png"); break;
                 case 115:
@@ -561,14 +586,14 @@ namespace DryCreek
                     // Ruth's forge, and a giant brought down with what she makes.
                     int purse=state.cash; state.cash=600; state.wood=60; state.stone=60; state.minutes=660;
                     UseDoor(Town.Index(Kind.Smithy)); Require(place==Place.Smithy,"blacksmith entry");
-                    Use(0,.1f+Rooms.Deep(place)); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
+                    Use(0,.1f+Rooms.Deep(place)); Require(talk==6,"talk to Ruth"); AskFor(Ask.Wares); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
                     ClosePanels(); Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"blacksmith return");
                     var elder=state.plots.Find(p=>p.obstacle==Obstacle.Giant);
                     Require(elder!=null && Solid(RanchView.Spot(elder)+new Vector3(.8f,0,0)),"giants are solid");
                     while(elder.obstacle!=Obstacle.None) { state.energy=state.limit=100; Require(state.Work(elder,Tool.Axe),"chop the giant"); }
                     view.Refresh(elder); state.cash=purse;
                     var reread=Decode(JsonUtility.ToJson(state)); Require(reread.axeLevel==3 && reread.At(elder.x,elder.z).obstacle==Obstacle.None,"tool levels are saved");
-                    pos=SiteSpot(Country.Camp); var gus=view.Gus.position; gus.y=0; Head(gus,1.7f); Interact(true); Require(notice.StartsWith("Gus"),"talk to Gus from "+pos);
+                    pos=SiteSpot(Country.Camp); var gus=view.Gus.position; gus.y=0; Head(gus,1.7f); Interact(true); Require(talk==Conversations.Gus && replies.Count==4,"talk to Gus from "+pos); AskFor(Ask.Places); ClosePanels(); Require(!Talking && !Panel,"leave Gus be");
                     state.horse.hitched=false;
                     // From all around the camp, rocks and creek and all.
                     int came=0,tried=0;
@@ -628,7 +653,7 @@ namespace DryCreek
                     prefs.day=1; Stroll(); Require(Shut(22)=="Nobody is home.","Ada still walking on normal days");
                     state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;
                     state.minutes=600; Change(Place.Ranch,Street(-24.5f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
-                    Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); Require(notice.StartsWith("Pete Hanlon"),"talk to Pete, not "+notice);
+                    Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); CheckTalk(Require);
                     // The train is in, and won't share the track.
                     Require(view.train.stopped && TrainAt(Street(Town.Rail,20)),"morning train"); pos=Street(Town.Rail,20); Stroll(); Require(!TrainAt(pos) && !Solid(pos),"stand clear");
                     noticeUntil=bannerUntil=0; listenUntil=0; Change(Place.Ranch,Street(-6,-1),Vector3.back); view.Orbit(35,-4,-6); break;

@@ -13,7 +13,6 @@ namespace DryCreek
         int listener=-1,visiting=-1,noticeTalk;
         float listenUntil,lastMinutes=-1;
         bool Sunday => state.SeasonDay==7;
-        const int StationMaster=19;
 
         // Works out where everybody is. Cheap enough to do every frame.
         void Stroll()
@@ -92,10 +91,12 @@ namespace DryCreek
         void TalkTo(int who,bool press)
         {
             var p=Townsfolk.All[who]; prompt=p.dog?"E    Pet Biscuit":(view.now[who].act==Act.Sleep?p.name+" is asleep":"E    Talk to "+p.name)+(view.now[who].act==Act.Sleep?"":"    /    "+p.job);
+            if(!armed) Sitting(who);
             if(!press) return;
-            int turn=conversations[who]++; bool draw=armed && !p.dog;
+            bool draw=armed && !p.dog;
+            if(!p.dog && !draw && view.now[who].act!=Act.Sleep) { OpenTalk(who); return; }
+            int turn=conversations[who]++;
             string words=Townsfolk.Say(who,state.minutes,view.now[who],draw,turn);
-            if(who==StationMaster && !draw && turn%2==1 && view.now[who].act!=Act.Sleep) words=Railroad.Next(state.minutes);
             if(p.dog) Play("Bonus3"); Tell(p.dog?"Biscuit    /    "+words:p.name+"    /    "+words,5);
             listener=who; listenUntil=Time.time+3.2f;
         }

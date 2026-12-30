@@ -715,6 +715,11 @@ namespace DryCreek
             return m;
         }
 
+        // Down to the waist, without the arms, for portraits.
+        public static Model Bust(Look k)
+        {
+            var m=Body(k); Join(m,Head(k),0,Neck,0); if(k.hat!=Townsfolk.Hat.None) Join(m,Hat(k),0,Neck,0); return m;
+        }
         // Everything in one piece, standing, for pictures.
         public static Model Whole(Look k)
         {

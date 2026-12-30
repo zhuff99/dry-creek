@@ -18,15 +18,6 @@ namespace DryCreek
 
         string banner="",bannerNote="",country="";
         float bannerUntil;
-        int gusTalk;
-        static readonly string[] gusLines={
-            "Name's Gus. Pan that creek if you like. There's color in it some days.",
-            "Climb Lookout Hill, south of the road. You can see every place there is from up there.",
-            "Hot water comes up out of the ground north of Halfway Station. Good for what ails you.",
-            "They shut the Lucky Strike in a hurry. Left ore in the cart, I heard.",
-            "Harlan never came back for his things. The ford's just past the ranch.",
-            "The stage went over on the bend before town. Nobody ever found the strongbox."};
-
         void Banner(string title,string note) { banner=title; bannerNote=note; bannerUntil=Time.time+3.6f; }
 
         // Announces new places, and the ranch and town as you ride in.
@@ -61,8 +52,8 @@ namespace DryCreek
             var gus=view.Gus.position-pos; gus.y=0;
             if(gus.sqrMagnitude<3.4f && view.Gus.gameObject.activeSelf)
             {
-                prompt="E    Talk to Gus";
-                if(press) Tell(armed?"Gus    /    Put that away. I've got nothing but beans.":"Gus    /    "+gusLines[gusTalk++%gusLines.Length],7);
+                prompt="E    Talk to Gus"; Sitting(Conversations.Gus);
+                if(press) { if(armed) Tell("Gus    /    Put that away. I've got nothing but beans.",5); else OpenTalk(Conversations.Gus); }
                 return press;
             }
             int site=Country.SiteAt(pos.x,pos.z);

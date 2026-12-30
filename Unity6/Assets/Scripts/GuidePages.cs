@@ -414,7 +414,7 @@ namespace DryCreek
         {
             Heading("Folks and trains");
             Para("Thirty-two people live here, and a dog named Biscuit. They keep shop, eat, visit, sit in the saloon and sleep in their own beds.");
-            Point("Stand near someone and press <b>E</b> to talk.");
+            Point("Press <b>E</b> to talk, then <b>1</b> to <b>4</b> to answer. Ask for news, work, wares or places to ride.");
             Point("Finch's Kitchen fills up at noon, the saloon after supper.");
             Point("On the seventh day of a season most of the town is in church at nine.");
             Title2("The Dry Creek & Western");

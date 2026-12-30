@@ -171,6 +171,17 @@ Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it, i
 
 Thirty-two people and one dog live there. Each has a home, a job and a day of their own in `Townsfolk.cs`: they get up, eat, walk to work, take their dinner, visit, drink, read and go to bed, and on the seventh day of each season most of them go to church. They can be found by the clock at any time, so sleeping or skipping ahead always leaves everyone in the right place.
 
+Press **E** near someone to talk. Pick a reply with **1** to **4** or the mouse, and leave with **E**, **Esc** or by walking off. Time keeps passing while they wait for you.
+
+- Everybody tells their own story in three parts. The last part comes on another day, or once you have made a delivery for the town. What you have heard is saved with the ranch.
+- News follows the real forecast, the season, your deliveries, your animals and how much of the country you have found.
+- Anyone who has pinned up an order can give it to you in person, and you can hand goods over by talking inside the right building. Others point you to whoever needs help.
+- Ask where to ride and they can mark the place on your compass.
+- Amos, Elias, Ruth, Ada, Lottie, Hattie and Wes open their shop when you ask, if you are where they sell. At a shop counter **Shift + E** goes straight to business.
+- Doc Marlow restores your health for $3 a point.
+
+The words and the choices are in `Conversations.cs`, and the screen is in `TalkGame.cs`.
+
 The railroad runs past the east end of town. A westbound passenger train stops from 9:30 to 10:30 AM, an eastbound from 4:30 to 5:30 PM, and a freight goes through at 10 PM. The timetable is in `Railroad.cs`.
 
 The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`. Each room has its own walls, floor, rug and layout, and is filled with the belongings of whoever uses it. `RoomDecor.cs` says what goes where, and `Decor.cs` holds the wallpapers, paintings and odds and ends.
@@ -190,7 +201,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 
 - Start **Supper for the crew** with two harvested beans for Ada Finch at Finch's Kitchen. She pays $40. The next two jobs take eggs to the Lucky Spur and cheese to the depot. Story jobs have no deadline. Each one finished adds $5 to every daily order payout, up to $15 extra.
 - Take one field order and one barn order alongside the story. Unsigned notices rotate each morning. Signing holds the job through the fourth day, counting today. The next posting appears at dawn after payment or expiry. Missing a deadline costs nothing.
-- **Mark door** points to the customer's building. Step inside while it's open, press **J** and click **Deliver**. Payment is immediate. The customer can be away. The journal counts your backpack, except for hay, which comes directly from the loft. Goods remain available to sell, ship or use until delivery.
+- **Mark door** points to the customer's building. Step inside while it's open, press **J** and click **Deliver**, or tell whoever is there. Payment is immediate. The customer can be away. The journal counts your backpack, except for hay, which comes directly from the loft. Goods remain available to sell, ship or use until delivery.
 - Sleep to save accepted jobs, chapter progress and payouts with the ranch. The **F2** demo has supplies for the first three quests. For a quick test, mark the destination and use the test map to jump near the marker.
 
 ## Controls
