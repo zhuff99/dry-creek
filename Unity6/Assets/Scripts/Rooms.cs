@@ -27,6 +27,7 @@ namespace DryCreek
             float wide=Wide(room),deep=Deep(room);
             if(Math.Abs(x)>4.64f+wide || Math.Abs(z)>3.36f+deep) return true;
             if(room==Place.Store && Math.Abs(x)>3.65f+wide && z< -2.1f) return true;
+            if(Trade(room)) foreach(var b in Stock(room)) if(b.Hit(x,z)) return true;
             if(room!=Place.Cabin) return z>.54f+deep || (Math.Abs(x)>3.54f+wide && z> -1.8f+deep);
             return Near(-3.72f,1.43f,1.23f,1.85f) || Near(-1.91f,2.91f,.88f,.77f)
                 || Near(.11f,3.16f,1.01f,.69f) || Near(2.96f,3.18f,1.67f,1.08f)
@@ -34,8 +35,9 @@ namespace DryCreek
                 || Near(3.79f,-2.81f,1.01f,.78f);
         }
 
-        static void Shell(Model m,int rug,float wide=0,float deep=0)
+        static void Shell(Model m,int rug,float wide=0,float deep=0,Look look=null)
         {
+            look??=new Look(); int trim=look.trim;
             m.Box(0,-.27f,0,10.72f+2*wide,.44f,7.98f+2*deep,Black);
             m.Box(0,-.052f,0,10.24f+2*wide,.058f,7.61f+2*deep,Walnut);
             int rows=19+(int)Math.Round(deep*5); float row=(7.2f+2*deep)/(rows-1);
@@ -46,7 +48,7 @@ namespace DryCreek
                 for(int s=-1;s<=1;s+=2)
                 {
                     float end=s*(5.12f+wide);
-                    int c=new[]{0xc47c46,0xb86c39,0xcd8950,0xb96e3e}[m.rng.Next(4)];
+                    int c=look.floor[m.rng.Next(4)];
                     m.Box((end+seam)/2,-.04f,z,Math.Abs(end-seam)-.014f,.08f,row-.011f,c);
                     m.Post(seam+s*.094f,z,.001f,.005f,.019f,Walnut,6);
                 }
@@ -56,7 +58,7 @@ namespace DryCreek
             for(int j=0;j<11;j++)
             {
                 float y=.155f+.306f*j;
-                int wood=j%2==0?0x915032:0xa45e36;
+                int wood=j%2==0?look.a:look.b;
                 m.Box(0,y,3.87f+deep,10.64f+2*wide,.298f,.34f,wood);
                 for(int s=-1;s<=1;s+=2)
                 {
@@ -67,18 +69,21 @@ namespace DryCreek
             }
             for(int s=-1;s<=1;s+=2)
             {
-                m.Box(s*(5.16f+wide),3.45f,(drop+back)/2,.43f,.18f,back-drop+.1f,Walnut);
-                m.Box(s*(5.16f+wide),1,(front+drop)/2,.42f,.16f,drop-front+.015f,Walnut);
-                m.Box(s*(3.11f+wide/2),.648f,-3.88f-deep,4.18f+wide,.096f,.32f,Walnut);
+                m.Box(s*(5.16f+wide),3.45f,(drop+back)/2,.43f,.18f,back-drop+.1f,trim);
+                m.Box(s*(5.16f+wide),1,(front+drop)/2,.42f,.16f,drop-front+.015f,trim);
+                m.Box(s*(3.11f+wide/2),.648f,-3.88f-deep,4.18f+wide,.096f,.32f,trim);
                 m.Box(s*1.04f,.43f,-3.88f-deep,.25f,.87f,.32f,Honey);
-                m.Box(s*(4.93f+wide),1.7f,3.6f+deep,.24f,3.49f,.31f,Walnut);
+                m.Box(s*(4.93f+wide),1.7f,3.6f+deep,.24f,3.49f,.31f,trim);
             }
             // Posts along a long back wall.
-            for(int i=1;i<(int)(wide/1.3f)+1 && wide>2;i++) for(int s=-1;s<=1;s+=2) m.Box(s*((4.93f+wide)*i/((int)(wide/1.3f)+1)),1.7f,3.71f+deep,.2f,3.49f,.1f,Walnut);
-            m.Box(0,3.48f,3.87f+deep,10.75f+2*wide,.19f,.52f,Walnut);
+            for(int i=1;i<(int)(wide/1.3f)+1 && wide>2;i++) for(int s=-1;s<=1;s+=2) m.Box(s*((4.93f+wide)*i/((int)(wide/1.3f)+1)),1.7f,3.71f+deep,.2f,3.49f,.1f,trim);
+            m.Box(0,3.48f,3.87f+deep,10.75f+2*wide,.19f,.52f,trim);
+            Lining(m,look,wide,deep);
             for(int j=0;j<3;j++) m.Box(0,-.068f*j,-3.86f-deep-.28f*j,1.87f,.11f,.26f,Honey);
             // Handwoven runner with stepped diamonds and a fringe.
             float at=-1.45f-deep;
+            if(look.rug!=Rug.Diamonds) { Lay(m,look.rug,0,at,look.rug==Rug.Hide?3.0f:3.1f,look.rug==Rug.Braided?1.9f:look.rug==Rug.Hide?2.3f:1.6f,look.weave); return; }
+            rug=look.weave==Red?rug:look.weave;
             m.Box(0,.013f,at,3.16f,.023f,1.6f,rug);
             for(int s=-1;s<=1;s+=2)
             {
@@ -136,6 +141,30 @@ namespace DryCreek
             }
         }
 
+        static void Fireside(Model m,bool picture)
+        {
+            // Sandstone hearth, iron grate, stacked logs and mantel.
+            m.Box(2.96f,1.2f,3.41f,2.68f,2.4f,.58f,0x634a40);
+            m.Box(2.96f,.74f,3.05f,1.92f,1.42f,.164f,0x2b1a1a);
+            for(int i=0;i<7;i++)
+            for(int j=-2;j<=2;j++)
+            {
+                if(i<4 && Math.Abs(j)<2) continue;
+                m.Box(2.96f+j*.54f,.19f+i*.366f,3.257f,.531f,.35f,m.Rand(.84f,.96f),
+                    new[]{0xc59565,0xb17c56,0xae8364,0xe5b67f}[(i+j+3)%4]);
+            }
+            m.Box(2.96f,.103f,2.81f,2.88f,.205f,1.17f,0x9e7959);
+            m.Box(2.96f,1.869f,2.97f,3.04f,.178f,1.055f,Walnut);
+            for(int i=-2;i<=2;i++) m.Box(2.96f+i*.252f,.34f,2.796f,.17f,.184f,.586f,0x6a3423,0,i*12);
+            m.Box(2.96f,.385f,2.489f,1.64f,.054f,.064f,Slate);
+            for(int s=-1;s<=1;s+=2) m.Post(2.96f+s*.74f,2.489f,.208f,.46f,.046f,Slate);
+            if(!picture) return;
+            m.Box(2.96f,2.44f,2.733f,1.078f,.91f,.146f,Walnut);
+            m.Box(2.96f,2.44f,2.645f,.916f,.75f,.054f,0xf49146);
+            m.Rod(P(3.16f,2.59f,2.61f),P(3.16f,2.59f,2.57f),.107f,.107f,Cream,12);
+            m.Tri(P(2.51f,2.079f,2.6f),P(2.87f,2.62f,2.6f),P(3.41f,2.079f,2.6f),0x6f3940);
+        }
+
         public static Model Cabin()
         {
             var m=new Model();
@@ -168,25 +197,7 @@ namespace DryCreek
             m.Box(x,.43f,z-1.47f,1.688f,.101f,.034f,Gold);
             Chest(m,-1.91f,2.91f);
             Shelf(m,.11f,3.16f);
-            // Sandstone hearth, iron grate, stacked logs and mantel.
-            m.Box(2.96f,1.2f,3.41f,2.68f,2.4f,.58f,0x634a40);
-            m.Box(2.96f,.74f,3.05f,1.92f,1.42f,.164f,0x2b1a1a);
-            for(int i=0;i<7;i++)
-            for(int j=-2;j<=2;j++)
-            {
-                if(i<4 && Math.Abs(j)<2) continue;
-                m.Box(2.96f+j*.54f,.19f+i*.366f,3.257f,.531f,.35f,m.Rand(.84f,.96f),
-                    new[]{0xc59565,0xb17c56,0xae8364,0xe5b67f}[(i+j+3)%4]);
-            }
-            m.Box(2.96f,.103f,2.81f,2.88f,.205f,1.17f,0x9e7959);
-            m.Box(2.96f,1.869f,2.97f,3.04f,.178f,1.055f,Walnut);
-            for(int i=-2;i<=2;i++) m.Box(2.96f+i*.252f,.34f,2.796f,.17f,.184f,.586f,0x6a3423,0,i*12);
-            m.Box(2.96f,.385f,2.489f,1.64f,.054f,.064f,Slate);
-            for(int s=-1;s<=1;s+=2) m.Post(2.96f+s*.74f,2.489f,.208f,.46f,.046f,Slate);
-            m.Box(2.96f,2.44f,2.733f,1.078f,.91f,.146f,Walnut);
-            m.Box(2.96f,2.44f,2.645f,.916f,.75f,.054f,0xf49146);
-            m.Rod(P(3.16f,2.59f,2.61f),P(3.16f,2.59f,2.57f),.107f,.107f,Cream,12);
-            m.Tri(P(2.51f,2.079f,2.6f),P(2.87f,2.62f,2.6f),P(3.41f,2.079f,2.6f),0x6f3940);
+            Fireside(m,true);
             // Table with mismatched chairs, candle, place setting and pitcher.
             for(int s=-1;s<=1;s+=2)
             {
@@ -302,14 +313,14 @@ namespace DryCreek
         {
             bool workshop=kind==Place.Workshop,smithy=kind==Place.Smithy;
             var m=new Model();
-            float wide=Wide(kind),deep=Deep(kind); Shell(m,smithy?Slate:workshop?0x864a2c:Green,wide,deep);
+            float wide=Wide(kind),deep=Deep(kind); Shell(m,Green,wide,deep,LookOf(-1,smithy?Kind.Smithy:workshop?Kind.Carpenter:Kind.Store));
             // The wall behind the counter and everything on it stand back with the wall.
             int first=m.points.Count;
             if(smithy) Forge(m); else Window(m,0);
             for(int i=-1;i<=1;i+=2)
             {
                 if(!smithy) { Shelf(m,i*(3.51f+wide),3.14f); Shelf(m,i*(1.85f+wide),3.14f); }
-                for(int j=0;j<3;j++) Chest(m,i*(4.29f+wide),1.13f-j*1.12f);
+                for(int j=0;j<(smithy?1:workshop?2:3);j++) Chest(m,i*(4.29f+wide),1.13f-j*1.12f);
             }
             m.Box(0,.525f,1.31f,8.13f+2*wide,1.05f,.905f,Cedar);
             for(int i=-9;i<=9;i++) m.Box(i*.61f,.54f,.837f,.534f,.85f,.084f,Walnut);
@@ -348,7 +359,7 @@ namespace DryCreek
                 // Dry goods on the shop floor.
                 foreach(int s in new[]{-1,1}) for(int j=0;j<3;j++) { float x=s*(4.35f+wide),z=-3.1f+j*.95f-deep*.4f; if(j==2) continue; m.Post(x,z,0,.86f,.40f,0x7d5638,12); m.Post(x,z,.84f,.04f,.35f,new[]{0xd9b25a,0xb98a4a,0xc97a3a,0xe0d2a0}[j+(s+1)],12); foreach(float y in new[]{.16f,.62f}) m.Post(x,z,y,.05f,.415f,Slate,12); }
             }
-            return m;
+            Outfit(m,kind); return m;
         }
     }
 }

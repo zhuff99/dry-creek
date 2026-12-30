@@ -131,22 +131,36 @@ namespace DryCreek
             for(int i=0;i<posts;i++) Post(m,-w/2+.16f+(w-.32f)*i/(posts-1),-deep+.06f,foot,floor-.16f,trim);
         }
 
+        // The biggest front in town: three bays, a gallery the whole width and a corner on the side street.
         static void Saloon(Model m,Model lit,Lot l)
         {
-            float w=l.w,deep=Town.Walk-.08f; const float top=7.35f,floor=3.32f;
-            Shell(m,w,l.d,.2f,6.1f,1.0f,true,0,Mix(l.wall,Raw,.4f),l.trim,false); Gable(m,-w/2,w/2,.24f,l.d+.35f,6.1f,1.0f,true,.3f,Shake,l.trim);
+            float w=l.w,deep=Town.Walk-.08f; const float top=8.35f,floor=3.62f;
+            Shell(m,w,l.d,.2f,7.0f,1.1f,true,0,Mix(l.wall,Raw,.4f),l.trim,false); Gable(m,-w/2,w/2,.24f,l.d+.35f,7.0f,1.1f,true,.3f,Shake,l.trim);
             FalseFront(m,w,top,0,l.wall,l.trim,l.accent,2);
-            foreach(int s in new[]{-1,1}) { Shopfront(m,lit,s*3.35f,2.7f,Foot,l.trim,l.accent); foreach(float u in new[]{1.75f,4.2f}) Window(m,lit,0,0,s*u,4.65f,.95f,1.75f,l.trim,1); }
-            Door(m,lit,0,0,0,floor,.95f,2.05f,l.accent,l.trim,false);
-            // Swinging doors in an open doorway.
-            Trim(m,0,0,0,1.55f,2.3f,2.95f,0,.09f,l.trim); Trim(m,0,0,0,1.45f,1.75f,2.55f,.085f,.1f,0x231a1b); lit.Plank(At(0,0,-.87f,1.75f,.103f),At(0,0,.87f,1.75f,.103f),At(0,0,.87f,2.7f,.103f),At(0,0,-.87f,2.7f,.103f),Lamplight,-V.UnitZ);
             foreach(int s in new[]{-1,1})
             {
-                Trim(m,0,0,s*.44f,1.22f,.82f,1.15f,.1f,.16f,0x9c6a3f); for(int k=0;k<6;k++) Trim(m,0,0,s*.44f,.84f+k*.15f,.62f,.075f,.155f,.19f,0xb98352); Trim(m,0,0,s*.44f,1.82f,.82f,.09f,.095f,.17f,0xb98352);
+                Shopfront(m,lit,s*2.95f,2.3f,Foot,l.trim,l.accent); Shopfront(m,lit,s*6.0f,2.3f,Foot,l.trim,l.accent);
+                foreach(float u in new[]{1.9f,4.1f,6.3f}) Window(m,lit,0,0,s*u,5.05f,1.0f,1.9f,l.trim,1);
+                // Pilasters between the bays.
+                Trim(m,0,0,s*4.48f,4.2f,.26f,8.1f,0,.13f,l.trim); Trim(m,0,0,s*4.48f,.62f,.36f,.92f,.0f,.17f,l.accent);
+                // Brass lanterns either side of the doors.
+                Trim(m,0,0,s*1.48f,2.72f,.07f,.07f,.05f,.42f,Iron); m.Post(s*1.48f,-.40f,2.30f,.34f,.10f,0xffda82,6,1.3f); m.Post(s*1.48f,-.40f,2.64f,.12f,.17f,Iron,6,.3f); m.Post(s*1.48f,-.40f,2.25f,.06f,.12f,Iron,6);
+                // Barrels painted on boards at the ends of the sign.
+                Trim(m,0,0,s*5.9f,7.35f,1.5f,.95f,0,.10f,0xd9b25c); Trim(m,0,0,s*5.9f,7.35f,1.36f,.81f,.09f,.13f,0x2f2322);
+                m.Rod(P(s*5.9f-.34f,7.35f,-.15f),P(s*5.9f+.34f,7.35f,-.15f),.24f,.24f,0xa8703c,14); foreach(float u in new[]{-.26f,0,.26f}) m.Rod(P(s*5.9f+u-.03f,7.35f,-.15f),P(s*5.9f+u+.03f,7.35f,-.15f),.262f,.262f,0xd9b25c,14);
             }
-            Balcony(m,w,deep,floor,l.trim,Mix(l.trim,0xffffff,.2f),5,Town.WalkHeight);
-            Board(m,"SALOON",6.72f,4.9f,.86f,.11f,0x2f2322,0xd9b25c,0xf2c65b); Board(m,"LUCKY SPUR",2.86f,2.7f,.36f,deep+.12f,0x2f2322,0xd9b25c,0xf0d9a4);
-            Sides(m,lit,l,1.75f,l.trim,0,3,.4f); Sides(m,lit,l,4.65f,l.trim,0,3,.4f); Rear(m,lit,l,l.d,l.trim); Chimney(m,w*.3f,l.d*.55f,6.1f,8.35f);
+            Door(m,lit,0,0,0,floor,1.05f,2.15f,l.accent,l.trim,false);
+            // Swinging doors in a wide open doorway.
+            Trim(m,0,0,0,1.65f,2.6f,3.15f,0,.09f,l.trim); Trim(m,0,0,0,1.5f,2.0f,2.65f,.085f,.1f,0x231a1b); lit.Plank(At(0,0,-.99f,1.78f,.103f),At(0,0,.99f,1.78f,.103f),At(0,0,.99f,2.8f,.103f),At(0,0,-.99f,2.8f,.103f),Lamplight,-V.UnitZ);
+            foreach(int s in new[]{-1,1})
+            {
+                Trim(m,0,0,s*.50f,1.25f,.94f,1.2f,.1f,.16f,0x9c6a3f); for(int k=0;k<6;k++) Trim(m,0,0,s*.50f,.85f+k*.16f,.72f,.08f,.155f,.19f,0xb98352); Trim(m,0,0,s*.50f,1.88f,.94f,.09f,.095f,.17f,0xb98352);
+            }
+            Balcony(m,w,deep,floor,l.trim,Mix(l.trim,0xffffff,.2f),7,Town.WalkHeight);
+            Board(m,"SALOON",7.42f,7.2f,1.12f,.11f,0x2f2322,0xd9b25c,0xf2c65b); Board(m,"LUCKY SPUR",3.12f,3.4f,.42f,deep+.12f,0x2f2322,0xd9b25c,0xf0d9a4);
+            Sides(m,lit,l,1.75f,l.trim,0,4,.4f); Sides(m,lit,l,5.05f,l.trim,0,4,.4f); Rear(m,lit,l,l.d,l.trim); Chimney(m,w*.3f,l.d*.55f,7.0f,9.5f);
+            // Beer, whiskey and cards for anyone coming down the side street.
+            m.Box(w/2+.10f,3.55f,4.4f,.08f,1.1f,5.0f,0xd9b25c); m.Box(w/2+.13f,3.55f,4.4f,.08f,.96f,4.86f,0x2f2322); Lettering.Write(m,"WHISKEY & CARDS",(a,b,c)=>P(w/2+.17f+c,b,4.4f+a),0,3.55f,.52f,4.4f,0xf0d9a4);
         }
 
         static void Hotel(Model m,Model lit,Lot l)

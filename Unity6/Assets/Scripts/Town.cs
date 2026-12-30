@@ -32,19 +32,19 @@ namespace DryCreek
     {
         public const float West=-52,East=88,South=-37,North=43,Rail=66;
         // Main Street runs between these two rows of fronts, with a boardwalk along each.
-        public const float Front=8,Walk=2.3f,WalkHeight=.16f,Cross=7.5f;
+        public const float Front=8,Walk=2.3f,WalkHeight=.16f,Cross=9.5f;
         const int Cream=0xe2d3b0,White=0xe9e4d6,Bare=0xa07a55,Grey=0x9a8a76,Barn=0x8a3b2c,Sage=0x7d8a63,Slate=0x5f7480,Ochre=0xc1934c,Rust=0x9c5434,Teal=0x3f6f6c,Dark=0x4b3328,Umber=0x6d4a34;
 
         // The order is used by the townsfolk and must not change. Append new buildings at the end.
         public static readonly Lot[] Lots={
-            new(Kind.Sheriff,"Sheriff's office","SHERIFF",-41,Front,0,8.4f,8,1,0xa39682,Dark,Umber),
-            new(Kind.Bank,"Bank","BANK",-31.5f,Front,0,8,9,1,0x9a5a45,Cream,0x3d5248),
-            new(Kind.Store,"General store","GENERAL STORE",-20.4f,Front,0,10.2f,10,1,Teal,Cream,0x8a3f2b,1),
-            new(Kind.Barber,"Barber shop","BARBER",-11.8f,Front,0,5.6f,7,1,White,Slate,0x9c3a30,2),
-            new(Kind.Saloon,"Lucky Spur Saloon","SALOON",-2.6f,Front,0,11.4f,11,2,0x8d4434,Cream,0x3b4a3f),
-            new(Kind.Hotel,"Grand Hotel","GRAND HOTEL",18,Front,0,12,11,2,Ochre,White,0x5d3a2b),
-            new(Kind.Carpenter,"Carpenter","CARPENTER",29.6f,Front,0,8.8f,9,1,Bare,Umber,0x4c6256,3),
-            new(Kind.Smithy,"Blacksmith","BLACKSMITH",39.8f,Front,0,9.2f,9.5f,1,Grey,Dark,0x5a3427),
+            new(Kind.Sheriff,"Sheriff's office","SHERIFF",-41.6f,Front,0,8.4f,8,1,0xa39682,Dark,Umber),
+            new(Kind.Bank,"Bank","BANK",-32.3f,Front,0,8,9,1,0x9a5a45,Cream,0x3d5248),
+            new(Kind.Store,"General store","GENERAL STORE",-22,Front,0,10.2f,10,1,Teal,Cream,0x8a3f2b,1),
+            new(Kind.Barber,"Barber shop","BARBER",-13.4f,Front,0,5.6f,7,1,White,Slate,0x9c3a30,2),
+            new(Kind.Saloon,"Lucky Spur Saloon","SALOON",-2.1f,Front,0,15.6f,12,2,0x8d4434,Cream,0x3b4a3f),
+            new(Kind.Hotel,"Grand Hotel","GRAND HOTEL",20,Front,0,12,11,2,Ochre,White,0x5d3a2b),
+            new(Kind.Carpenter,"Carpenter","CARPENTER",31.6f,Front,0,8.8f,9,1,Bare,Umber,0x4c6256,3),
+            new(Kind.Smithy,"Blacksmith","BLACKSMITH",41.8f,Front,0,9.2f,9.5f,1,Grey,Dark,0x5a3427),
             new(Kind.Land,"Land office","LAND OFFICE",-41,-Front,180,7,7,1,Cream,0x54683f,0x7a4a2f,4),
             new(Kind.Doctor,"Doctor","DOCTOR",-32.4f,-Front,180,7,8,1,White,0x40605f,0x5b6d74,4),
             new(Kind.Gazette,"Dry Creek Gazette","GAZETTE",-23.4f,-Front,180,7.6f,8,1,0x73805f,Cream,0x7a4a2f,1),
@@ -77,10 +77,10 @@ namespace DryCreek
         public static int Index(Kind kind) => Array.FindIndex(Lots,l=>l.kind==kind);
 
         // Hitching rails: x, z, and the way a horse stands at them.
-        public static readonly (float x,float z,int heading)[] Rails={(-18.5f,-4.9f,180),(-9.4f,-4.9f,180),(24,-4.9f,180),(-25.5f,4.9f,0),(1.2f,4.9f,0),(13.4f,4.9f,0),(35,4.9f,0)};
+        public static readonly (float x,float z,int heading)[] Rails={(-18.5f,-4.9f,180),(-9.4f,-4.9f,180),(24,-4.9f,180),(-27.1f,4.9f,0),(2.4f,4.9f,0),(15.4f,4.9f,0),(37,4.9f,0)};
         // Horses that belong to somebody else. Rail number, side, coat, and when they are there.
         public static readonly (int rail,float side,int coat,int from,int to)[] Hitched={(3,-.55f,0,540,1020),(4,-.5f,2,1020,1500),(4,.55f,1,1080,1560),(5,0,3,600,1260),(6,.4f,0,480,960)};
-        public static readonly (float x,float z)[] Lamps={(-36.2f,5.35f),(-26,5.35f),(-14.9f,5.35f),(-8.6f,5.35f),(3.2f,5.35f),(12,5.35f),(24.2f,5.35f),(34.6f,5.35f),(-36.8f,-5.35f),(-27.8f,-5.35f),(-18.8f,-5.35f),(-9.2f,-5.35f),(-.4f,-5.35f),(12.6f,-6),(41,-5.35f),(50.2f,-5.35f),(5.1f,23.4f),(61.2f,6.4f),(61.2f,22.4f)};
+        public static readonly (float x,float z)[] Lamps={(-36.9f,5.35f),(-27.6f,5.35f),(-16.5f,5.35f),(-10.2f,5.35f),(5.7f,5.35f),(13.6f,5.35f),(26.6f,5.35f),(36.6f,5.35f),(-36.8f,-5.35f),(-27.8f,-5.35f),(-18.8f,-5.35f),(-9.2f,-5.35f),(-.4f,-5.35f),(12.6f,-6),(41,-5.35f),(50.2f,-5.35f),(7.1f,23.4f),(61.2f,6.4f),(61.2f,22.4f)};
         public static readonly (float x,float z,float size)[] Trees={(-26.4f,24.6f,1.15f),(-15.6f,29.6f,1.25f),(-3.6f,31,1.5f),(14.8f,31.6f,1.45f),(29.8f,33.5f,1.3f),(39.6f,33.6f,1.2f),(-47.4f,31.4f,1.3f),(-36.8f,35.6f,1.35f),(-38.6f,-29.6f,1.25f),(-29.4f,-30.4f,1.2f),(-9.8f,-29.8f,1.3f),(1.2f,-29.4f,1.45f),(12,-31,1.2f),(22.2f,-29.4f,1.25f),(32.6f,-29.6f,1.1f),(43.4f,-31.4f,1.4f),(80.6f,20.4f,1.2f),(80.4f,-17.4f,1.3f),(80.8f,2.4f,1.05f)};
         public const float WellX=Cross,WellZ=-13;
         // The railroad's own water tower, beside the track.
@@ -92,7 +92,7 @@ namespace DryCreek
         static (float,float,float,float,float)[] Floors()
         {
             var list=new List<(float,float,float,float,float)>{
-                (-45.4f,3.4f,Front-Walk,Front,WalkHeight),(11.7f,44.6f,Front-Walk,Front,WalkHeight),
+                (-46,6,Front-Walk,Front,WalkHeight),(13.7f,46.6f,Front-Walk,Front,WalkHeight),
                 (-44.7f,-.4f,-Front,-Front+Walk,WalkHeight),(33.9f,49.9f,-Front,-Front+Walk,WalkHeight)};
             foreach(var l in Lots) if(l.Home || l.kind==Kind.Church || l.kind==Kind.School)
             {
@@ -115,7 +115,7 @@ namespace DryCreek
 
         // Streets and lanes, packed bare: x0, x1, z0, z1.
         static readonly (float,float,float,float)[] streets={
-            (-60,90,-5.8f,5.8f),(Cross-3.6f,Cross+3.6f,-22.5f,27),(-47,49,20.6f,24),(-47,47,-22.4f,-19.2f),(45.5f,60,-7,27),(23.5f,33.6f,-15.6f,-5),(12,24.5f,-10,-5),
+            (-60,90,-5.8f,5.8f),(Cross-3.3f,Cross+3.3f,-22.5f,27),(-47,49,20.6f,24),(-47,47,-22.4f,-19.2f),(47.5f,60,-7,27),(23.5f,33.6f,-15.6f,-5),(12,24.5f,-10,-5),
             (67.8f,74.4f,-15,17),(12,22,22,27)};
         // Distance outside the nearest street. Below zero on it.
         public static float Street(float x,float z)

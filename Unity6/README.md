@@ -131,7 +131,7 @@ Thirty-two people and one dog live there. Each has a home, a job and a day of th
 
 The railroad runs past the east end of town. A westbound passenger train stops from 9:30 to 10:30 AM, an eastbound from 4:30 to 5:30 PM, and a freight goes through at 10 PM. The timetable is in `Railroad.cs`.
 
-The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`.
+The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`. Each room has its own walls, floor, rug and layout, and is filled with the belongings of whoever uses it. `RoomDecor.cs` says what goes where, and `Decor.cs` holds the wallpapers, paintings and odds and ends.
 
 ## Controls
 

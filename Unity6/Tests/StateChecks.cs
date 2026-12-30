@@ -101,6 +101,13 @@ static class StateChecks
             var room=Rooms.Enter(i); if(!Sound(room.model) || room.model.points.Count<9000) Check(false,"Room in "+l.name);
             for(int z=-28;z<=-16;z++) if(Rooms.Blocked(Place.Indoors,0,z/10f-room.deep)) Check(false,"Way into "+l.name);
             foreach(var a in room.stand) if(room.Blocked(a.x,a.z)) Check(false,"Room to stand in "+l.name);
+            // Decoration keeps clear of the furniture, the people and itself.
+            for(int a=room.dressed;a<room.solids.Count;a++)
+            {
+                var s=room.solids[a]; float d=s.d<0?s.w:s.d; if(Math.Abs(s.x)+s.w>5.2f+room.wide || Math.Abs(s.z)+d>3.9f+room.deep) Check(false,$"{l.name}: decoration outside the walls at {s.x:0.0}, {s.z:0.0}");
+                for(int b=0;b<a;b++) { var o=room.solids[b]; float e=o.d<0?o.w:o.d; if(Math.Abs(s.x-o.x)<s.w+o.w-.07f && Math.Abs(s.z-o.z)<d+e-.07f) Check(false,$"{l.name}: things overlap at {s.x:0.0}, {s.z:0.0} and {o.x:0.0}, {o.z:0.0}"); }
+                foreach(var list in new[]{room.stand,room.work,room.seats}) foreach(var p in list) if(Math.Abs(p.x-s.x)<s.w+.12f && Math.Abs(p.z-s.z)<d+.12f && !(p.x==s.x && p.z==s.z)) Check(false,$"{l.name}: decoration on top of somebody at {p.x:0.0}, {p.z:0.0}");
+            }
             if(!l.Home) continue;
             int people=0; foreach(var p in Townsfolk.All) if(p.home==i && !p.dog) people++;
             if(people==0 || room.beds.Count!=people) Check(false,"A bed for everyone in "+l.name);

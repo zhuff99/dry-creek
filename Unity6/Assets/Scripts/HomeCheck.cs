@@ -601,7 +601,7 @@ namespace DryCreek
                     }
                     Require(doors==Town.Lots.Length-1,"every door in town");
                     state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;
-                    state.minutes=600; Change(Place.Ranch,Street(-22.9f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
+                    state.minutes=600; Change(Place.Ranch,Street(-24.5f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
                     Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); Require(notice.StartsWith("Pete Hanlon"),"talk to Pete, not "+notice);
                     // The train is in, and won't share the track.
                     Require(view.train.stopped && TrainAt(Street(Town.Rail,20)),"morning train"); pos=Street(Town.Rail,20); Stroll(); Require(!TrainAt(pos) && !Solid(pos),"stand clear");
