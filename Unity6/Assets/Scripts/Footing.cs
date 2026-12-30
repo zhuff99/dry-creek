@@ -20,7 +20,7 @@ namespace DryCreek
 
         void Breathe(bool running,bool moving,float dt)
         {
-            if(running && !god) { breath=Mathf.Max(0,breath-16*dt); if(breath<=0 && !puffed) { puffed=true; Play("Whoosh"); } }
+            if(running && !god) { breath=Mathf.Max(0,breath-(view.braced?24:16)*dt); if(breath<=0 && !puffed) { puffed=true; Play("Whoosh"); } }
             else breath=Mathf.Min(FullBreath,breath+(moving && !riding?11:24)*dt);
             if(breath>=FullBreath*.35f) puffed=false;
             breathShown=Mathf.MoveTowards(breathShown,breath<FullBreath-.5f && !riding?1:0,dt*3);

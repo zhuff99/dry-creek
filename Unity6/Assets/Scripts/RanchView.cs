@@ -21,6 +21,7 @@ namespace DryCreek
         readonly Transform well, tracer, scratches;
         readonly Transform[] ghost=new Transform[6];
         readonly MaterialPropertyBlock hurt=new();
+        bool sightGap;
         readonly Renderer[] avatar;
         readonly Figure cowboy;
         float pulse;
@@ -317,7 +318,8 @@ namespace DryCreek
         public void ResetCamera(Vector3 pos)
         {
             yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*(.85f+Height(pos));
-            positioned=false; runBlend=focusBlend=0;
+            positioned=false; runBlend=focusBlend=focusSpeed=steadyBlend=0;
+            previousFocus=pos; lead=Vector3.zero;
         }
         float Height(Vector3 pos) => Rooms.Inside(place)?0:Level(pos);
         public void Orbit(float spin,float tilt,float zoom)
@@ -402,10 +404,13 @@ namespace DryCreek
                 }
             }
             player.position=pos+Vector3.up*(ground+jump.height);
-            if(pulse>0)
+            bool clearSight=Following && aiming;
+            if(pulse>0 || sightGap!=clearSight)
             {
+                sightGap=clearSight;
                 pulse=Mathf.Max(0,pulse-dt);
                 hurt.SetFloat("_Hurt",pulse/.31f);
+                hurt.SetFloat("_SightGap",sightGap?1:0);
                 foreach(var part in avatar) part.SetPropertyBlock(hurt);
             }
             DrawGunfire(dt);

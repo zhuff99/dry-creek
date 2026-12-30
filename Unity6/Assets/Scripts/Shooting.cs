@@ -16,17 +16,35 @@ namespace DryCreek
         Vector3 mark,shotLine;
         readonly float[] toppled=new float[Wild];
 
-        Vector3 Barrel => pos+Vector3.up*(Country.Ground(pos.x,pos.z)+.97f+view.SaddleLift*.98f);
+        Vector3 Barrel => pos+Vector3.up*(Country.Ground(pos.x,pos.z)+view.jump.height+.97f+view.SaddleLift*.98f);
+
+        void SettleAim(float dt,bool walking)
+        {
+            float goal=walking?gun.moving:view.braced?gun.steady*.35f:gun.steady;
+            float rate=Mathf.Abs(gun.snap-gun.steady)/Mathf.Max(.01f,gun.settle);
+            spread=aiming?Mathf.MoveTowards(spread,goal,dt*rate*(view.braced?1.85f:1)):gun.snap;
+        }
+
+        void PressTrigger()
+        {
+            // Pull the hand off the loading gate before the next round goes
+            // in. Keep the click through the return to aim, never across menus.
+            if(state.loaded>0 && (filling || reload>0))
+            {
+                filling=false; reload=0; view.StopLoading();
+            }
+            trigger=.34f;
+        }
 
         void Gun(bool blocked,float dt,bool walking)
         {
             view.Selection(null);
-            spread=aiming?Mathf.MoveTowards(spread,walking?gun.moving:gun.steady,dt*Mathf.Abs(gun.snap-gun.steady)/gun.settle):gun.snap;
+            SettleAim(dt,walking);
+            trigger=blocked?0:Mathf.Max(0,trigger-dt);
+            if(aiming && !blocked && Input.GetMouseButtonDown(0)) PressTrigger();
             Load();
             if(!aiming) { trigger=0; sight=Sight.Open; return; }
             Aim();
-            trigger-=dt;
-            if(!blocked && Input.GetMouseButtonDown(0)) trigger=.3f;
             // A click while the arm is still coming up fires as soon as the barrel is level.
             if(trigger<=0 || cooldown>0 || !view.GunReady) return;
             Fire();
@@ -244,7 +262,7 @@ namespace DryCreek
             Vector2 at=LookMode?new Vector2(Width/2,Height/2):Event.current.mousePosition;
             float gap=4+Height*.5f*Mathf.Tan(spread*Mathf.Deg2Rad)/Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
             bool cross=sight==Sight.Friend || sight==Sight.Barred;
-            var ink=sight==Sight.Prey?new Color(.93f,.24f,.14f):cross?new Color(.80f,.76f,.70f,.85f):Ivory;
+            var ink=sight==Sight.Prey?new Color(.93f,.24f,.14f):cross?new Color(.80f,.76f,.70f,.85f):view.braced?Gold:Ivory;
             var shade=new Color(.05f,.03f,.02f,.6f);
             void Tick(float x,float y,float w,float h,Color c) { Fill(new Rect(at.x+x-w/2-1,at.y+y-h/2-1,w+2,h+2),shade); Fill(new Rect(at.x+x-w/2,at.y+y-h/2,w,h),c); }
             void Slash(float from,float to,Color c)

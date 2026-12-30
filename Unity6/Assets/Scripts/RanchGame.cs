@@ -374,14 +374,16 @@ namespace DryCreek
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
             aiming=Outdoors && !Panel && !Jumping && armed && Input.GetMouseButton(1);
+            if(!aiming) trigger=0;
+            if(!armed || Panel) filling=false;
             if(Input.GetKeyDown(KeyCode.Space)) StartJump();
             bool orbit=CameraInput();
 
             Vector3 move=TravelInput(Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"));
             Vector3 before=pos;
-            MoveRancher(move,dt,Shift && !Input.GetMouseButton(0) && !Panel);
+            MoveRancher(move,dt,Shift && (aiming || !Input.GetMouseButton(0)) && !Panel);
             if(waypoint.HasValue && Outdoors && (pos-waypoint.Value).sqrMagnitude<(OnRanch?2.25f:12)) waypoint=null;
-            if(move.sqrMagnitude>.01f && cooldown<=0)
+            if(move.sqrMagnitude>.01f && !aiming && (armed || cooldown<=0))
             {
                 var travel=pos-before;
                 face=travel.sqrMagnitude<.000001f || !riding && Vector3.Dot(travel,move)<0?move.normalized:travel.normalized;
@@ -396,12 +398,11 @@ namespace DryCreek
             if(Outdoors) Discover();
             TownSounds(dt); AnvilTick(dt);
             if(!Jumping && !Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
-            if(!armed) filling=false;
             if(Outdoors)
             {
                 if(!Panel && !Jumping)
                 {
-                    if(armed) Gun(overHud,dt,move.sqrMagnitude>.01f);
+                    if(armed) Gun(overHud,dt,(pos-before).sqrMagnitude>.09f*dt*dt);
                     else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
                     else view.Selection(null);
@@ -419,11 +420,12 @@ namespace DryCreek
         Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)
         {
+            view.braced=aiming && fast && !riding && !puffed && standing && !filling && reload<=0 &&
+                move.sqrMagnitude<.01f && footVelocity.sqrMagnitude<.09f;
             if(riding) { Ride(move,dt,fast); Breathe(false,true,dt); footAt=new(9999,0,0); return; }
             bool careful=aiming || armed && reload>0;
             bool inside=Rooms.Inside(place);
             sprinting=fast && !careful && !inside && !puffed && move.sqrMagnitude>.01f;
-            Breathe(sprinting,move.sqrMagnitude>.01f,dt);
             // Moved by something other than walking.
             if(!inside && (footAt-pos).sqrMagnitude>1e-6f) Alight();
             // A slow jog is the usual pace. Rooms and empty lungs slow it to a walk, and Ctrl to a stroll.
@@ -434,12 +436,16 @@ namespace DryCreek
             // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
             Vector3 goal=move*speed;
             bool brake=goal.sqrMagnitude<.0001f;
+            Vector3 start=pos;
             for(float time=dt;time>0;time-=.0125f)
             {
                 float step=Mathf.Min(time,.0125f);
                 if(!inside) FootStep(step);
                 bool reverse=Vector3.Dot(footVelocity,goal)<0;
-                float rate=view.jump.airborne?(brake?6:15):brake?(footVelocity.sqrMagnitude>20?84:56):reverse?80:sprinting?60:30;
+                // Commit to a turn faster than a start. Keep the last few
+                // inches of a stop for the planted foot to catch the weight.
+                float rate=view.jump.airborne?(brake?6:15):brake?56:reverse?84:
+                    careful?48:sprinting?57:Mathf.Abs(Vector3.Cross(footVelocity,move).y)>1?53:39;
                 footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
                 if(footVelocity.sqrMagnitude<.0001f && brake) continue;
                 Vector3 delta=footVelocity*step;
@@ -449,6 +455,10 @@ namespace DryCreek
                 if(Free(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
                 else footVelocity.z=0;
             }
+            bool moving=(pos-start).sqrMagnitude>.09f*dt*dt;
+            sprinting&=moving;
+            Breathe(sprinting || view.braced,moving,dt);
+            if(puffed) view.braced=false;
             if(inside) return;
             footAt=pos;
             // Ease the body over steps while it is on its feet, but never let it lag in the air.

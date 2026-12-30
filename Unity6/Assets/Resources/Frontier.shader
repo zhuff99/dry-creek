@@ -4,6 +4,7 @@ Shader "DryCreek/Frontier"
     {
         _Mode ("Mode", Float) = 0
         _Hurt ("Hit flash", Float) = 0
+        _SightGap ("Clear the rancher's sight", Float) = 0
         _Tree ("Clearable tree", Float) = 0
         _Open ("Building stepped aside", Float) = 0
     }
@@ -18,6 +19,7 @@ Shader "DryCreek/Frontier"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _Mode, _Hurt, _Tree, _Open;
+            float _SightGap;
         CBUFFER_END
         #include "Country.hlsl"
 
@@ -65,7 +67,20 @@ Shader "DryCreek/Frontier"
         }
         // A fixed, even pattern. It never changes from one frame to the next.
         float Stipple(float2 pixel) { return frac(52.9829189*frac(dot(floor(pixel),float2(.06711056,.00583715)))); }
-        void CutAway(float3 w,float kind,float2 pixel) { clip(Showing(w,kind)-Stipple(pixel)*.98-.01); }
+        // Only the rancher's renderers opt in. Keep the hat's shadow intact.
+        void ClearSight(float2 pixel)
+        {
+            if(_SightGap>.5)
+            {
+                float radius=length(pixel-.5*_ScaledScreenParams.xy)/_ScaledScreenParams.y;
+                clip(smoothstep(.045,.145,radius)-Stipple(pixel)*.98-.01);
+            }
+        }
+        void CutAway(float3 w,float kind,float2 pixel)
+        {
+            ClearSight(pixel);
+            clip(Showing(w,kind)-Stipple(pixel)*.98-.01);
+        }
         ENDHLSL
 
         Pass
@@ -173,6 +188,7 @@ Shader "DryCreek/Frontier"
                     return half4(lerp(p.paint,tint,_Mode<3.5?.42:.66)*shade,1);
                 }
                 if(_Mode>1.5) return half4(p.paint*1.35,1);
+                ClearSight(p.pos.xy);
                 float solid=Showing(p.world,p.kind);
                 if(solid<=0) discard;
                 if(solid<.999) solid=saturate(solid+(Stipple(p.pos.xy)-.5)*.3);

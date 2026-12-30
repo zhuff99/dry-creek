@@ -901,7 +901,9 @@ namespace DryCreek
                 else if(page<Spreads.Length && (frame-firstSpread)%4==0) { spread_=page; flipAt=-9; }
                 else if(page<Spreads.Length && (frame-firstSpread)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
-            if(motion>504) { CheckWeather(motion-504,Require); return; }
+            if(motion>882) { CheckWeather(motion-882,Require); return; }
+            if(motion>744) { CheckDraw(motion-745,Require); return; }
+            if(motion>504) { CheckStreet(motion-505,Require); return; }
             if(motion>264)
             {
                 CheckTools(motion-265,Require);
@@ -962,6 +964,81 @@ namespace DryCreek
             {
                 state.testSky=Sky.Auto;
                 require(!riding && !Jumping && tool==Tool.Hammer,"complete eight tool strokes");
+            }
+        }
+
+        // A controlled crossing on Main Street. Use the normal character and
+        // dialogue rendering paths with a reproducible route, independent of
+        // who happens to be scheduled outside on this day.
+        void CheckStreet(int frame,Action<bool,string> require)
+        {
+            const float dt=1f/60;
+            const int rose=28;
+            if(frame==0)
+            {
+                Change(Place.Ranch,Street(-15,-2),Vector3.forward);
+                state.testSky=Sky.Clear; view.Orbit(0,-10,3);
+                noticeUntil=bannerUntil=0; view.listening=-1;
+                Sitting(rose);
+                for(int i=0;i<view.now.Length;i++) view.now[i]=new Townsfolk.Now{away=true,lot=-1};
+            }
+            void Actor(int who,float x,float z,bool moving,float yaw)
+            {
+                view.now[who]=new Townsfolk.Now{lot=-1,stop=-1,at=new(-15+x,0,-2+z),walking=moving,heading=yaw,act=Act.Stand};
+            }
+            Actor(rose,.5f+Mathf.Max(0,75-frame)*dt*2.55f,1.65f,frame<75,-90);
+            Actor(8,-4.6f+frame*dt*2.45f,3.4f,true,90);
+            Actor(26,2.6f,4.4f,false,210);
+            if(frame==76) { view.listening=rose; OpenTalk(rose); }
+            if(frame==145) AskFor(Ask.Life);
+            if(Talking) HoldTalk();
+            view.Draw(state,pos,face,false,false,dt);
+            if(frame==52) require(view.Seen(rose).HasValue && view.Striding(rose),"town walk transfers weight and articulates boots");
+            if(frame==161) require(Talking && view.Answering(rose),"speaker gestures and looks at the rancher");
+            if(motionPreview?frame%3==0:frame is 52 or 161) ScreenCapture.CaptureScreenshot("street-pose-"+frame+".png");
+            if(frame==239)
+            {
+                ClosePanels(); view.listening=listener=-1; state.testSky=Sky.Auto;
+                view.Orbit(0,0,-3);
+            }
+        }
+
+        Vector3 swapMark;
+        void CheckDraw(int frame,Action<bool,string> require)
+        {
+            const float dt=1f/60;
+            if(frame==0)
+            {
+                Change(Place.Ranch,new(20,0,0),Vector3.right);
+                view.Orbit(0,-6,0);
+                state.testSky=Sky.Clear; state.loaded=6;
+                breath=FullBreath; puffed=filling=false;
+                reload=cooldown=0; spread=gun.snap; noticeUntil=bannerUntil=0;
+                armed=true; view.Equip(tool,true);
+            }
+            aiming=frame>=14;
+            MoveRancher(Vector3.zero,dt,frame>=42 && frame<95);
+            view.Track(pos,aiming,false,dt);
+            SettleAim(dt,false);
+            if(aiming) Aim();
+            if(frame==63)
+            {
+                require(view.braced && view.GunReady,"steady before firing");
+                Fire();
+            }
+            if(frame==94)
+            {
+                swapMark=mark;
+                view.SwapShoulder(Vector3.Dot(mark-pos,view.Forward));
+            }
+            if(frame==125) require(Mathf.Abs(cam.WorldToViewportPoint(swapMark).x-.5f)<.025f,"shoulder swap keeps the sighted point near center");
+            view.Draw(state,pos,face,false,aiming,dt);
+            if(motionPreview?frame%3==0:frame is 63 or 120) ScreenCapture.CaptureScreenshot("shooting-"+frame+".png");
+            if(frame==137)
+            {
+                require(state.loaded==5,"one round spent during shoulder change");
+                view.SwapShoulder(); state.testSky=Sky.Auto;
+                armed=aiming=false; cooldown=0; view.Equip(tool,false);
             }
         }
 
@@ -1035,6 +1112,19 @@ namespace DryCreek
             require(Vector3.Dot(TravelInput(1,0),Vector3.right)>.999f && Mathf.Abs(TravelInput(1,1).magnitude-1)<.001f,"free look steers forward and limits diagonals");
             view.Recenter(Vector3.back);
             require(Vector3.Dot(view.Forward,Vector3.back)>.999f,"recenter follows facing");
+            pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath; puffed=false;
+            aiming=true; filling=false; reload=0;
+            for(int i=0;i<24;i++) { MoveRancher(Vector3.zero,1f/60,true); SettleAim(1f/60,false); view.Track(pos,true,false,1f/60); }
+            require(view.braced && breath<FullBreath && spread<gun.steady && cam.fieldOfView<37,"brace narrows aim and spends breath");
+            view.SwapShoulder();
+            for(int i=0;i<22;i++) view.Track(pos,true,false,1f/60);
+            require(Vector3.Dot(cam.transform.position-pos,view.Right)<-.5f,"camera crosses to left shoulder without changing yaw");
+            view.SwapShoulder(); MoveRancher(Vector3.right,.05f,true);
+            require(!view.braced && !sprinting,"moving breaks steady aim without sprinting");
+            aiming=false; spread=gun.snap;
+            view.jump.height=1.3f;
+            require(Barrel.y>Country.Ground(pos.x,pos.z)+2.2f,"barrel follows footing on ledges");
+            view.jump.height=0;
             foreach(int fps in new[]{10,30,60,120})
             {
                 float dt=1f/fps;
@@ -1216,6 +1306,9 @@ namespace DryCreek
             sight=Sight.Open; shotLine=Vector3.right; spread=gun.steady; Fire(); Require(state.loaded==5 && spread>gun.steady,"recoil opens the crosshair");
             state.loaded=0; state.reserve=Mathf.Max(4,state.reserve); Fire(); Require(filling && state.loaded==0,"an empty revolver starts loading");
             for(int i=0;i<9 && filling;i++) { reload=0; Load(); } Require(state.loaded>=4 && !filling,"reload fills the cylinder");
+            filling=true; reload=.32f; PressTrigger();
+            Require(!filling && reload==0 && trigger>0,"a shot can interrupt a partial reload");
+            trigger=0;
             // The crosshair and the bullet agree, uphill and down, at any distance.
             view.SetFollow(true,pos,Vector3.right); int near_=0;
             for(int step=0;step<24;step++)

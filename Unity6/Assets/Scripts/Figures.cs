@@ -67,7 +67,8 @@ namespace DryCreek
             for(int i=from;i<m.points.Count;i++) m.normals[i]=V.Normalize(P((m.points[i].X-x)/rx*.55f+x*2.2f,(m.points[i].Y-y)/ry*.55f+.1f,-1));
         }
 
-        public static Model Head(Look k)
+        public const float SmileY=1.158f,BrowY=1.335f;
+        public static Model Head(Look k,bool animated=false)
         {
             var m=New(k); m.offset=P(0,-Neck,0);
             int blush=Mix(k.skin,0xd8543e,Soft(k)?.34f:.20f),nose=Mix(k.skin,0xc8503c,.20f);
@@ -86,15 +87,18 @@ namespace DryCreek
                 return p.Z<-.236f && p.Y<1.25f?nose:k.skin;
             });
             var front=Front(k); float own=RanchLand.Noise(k.shirt%977,k.hair%883,5);
-            // One line for a mouth. Everybody smiles a little differently.
-            float wide=k.child?.040f:k.woman?.038f:.046f,curl=.012f+.007f*own,skew=(own-.5f)*.010f; int line_=Mix(k.skin,k.woman?0x8e2630:0x5a2220,.80f);
-            Line(m,line_,16,t => { float q=t*2-1,x=q*wide,y=1.158f+curl*(q*q-.5f)+skew*q; return (P(x,y,front(x,y)-.0005f),.0052f*Root(1-q*q*.72f)); });
+            if(!animated) Expression(k,m,front,false);
+            if((own>.67f || k.child) && !rough)
+                foreach(int side in new[]{-1,1})
+                for(int j=0;j<4;j++)
+                {
+                    float x=side*(.086f+.016f*j),y=1.211f+.012f*Sin(j*2.4f+side+own);
+                    Button(m,front,x,y,.0039f,.0034f,.002f,Mix(k.skin,0x793719,.44f),8);
+                }
             if(k.beard is Beard.Full or Beard.Long or Beard.Chops) Whiskers(k).Cast(m,k.hair,.0235f);
             if(k.beard is not (Beard.None or Beard.Stubble)) Moustache(k,k.beard==Beard.Handlebar).Cast(m,Mix(k.hair,0xffffff,.05f),.0110f);
             Locks(k,m);
-            // Brows are single soft strokes.
-            int brow=Mix(k.hair,Ink,k.age>.5f?.05f:.35f); float bold=k.woman?.0070f:k.child?.0074f:.0118f;
-            foreach(int s in new[]{-1,1}) Line(m,brow,12,t => { float x=.046f+.074f*t,y=1.332f+.013f*Sin(t*2.8f)-.004f*t+(k.woman?.004f:0),r=bold*Root(1-(t*2-1)*(t*2-1)*.62f)*(1.1f-.3f*t); return (P(s*x,y,front(x,y)-r*.30f),r); },1.15f);
+            if(!animated) Expression(k,m,front,true);
             Eyes(k,m,front);
             if(k.glasses)
             {
@@ -107,6 +111,37 @@ namespace DryCreek
                 m.Rod(P(-.032f,EyeY+.004f,lens),P(.032f,EyeY+.004f,lens),.0040f,.0040f,Brass,5);
             }
             return m;
+        }
+
+        // Portraits bake in the same marks that move separately on the town rigs.
+        public static Model Expression(Look k,bool brows)
+        {
+            var m=New(k); m.offset=P(0,-(brows?BrowY:SmileY),0);
+            Expression(k,m,Front(k),brows);
+            return m;
+        }
+
+        static void Expression(Look k,Model m,Func<float,float,float> front,bool brows)
+        {
+            float own=RanchLand.Noise(k.shirt%977,k.hair%883,5);
+            if(!brows)
+            {
+                float wide=(k.child?.040f:k.woman?.038f:.046f)*(.89f+.23f*own);
+                float curl=.007f+.015f*own,skew=(own-.5f)*.013f;
+                int ink=Mix(k.skin,k.woman?0x8e2630:0x5a2220,.80f);
+                Line(m,ink,18,t => { float q=t*2-1,x=q*wide,y=SmileY+curl*(q*q-.5f)+skew*q;
+                    return (P(x,y,front(x,y)-.0018f),.0054f*Root(1-q*q*.8f)); });
+                return;
+            }
+            int brow=Mix(k.hair,Ink,k.age>.5f?.05f:.35f);
+            float bold=(k.woman?.0070f:k.child?.0074f:.0118f)*(.85f+.32f*own);
+            foreach(int s in new[]{-1,1}) Line(m,brow,14,t =>
+            {
+                float x=.043f+.081f*t,arch=.009f+.011f*own;
+                float y=BrowY+arch*Sin(t*2.86f)-.006f*t+(own-.5f)*(s*.006f+.023f*(t-.5f));
+                float r=bold*Root(1-(t*2-1)*(t*2-1)*.62f)*(1.1f-.3f*t);
+                return (P(s*x,y,front(x,y)-r*.42f),r);
+            },1.15f);
         }
 
         // A line drawn from side to side with a soft brush. At gives the middle and the radius along the way.
@@ -567,7 +602,7 @@ namespace DryCreek
             var m=New(k); float g=k.girth;
             if(k.dress)
             {
-                int trim=Dark(k.coat,.34f); float hem=k.child?.215f:.040f,out_=k.child?.300f:.395f;
+                int trim=Dark(k.coat,.34f); float hem=k.child?.215f:.109f,out_=k.child?.300f:.395f;
                 // Pleats start flat at the waist and deepen toward the hem. The back is gathered fuller.
                 V Fold(float a,float v,float grow)
                 {
@@ -608,7 +643,7 @@ namespace DryCreek
         // ---- Arms ----
         static int Sleeve(Look k) => k.dress || k.wear is Wear.Sack or Wear.Frock or Wear.Tunic?k.coat:k.shirt;
         // part 1 hangs from the shoulder, 2 from the elbow. 0 is both in one piece.
-        public static Model Arm(Look k,int side,int part=0)
+        public static Model Arm(Look k,int side,int part=0,bool relaxed=false)
         {
             var m=New(k); int c=Sleeve(k); bool thick=k.wear is Wear.Sack or Wear.Frock; float big=(k.woman?.86f:1)*(thick?1.10f:1)*(1+(k.girth-1)*.5f);
             if(part!=2)
@@ -633,18 +668,24 @@ namespace DryCreek
                 else { Cuff(-.168f,.038f,.061f*big,k.dress?Linen:Pale(c,.16f)); m.Ball(side*.061f*big,-.150f,.0f,.006f,.008f,.008f,k.dress?Brass:White); }
                 m.Rod(P(0,-.150f,0),P(0,-.190f,0),.036f*big,.034f*big,k.skin,8);
             }
-            Fist(m,k.skin,side,k.woman||k.child?.90f:1);
+            HandShape(m,k.skin,side,k.woman||k.child?.90f:1,relaxed);
             if(part==0) for(int i=first;i<m.points.Count;i++) m.points[i]+=P(0,Elbow,0);
             return m;
         }
         // Half closed, as a hand hangs. A tool lies along Z through the middle of it.
-        static void Fist(Model m,int skin,int side,float s)
+        static void HandShape(Model m,int skin,int side,float s,bool relaxed)
         {
             V At(float x,float y,float z) => P(side*x*s,Hand+y*s,z*s);
             var h=new Clay(); h.Bone(At(.006f,.050f,.002f),At(.022f,.010f,.004f),.034f*s,.036f*s); h.Bone(At(.024f,.006f,-.020f),At(.024f,.004f,.026f),.032f*s,.030f*s,.02f);
             for(int i=0;i<4;i++)
             {
                 float z=-.034f+i*.0235f,r=(i==3?.0125f:i==0?.0145f:.0152f)*s,low=i==3?-.040f:i==1?-.052f:-.047f;
+                if(relaxed)
+                {
+                    var knuckle=At(.029f,low+.009f,z);
+                    h.Bone(At(.036f,-.006f,z),knuckle,r*1.08f,r,.010f).Bone(knuckle,At(.008f-i*.003f,low-.022f,z*1.13f),r,r*.84f,.005f);
+                    continue;
+                }
                 h.Bone(At(.036f,-.006f,z),At(.032f,low+.006f,z),r*1.08f,r,.010f).Bone(At(.032f,low+.006f,z),At(.004f,low-.004f,z-.002f),r,r*.96f,.005f).Bone(At(.004f,low-.004f,z-.002f),At(-.016f,low+.018f,z-.003f),r*.96f,r*.84f,.005f);
             }
             h.Bone(At(.014f,.030f,-.028f),At(-.004f,.006f,-.052f),.0185f*s,.0160f*s,.016f).Bone(At(-.004f,.006f,-.052f),At(-.016f,-.020f,-.048f),.0160f*s,.0125f*s,.006f);

@@ -78,6 +78,8 @@ Crops, buildings and pastures stay on ranch land. A tree that stands between you
 
 ## The revolver
 
+While aiming in third person, tap **X** to switch shoulders. Stand still on foot and hold **Shift** while aiming to steady the revolver. The view tightens and the sight turns gold on open ground. Steadying spends breath. Moving releases it. A click with a round loaded interrupts reloading and fires as soon as the hand comes back up.
+
 Press **Q** to draw or holster, hold the right mouse button to raise and aim, and left click to fire. The crosshair shows how far a shot can stray. It closes in when you stand still and opens when you move or fire. It turns red on a target, and becomes a cross when something blocks the barrel or you are pointing at a friend. Bullets follow the crosshair uphill and down for 60 tiles, and rocks, trunks, walls and hills stop them. Head shots count double. Pronghorn can be hunted for meat and return the next morning. Nobody can be shot, and the revolver will not fire in town. Press **R** to reload. Firing interrupts it. The cylinder turns with every shot and the barrel kicks and settles.
 
 ## Clothes and the backpack

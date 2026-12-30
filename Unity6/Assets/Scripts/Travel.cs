@@ -18,6 +18,7 @@ namespace DryCreek
             ClosePanels();
             place=next; pos=point; face=direction; sprinting=false;
             jumpTime=0; view.jump=default;
+            view.braced=false; filling=false; trigger=0;
             if(Rooms.Inside(next)) riding=false;
             if(riding)
             {

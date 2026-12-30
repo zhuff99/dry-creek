@@ -208,7 +208,9 @@ namespace DryCreek
                 if(compact)
                 {
                     Fill(new Rect(24,Height-55,252,33),Ebony);
-                    Text(35,Height-53,233,(prefs.walk?"Ctrl   Jog":"Ctrl   Walk")+"      /      Alt   Pointer",15,Ivory);
+                    string controls=aiming?riding?"X    Swap shoulder":view.braced?"Steady    /    X    Shoulder":"Shift    Steady    /    X    Shoulder":
+                        (prefs.walk?"Ctrl   Jog":"Ctrl   Walk")+"      /      Alt   Pointer";
+                    Text(35,Height-53,233,controls,15,view.braced?Gold:Ivory);
                 }
                 else CornerKeys();
                 JournalShortcut();

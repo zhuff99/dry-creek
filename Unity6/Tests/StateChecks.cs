@@ -16,7 +16,7 @@ static class StateChecks
         var wrong=new string[looks.Count];
         System.Threading.Tasks.Parallel.For(0,looks.Count,i=>
         {
-            var k=looks[i].look; var parts=new List<Model>{Figures.Body(k),Figures.Head(k),Figures.Lids(k),Figures.Seated(k)}; if(k.hat!=Townsfolk.Hat.None) parts.Add(Figures.Hat(k));
+            var k=looks[i].look; var parts=new List<Model>{Figures.Body(k),Figures.Head(k),Figures.Head(k,true),Figures.Expression(k,true),Figures.Expression(k,false),Figures.Lids(k),Figures.Seated(k)}; if(k.hat!=Townsfolk.Hat.None) parts.Add(Figures.Hat(k));
             foreach(int s in new[]{-1,1}) { for(int part=1;part<3;part++) parts.Add(Figures.Arm(k,s,part)); for(int part=1;part<5;part++) parts.Add(Figures.Leg(k,s,part)); }
             foreach(var part in parts) if(!Sound(part) || part.points.Count<200) wrong[i]="a part of "+looks[i].name;
             var skirt=Figures.Skirt(k); if((k.dress || k.apron!=0) && skirt.points.Count<200 || skirt.points.Count>0 && !Sound(skirt)) wrong[i]="the skirt of "+looks[i].name;

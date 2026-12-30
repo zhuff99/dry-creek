@@ -65,6 +65,7 @@ namespace DryCreek
             player.rotation=Quaternion.LookRotation(-direction);
             player.position=pos+Vector3.up*Height(pos);
             lastStep=pos; phase=gait=stride=turn=turnStep=workLeft=0;
+            drive=brakeLean=braceWeight=punch=punchTo=sideways=sidewaysTo=0;
             motion=Vector3.back;
             strike=null; Pour(0);
             if(!Rooms.Inside(next)) { Stream(pos,70); PlaceTown(Country.TownDistance(pos.x,pos.z)<90); }

@@ -46,6 +46,7 @@ namespace DryCreek
         void Answer(string words,string note="",params Reply[] next)
         {
             talkWords=words; talkNote=note; talkSince=Time.time; replies.Clear();
+            view.Speak(talk,words.Length);
             if(next.Length>0) replies.AddRange(next);
             else replies.AddRange(Conversations.Menu(state,talk,DeliveryLot,askedNews));
         }

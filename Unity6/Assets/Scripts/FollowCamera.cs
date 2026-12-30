@@ -6,6 +6,18 @@ namespace DryCreek
     {
         public bool Following { get; private set; }
         float followZoom=4.7f,focusBlend,runBlend,talkBlend,talkSide=1;
+        float focusSpeed,shoulderSide=1,steadyBlend;
+        Vector3 previousFocus,lead;
+        bool leftShoulder;
+        public bool braced;
+        float shoulderDepth;
+        public void SwapShoulder(float depth=0)
+        {
+            leftShoulder=!leftShoulder;
+            // Keep the plane we were sighting in view. Cap the correction
+            // close to a wall, and never acquire or follow a moving target.
+            shoulderDepth=depth>0 && focusBlend>.9f?Mathf.Max(5,depth):0;
+        }
         Vector3? speaker;
         bool positioned;
         Transform skyBox;
@@ -54,16 +66,32 @@ namespace DryCreek
         {
             positioned=true;
             float Blend(float rate) => dt<=0?1:1-Mathf.Exp(-rate*dt);
-            focusBlend=Mathf.Lerp(focusBlend,aiming?1:0,Blend(14));
-            runBlend=Mathf.Lerp(runBlend,running && !aiming?1:0,Blend(6));
+            // Dampen framing independently of mouse input. A deliberate aim
+            // eases in, but rotating the view always moves the reticle at once.
+            if(dt<=0) { focusBlend=aiming?1:0; focusSpeed=0; }
+            else focusBlend=Mathf.SmoothDamp(focusBlend,aiming?1:0,ref focusSpeed,aiming?.091f:.145f,Mathf.Infinity,dt);
+            steadyBlend=Mathf.Lerp(steadyBlend,aiming && braced?1:0,Blend(10));
+            float oldSide=shoulderSide;
+            shoulderSide=Mathf.Lerp(shoulderSide,aiming && leftShoulder?-1:1,Blend(15));
+            if(!aiming || dt<=0) shoulderDepth=0;
+            if(shoulderDepth>0) yaw+=Mathf.Rad2Deg*Mathf.Atan2(.70f*(oldSide-shoulderSide),shoulderDepth);
+            var velocity=dt>0?(pos-previousFocus)/dt:Vector3.zero;
+            previousFocus=pos;
+            bool moving=velocity.sqrMagnitude>.09f && velocity.sqrMagnitude<225;
+            runBlend=Mathf.Lerp(runBlend,running && moving && !aiming?1:0,Blend(6));
+            // Look slightly into travel. Ease back to a fixed pivot for the
+            // crosshair and for work on the ground directly under the camera.
+            float ahead=1-Mathf.InverseLerp(17,36,pitch);
+            var drift=moving && !aiming && !speaker.HasValue?velocity*(riding?.045f:.068f)*ahead:Vector3.zero;
+            lead=Vector3.Lerp(lead,drift,Blend(aiming?22:7));
             lift=Mathf.Lerp(lift,SaddleLift,Blend(9));
             talkBlend=Mathf.Lerp(talkBlend,speaker.HasValue?1:0,Blend(speaker.HasValue?4:6));
             Punch(dt);
             // Looking steeply up is only for aiming. Ease back once the arm drops.
             if(!aiming && pitch<-15) pitch=Mathf.Min(-15,pitch+dt*70);
-            camera.fieldOfView=54+runBlend*4-focusBlend*14-talkBlend*12;
+            camera.fieldOfView=54+runBlend*4-focusBlend*14-talkBlend*12-steadyBlend*5;
             float high=1.34f+lift*.82f+jump.height*(jump.airborne || riding?.72f:1)+focusBlend*.06f;
-            var target=pos+Vector3.up*(Level(pos)+high);
+            var target=pos+lead+Vector3.up*(Level(pos)+high);
             if(speaker.HasValue)
             {
                 var gap=speaker.Value-pos; gap.y=0;
@@ -72,20 +100,20 @@ namespace DryCreek
                 target=Vector3.Lerp(target,pos+gap*.5f+Vector3.up*(Level(pos)+.86f),talkBlend);
             }
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
-            float vertical=Mathf.Lerp(center.y,target.y,Blend(10));
-            center=Vector3.Lerp(center,target,Blend(24));
+            float vertical=Mathf.Lerp(center.y,target.y,Blend(jump.airborne?9:13));
+            center=Vector3.Lerp(center,target,Blend(Mathf.Lerp(21,40,focusBlend)));
             center.y=Mathf.Max(vertical,target.y-.32f);
             var rot=Quaternion.Euler(pitch-punch,yaw+sideways,0);
             // Leave a clear line down the right shoulder to the plot under the reticle.
             float work=Mathf.InverseLerp(14,36,pitch);
-            float shoulder=(1-talkBlend)*Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f,focusBlend);
+            float shoulder=(1-talkBlend)*Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f*shoulderSide,focusBlend);
             var pivot=center+Right*shoulder;
             float desired=Mathf.Lerp(Mathf.Lerp(followZoom,2.6f,focusBlend),3.7f,talkBlend)+lift*1.42f+runBlend*.32f;
             var away=rot*Vector3.back;
             float clear=Clearance(pivot,away,desired);
             // Pull in immediately, ease back only after the obstruction clears.
             eyeback=Mathf.Min(clear,Mathf.Lerp(eyeback,clear,Blend(5)));
-            var eye=pivot+away*eyeback;
+            var eye=pivot+away*Mathf.Max(.14f,eyeback);
             eye.y=Mathf.Max(eye.y,Level(eye)+.32f);
             camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(pivot-eye));
         }

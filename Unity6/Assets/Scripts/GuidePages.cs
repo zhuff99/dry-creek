@@ -471,10 +471,10 @@ namespace DryCreek
             Heading("Using the revolver");
             Plate("revolver",cx+104,cy-26,190); cy+=132;
             Step(1,"Press <b>Q</b> to draw it.");
-            Step(2,"Hold the <b>right mouse button</b> to aim. The crosshair closes in as your aim steadies.");
+            Step(2,"Hold <b>right click</b> to aim. <b>X</b> swaps shoulders in third person.");
             Step(3,"<b>Left click</b> to fire.");
             Step(4,"Press <b>R</b> to reload. It holds six, and you can fire before it is full.");
-            Point("Stand still for a tighter aim. A shot to the head counts double.");
+            Point("Stand still and hold <b>Shift</b> to steady your aim. It costs breath. Headshots count double.");
             Point("Pronghorn give 2 meat, but a gunshot scatters them.");
             Point("Practice on the bottles west of the house.");
             Tip("Your gun stays quiet in town.");

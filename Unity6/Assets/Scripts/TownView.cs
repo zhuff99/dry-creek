@@ -85,7 +85,10 @@ namespace DryCreek
         sealed class Folk
         {
             public Transform root,body,head,hat,lids,skirt,bent; public readonly Transform[] arms=new Transform[2],elbows=new Transform[2],legs=new Transform[4],knees=new Transform[2];
-            public float step; public Vector3 last; public bool shown;
+            public Transform brows,smile;
+            public readonly Transform[] boots=new Transform[2];
+            public float step,walk,turn,clock,gesture,accent;
+            public Vector3 last; public bool shown,seated,asleep;
         }
         readonly Folk[] folk=new Folk[Townsfolk.All.Length];
         public Townsfolk.Now[] now=new Townsfolk.Now[Townsfolk.All.Length];
@@ -95,10 +98,11 @@ namespace DryCreek
         static IEnumerable<(string name,Func<Model> build)> Shapes(int who)
         {
             var k=Townsfolk.Looks[who];
-            yield return ("body",()=>Figures.Body(k)); yield return ("skirt",()=>Figures.Skirt(k)); yield return ("head",()=>Figures.Head(k)); yield return ("lids",()=>Figures.Lids(k)); yield return ("seated",()=>Figures.Seated(k));
+            yield return ("body",()=>Figures.Body(k)); yield return ("skirt",()=>Figures.Skirt(k)); yield return ("head",()=>Figures.Head(k,true)); yield return ("lids",()=>Figures.Lids(k)); yield return ("seated",()=>Figures.Seated(k));
+            yield return ("brows",()=>Figures.Expression(k,true)); yield return ("smile",()=>Figures.Expression(k,false));
             if(k.hat!=Townsfolk.Hat.None) yield return ("hat",()=>Figures.Hat(k));
-            for(int i=0;i<2;i++) { int s=2*i-1; yield return ("arm"+i,()=>Figures.Arm(k,s,1)); yield return ("forearm"+i,()=>Figures.Arm(k,s,2)); }
-            yield return ("thigh",()=>Figures.Leg(k,1,1)); yield return ("shin",()=>Figures.Leg(k,1,4));
+            for(int i=0;i<2;i++) { int s=2*i-1; yield return ("arm"+i,()=>Figures.Arm(k,s,1)); yield return ("forearm"+i,()=>Figures.Arm(k,s,2,true)); }
+            yield return ("thigh",()=>Figures.Leg(k,1,1)); yield return ("shin",()=>Figures.Leg(k,1,2)); yield return ("boot",()=>Figures.Leg(k,1,3));
         }
         Folk Meet(int i)
         {
@@ -113,12 +117,15 @@ namespace DryCreek
             var look=Townsfolk.Looks[i]; var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(i)) shapes[name]=build;
             Transform Part(string name,Transform parent,Vector3 at) => Stand(name,Stock(key+name,shapes[name]),parent,at);
             f.body=Part("body",f.root,Vector3.zero); f.skirt=Part("skirt",f.body,Vector3.zero); f.head=Part("head",f.body,Vector3.up*Figures.Neck);
+            f.brows=Part("brows",f.head,Vector3.up*(Figures.BrowY-Figures.Neck));
+            f.smile=Part("smile",f.head,Vector3.up*(Figures.SmileY-Figures.Neck));
             f.lids=Part("lids",f.head,Vector3.zero); f.lids.gameObject.SetActive(false); if(look.hat!=Townsfolk.Hat.None) f.hat=Part("hat",f.head,Vector3.zero);
             for(int k=0;k<2;k++)
             {
                 int s=2*k-1;
                 f.arms[k]=Part("arm"+k,f.body,new(s*Figures.ArmX(look),Figures.ArmY,0)); f.elbows[k]=Part("forearm"+k,f.arms[k],new(0,Figures.Elbow,0));
                 f.legs[k]=Part("thigh",f.root,new(s*Figures.LegX,Figures.Hip,0)); f.knees[k]=Part("shin",f.legs[k],new(0,Figures.Knee,0));
+                f.boots[k]=Part("boot",f.knees[k],Vector3.up*Figures.Ankle);
             }
             f.bent=Part("seated",f.root,Vector3.zero); f.bent.gameObject.SetActive(false);
             return f;
@@ -137,15 +144,23 @@ namespace DryCreek
                 else if(near) { at=townAt+new Vector3(n.at.X,0,n.at.Z); show=n.lot<0 && !n.away && (at-pos).sqrMagnitude<12100; at.y=Country.Ground(at.x,at.z); if(show && !n.walking) at+=Sitting(n); }
                 var f=folk[i];
                 if(!show) { if(f!=null && f.shown) { f.shown=false; f.root.gameObject.SetActive(false); } continue; }
-                f=Meet(i); if(!f.shown) { f.shown=true; f.root.gameObject.SetActive(true); f.last=at; f.root.SetPositionAndRotation(at,Quaternion.Euler(0,turn+180,0)); }
-                var p=Townsfolk.All[i]; float moved=dt>0?(at-f.last).magnitude/dt:0; f.last=at; bool walking=n.walking && moved>.05f;
+                f=Meet(i); bool reset=!f.shown || dt<=0 || (at-f.last).sqrMagnitude>2.25f;
+                if(!f.shown) { f.shown=true; f.root.gameObject.SetActive(true); f.last=at; }
+                var p=Townsfolk.All[i]; var travel=at-f.last; travel.y=0; f.last=at;
+                bool walking=n.walking && travel.sqrMagnitude>.00000001f && listening!=i;
                 float tall=(inside?1.12f:1)*Grown(p); f.root.localScale=Vector3.one*tall;
-                var gap=pos-at; gap.y=0; bool sits=seat>=0 || !inside && !n.walking && Sits(n),watch=!bed && !sits && (listening==i || !walking && n.act==Act.Stand && gap.sqrMagnitude<5) && gap.sqrMagnitude>.05f;
-                var facing=watch?Quaternion.LookRotation(-gap):Quaternion.Euler(0,turn+180,0);
+                var gap=pos-at; gap.y=0; bool sits=seat>=0 || !inside && !n.walking && Sits(n);
+                bool watch=!bed && (listening==i || !walking && n.act==Act.Stand && gap.sqrMagnitude<5) && gap.sqrMagnitude>.05f;
+                var facing=watch && !sits?Quaternion.LookRotation(-gap):Quaternion.Euler(0,turn+180,0);
+                reset|=f.seated!=sits || f.asleep!=bed;
+                f.seated=sits; f.asleep=bed;
+                float angle=reset || bed?0:Mathf.DeltaAngle(f.root.eulerAngles.y,facing.eulerAngles.y);
                 if(bed) f.root.SetPositionAndRotation(at,Quaternion.LookRotation(Vector3.down,Vector3.forward));
-                else f.root.SetPositionAndRotation(at,dt<=0?facing:Quaternion.Slerp(f.root.rotation,facing,1-Mathf.Exp(-dt*7)));
-                f.step+=dt*(walking?8.6f:0);
-                if(p.dog) Hound(f,n,walking); else Gesture(f,p,n,i,walking && listening!=i,sits,bed,watch);
+                else f.root.SetPositionAndRotation(at,reset?facing:Quaternion.Slerp(f.root.rotation,facing,1-Mathf.Exp(-dt*(walking?13:6))));
+                if(p.dog) { if(walking) f.step+=dt*8.6f; Hound(f,n,walking); continue; }
+                var local=f.root.InverseTransformDirection(gap);
+                float gaze=watch?Mathf.Clamp(Mathf.Atan2(-local.x,-local.z)*Mathf.Rad2Deg,-52,52):0;
+                Gesture(f,n,i,walking,watch,listening==i,travel.magnitude/tall,angle,gaze,dt,reset);
             }
         }
         static float Grown(Townsfolk.Person p) => p.child?.74f:p.dress?.97f:1;
@@ -153,12 +168,10 @@ namespace DryCreek
         // Back onto the bench from where they walked up to it.
         static Vector3 Sitting(Townsfolk.Now n) => Sits(n)?Quaternion.Euler(0,n.heading,0)*Vector3.back*.36f:Vector3.zero;
 
-        void Gesture(Folk f,Townsfolk.Person p,Townsfolk.Now n,int i,bool walking,bool sits,bool bed,bool watch)
+        static void Activity(Folk f,Townsfolk.Now n,int i,float t,out float l,out float r,out float spread,out float lean,out float stride,out float twist)
         {
-            float t=Time.time+i*1.7f,l=0,r=0,spread=6,lean=0,stride=0,twist=0;
-            // Arms swing forward with a positive angle.
-            if(walking) { stride=Mathf.Sin(f.step)*(Townsfolk.Looks[i].dress?19:30); l=-stride*.8f; r=stride*.8f; }
-            else switch(n.act)
+            l=r=lean=stride=twist=0; spread=8;
+            switch(n.act)
             {
                 case Act.Sweep: l=52+Mathf.Sin(t*2.2f)*14; r=38+Mathf.Sin(t*2.2f)*14; spread=-9; twist=Mathf.Sin(t*2.2f)*16; lean=7; break;
                 case Act.Hammer: { float beat=Mathf.Repeat(t*.9f,1); r=beat<.62f?Mathf.Lerp(20,150,Mathf.SmoothStep(0,1,beat/.62f)):Mathf.Lerp(150,20,Mathf.Clamp01((beat-.62f)/.11f)); l=46; lean=9; break; }
@@ -166,34 +179,17 @@ namespace DryCreek
                 case Act.Work: { float busy=Mathf.PerlinNoise(t*.35f,i); r=30+busy*48+Mathf.Sin(t*3.1f)*8; l=26+(1-busy)*48+Mathf.Sin(t*2.7f)*8; lean=4; twist=Mathf.Sin(t*.6f)*13; break; }
                 case Act.Tend: l=64+Mathf.Sin(t*2.6f)*13; r=64+Mathf.Sin(t*2.6f+1.7f)*13; lean=34; break;
                 case Act.Eat: { float bite=Mathf.Max(0,Mathf.Sin(t*1.15f)); r=52+bite*66; l=48; lean=3+bite*4; break; }
-                case Act.Drink: { float sip=Mathf.Pow(Mathf.Max(0,Mathf.Sin(t*.47f)),5); r=54+sip*76; l=sits?46:10; lean=-sip*7; break; }
+                case Act.Drink: { float sip=Mathf.Pow(Mathf.Max(0,Mathf.Sin(t*.47f)),5); r=54+sip*76; l=f.seated?46:10; lean=-sip*7; break; }
                 case Act.Read: l=r=66+Mathf.Sin(t*.5f)*3; spread=-13; lean=7; break;
                 case Act.Piano: l=71+Mathf.Sin(t*8.3f)*9; r=71+Mathf.Sin(t*9.7f+1)*9; spread=-3; lean=3; twist=Mathf.Sin(t*1.1f)*9; break;
                 case Act.Preach: r=70+Mathf.Sin(t*.9f)*50; l=40+Mathf.Sin(t*.7f+2)*30; spread=14; twist=Mathf.Sin(t*.4f)*22; break;
-                case Act.Play: stride=Mathf.Sin(t*8)*20; l=60+Mathf.Sin(t*6)*70; r=60-Mathf.Sin(t*6)*70; twist=Mathf.Sin(t*1.7f)*45; f.root.position+=Vector3.up*Mathf.Abs(Mathf.Sin(t*4))*.14f; break;
+                case Act.Play: stride=Mathf.Sin(t*8)*20; l=60+Mathf.Sin(t*6)*70; r=60-Mathf.Sin(t*6)*70; twist=Mathf.Sin(t*1.7f)*45; if(f.walk<.01f && !n.walking) f.root.position+=Vector3.up*Mathf.Abs(Mathf.Sin(t*4))*.14f; break;
                 case Act.Sit: l=44; r=44+Mathf.Max(0,Mathf.Sin(t*.6f)-.7f)*90; spread=-4; break;
-                case Act.Sleep: if(!bed) goto default; l=r=0; spread=3; break;
-                // Talking with their hands, now and then.
-                default: { float talk=Mathf.Max(0,Mathf.Sin(t*.37f)); r=talk*(34+22*Mathf.Sin(t*2.9f)); l=talk*(12+14*Mathf.Sin(t*2.3f+1)); twist=Mathf.Sin(t*.31f)*8; break; }
+                case Act.Sleep: l=r=0; spread=3; break;
+                default: twist=Mathf.Sin(t*.51f)*5; break;
             }
-            f.body.localRotation=Quaternion.Euler(-lean,twist,0); f.body.localPosition=Vector3.up*(walking?Mathf.Abs(Mathf.Sin(f.step))*.035f:bed?0:Mathf.Sin(t*1.6f)*.006f);
-            // The angles above aim the hand. The elbow takes up part of the reach.
-            for(int k=0;k<2;k++)
-            {
-                float aim=k==0?l:r,bend=bed?6:walking?16+Mathf.Max(0,aim)*.5f:Mathf.Clamp(9+aim*.62f,9,82);
-                f.arms[k].localRotation=Quaternion.Euler(aim-bend*.5f,0,(k==0?-1:1)*spread); f.elbows[k].localRotation=Quaternion.Euler(bend,0,0);
-                // The knee folds as the leg comes through.
-                float side=k==0?1:-1,fold=walking?6+Mathf.Max(0,Mathf.Cos(f.step)*side)*46:Mathf.Max(0,side*stride)*.8f;
-                f.legs[k].gameObject.SetActive(!sits); f.legs[k].localRotation=Quaternion.Euler(side*stride+(walking?fold*.32f:0),0,0); f.knees[k].localRotation=Quaternion.Euler(-fold,0,0);
-            }
-            f.bent.gameObject.SetActive(sits); f.skirt.gameObject.SetActive(!sits && !bed);
-            // The head stays level, looks about, and nods along.
-            bool intent=n.act is Act.Eat or Act.Read or Act.Work or Act.Tend or Act.Saw or Act.Hammer && !walking,preach=n.act==Act.Preach;
-            float glance=bed?0:watch?-twist:(Mathf.PerlinNoise(t*.17f,i*3.1f)-.5f)*(intent || preach?26:64)-twist*.6f,nod=bed?0:lean*.6f-(intent?13:0)+Mathf.Sin(t*.9f)*2;
-            f.head.localRotation=Quaternion.Euler(nod,glance,bed?0:Mathf.Sin(t*.43f)*3);
-            bool shut=bed && n.act==Act.Sleep || Blinking(t); if(f.lids.gameObject.activeSelf!=shut) f.lids.gameObject.SetActive(shut);
-            if(f.hat && f.hat.gameObject.activeSelf==(place==Place.Indoors)) f.hat.gameObject.SetActive(place!=Place.Indoors);
         }
+
         void Hound(Folk f,Townsfolk.Now n,bool walking)
         {
             float t=Time.time; bool down=!walking && n.act==Act.Lie; float play=n.act==Act.Play && !walking?1:0;

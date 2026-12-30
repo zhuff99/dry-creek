@@ -23,7 +23,8 @@ namespace DryCreek
         {
             Fire(); Startle(player.position,70);
             streakFrom=muzzle.position; streakTo=end; streakAge=0;
-            punchTo+=1.5f; sidewaysTo+=Random.Range(-.45f,.45f);
+            // Impulse in degrees per second. Holding breath steadies the kick.
+            punchTo+=braced?46:75; sidewaysTo+=Random.Range(-17f,17f)*(braced?.6f:1);
             if(kick<0) return;
             Vector3 back=(streakFrom-end).normalized;
             for(int n=0;n<4;n++)
@@ -70,9 +71,17 @@ namespace DryCreek
         // The muzzle climbs, then settles back to where it was pointing.
         void Punch(float dt)
         {
-            punchTo*=Mathf.Exp(-dt*7); sidewaysTo*=Mathf.Exp(-dt*7);
-            float follow=1-Mathf.Exp(-dt*32);
-            punch=Mathf.Lerp(punch,punchTo,follow); sideways=Mathf.Lerp(sideways,sidewaysTo,follow);
+            // Exact critically damped spring. No frame-dependent peak or
+            // permanent change to the direction the player chose.
+            const float spring=16;
+            float decay=Mathf.Exp(-spring*dt);
+            void Relax(ref float offset,ref float velocity)
+            {
+                float c=velocity+spring*offset;
+                offset=(offset+c*dt)*decay;
+                velocity=(velocity-spring*c*dt)*decay;
+            }
+            Relax(ref punch,ref punchTo); Relax(ref sideways,ref sidewaysTo);
         }
 
         // Pronghorn can be hunted. The herd is whole again each morning.

@@ -52,9 +52,10 @@ namespace DryCreek
             {
                 if(view.Following) view.Recenter(face); else view.ResetCamera(pos);
             }
+            if(view.Following && aiming && Input.GetKeyDown(KeyCode.X)) view.SwapShoulder(Vector3.Dot(mark-pos,view.Forward));
             bool orbit=!view.Following && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
             bool turn=orbit || LookMode && mouseCaptured;
-            float speed=prefs.turn*(view.Following?aiming?1.05f:2.25f:4);
+            float speed=prefs.turn*(view.Following?aiming?view.braced?.82f:1.05f:2.25f:4);
             view.Orbit(turn?Input.GetAxisRaw("Mouse X")*speed:0,
                 turn?Input.GetAxisRaw("Mouse Y")*speed*.8f*(prefs.invert?1:-1):0,
                 Input.mouseScrollDelta.y*1.28f*prefs.zoom);
