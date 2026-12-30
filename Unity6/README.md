@@ -133,11 +133,21 @@ The railroad runs past the east end of town. A westbound passenger train stops f
 
 The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`. Each room has its own walls, floor, rug and layout, and is filled with the belongings of whoever uses it. `RoomDecor.cs` says what goes where, and `Decor.cs` holds the wallpapers, paintings and odds and ends.
 
+### Town quests and orders
+
+Press **J** during play to open the ranch journal. **Mark board** puts a waypoint by the sheriff's office on the west end of Main Street. Follow the arrow outside, dismount and press **E** at the board to accept work. **Next notice** still cycles through the local announcements.
+
+- Start **Supper for the crew** with two harvested beans for Ada Finch at Finch's Kitchen. She pays $40. The next two jobs take eggs to the Lucky Spur and cheese to the depot. Story jobs have no deadline. Each one finished adds $5 to every daily order payout, up to $15 extra.
+- Take one field order and one barn order alongside the story. Unsigned notices rotate each morning. Signing holds the job through the fourth day, counting today. The next posting appears at dawn after payment or expiry. Missing a deadline costs nothing.
+- **Mark door** points to the customer's building. Step inside while it's open, press **J** and click **Deliver**. Payment is immediate. The customer can be away. The journal counts your backpack, except for hay, which comes directly from the loft. Goods remain available to sell, ship or use until delivery.
+- Sleep to save accepted jobs, chapter progress and payouts with the ranch. The **F2** demo has supplies for the first three quests. For a quick test, mark the destination and use the test map to jump near the marker.
+
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | WASD | Walk relative to the camera |
+| J | Open the town journal, check goods and deadlines, or turn in a delivery. Time pauses while reading. |
 | Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
 | M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
 | Right click with hoe | Return empty tilled soil to bare ground for construction |
@@ -173,7 +183,9 @@ On Windows, the Godot option reads `%APPDATA%/Godot/app_userdata/Dry Creek/ranch
 
 Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Frontier`.
 
-Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log. The line above it gives the average frame time with the camera pulled back over the ranch.
+Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed.
+
+Use `./Tests/CheckFrontier.ps1` to test the built game or `./Tests/CheckFrontier.ps1 -Build` to rebuild and test with the editor closed. The wrapper runs Unity and the muted player on a hidden Windows desktop at below-normal priority. It never switches desktops. The player uses a windowed test resolution, skips the user's saves and captures PNGs in the player's data folder. Check `Logs/frontier-check.log` for `Home route PASSED`.
 
 Scenery follows the slope it stands on. The rules checks walk every plant, rock and landmark on the map and fail if a piece hangs in the air.
 

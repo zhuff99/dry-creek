@@ -235,7 +235,7 @@ namespace DryCreek
                 int grazed=Graze();
                 if(grazed>0) news+="   |   Grazing    "+grazed+" fed";
             }
-            news+=MorningSupplies();
+            news+=MorningSupplies()+TownMorning();
             return news;
         }
     }

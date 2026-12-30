@@ -21,7 +21,8 @@ public static class Quiet {
         if(desk==IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
         try {
             var s=new Startup(); s.cb=Marshal.SizeOf(s); s.desktop=name; Info i;
-            if(!CreateProcess(null,"\""+exe+"\" "+args,IntPtr.Zero,IntPtr.Zero,false,0,IntPtr.Zero,null,ref s,out i)) throw new System.ComponentModel.Win32Exception();
+            const int BelowNormalPriorityClass=0x4000, CreateNoWindow=0x08000000;
+            if(!CreateProcess(null,"\""+exe+"\" "+args,IntPtr.Zero,IntPtr.Zero,false,BelowNormalPriorityClass|CreateNoWindow,IntPtr.Zero,null,ref s,out i)) throw new System.ComponentModel.Win32Exception();
             int code=-1;
             if(WaitForSingleObject(i.process,(uint)seconds*1000)==0) GetExitCodeProcess(i.process,out code); else TerminateProcess(i.process,1);
             CloseHandle(i.process); CloseHandle(i.thread); return code;

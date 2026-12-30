@@ -633,20 +633,52 @@ namespace DryCreek
                 case 884:
                     foreach(int i in new[]{4,7,24}) Require(view.Seen(i).HasValue && view.now[i].act==Act.Sleep,Townsfolk.All[i].name+" in bed");
                     ScreenCapture.CaptureScreenshot("town-asleep.png"); break;
-                case 886: LeaveTownRoom(); Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
+                case 886:
+                    LeaveTownRoom(); state.minutes=690; state.day=9;
+                    Change(Place.Ranch,Vector3.zero,Vector3.back);
+                    OpenJournal(); OrderAction(Posting.Story);
+                    Require(!state.storySigned,"journal cannot sign from ranch");
+                    MarkOrder(null);
+                    Require(waypoint==BoardSpot && !journal,"journal points to town board");
+                    Change(Place.Ranch,BoardSpot,Vector3.forward);
+                    Use(BoardSpot.x,BoardSpot.z);
+                    Require(journal && AtBoard,"read notice board beside sheriff");
+                    state.beans=3;
+                    break;
+                case 889: ScreenCapture.CaptureScreenshot("town-board.png"); break;
+                case 890:
+                    OrderAction(Posting.Story); OrderAction(Posting.Field); OrderAction(Posting.Barn);
+                    var copy=Decode(JsonUtility.ToJson(state));
+                    Require(copy!=null && copy.storySigned && copy.Signed(Posting.Field) && copy.Due(Posting.Barn)==12,"signed orders survive save");
+                    MarkOrder(state.Offer(Posting.Story));
+                    var cafeStep=Town.Find(Kind.Cafe).Step;
+                    Require(waypoint==Street(cafeStep.x,cafeStep.z),"journal marks cafe");
+                    UseDoor(Town.Index(Kind.Cafe));
+                    Require(DeliveryLot==Town.Index(Kind.Cafe),"enter cafe with order");
+                    OpenJournal(); break;
+                case 894: ScreenCapture.CaptureScreenshot("town-journal.png"); break;
+                case 895:
+                    int funds=state.cash;
+                    OrderAction(Posting.Story); OrderAction(Posting.Story);
+                    var paid=Decode(JsonUtility.ToJson(state));
+                    Require(paid!=null && paid.cash==funds+40 && paid.beans==1 && paid.townChapter==1 &&
+                        !paid.storySigned && paid.TownBonus==5,"Ada pays once and refers ranch to saloon");
+                    break;
+                case 899: ScreenCapture.CaptureScreenshot("town-paid.png"); break;
+                case 900: ClosePanels(); LeaveTownRoom(); Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            if(frame>=890)
+            if(frame>=904)
             {
-                int page=(frame-890)/4;
+                int page=(frame-904)/4;
                 if(page==Spreads.Length)
                 {
                     Require(bookSpill=="","every page fits    "+bookSpill);
                     CloseMenus(); Require(!paused,"guide closes");
                     Debug.Log("Home route PASSED"); Application.Quit(0);
                 }
-                else if(page<Spreads.Length && (frame-890)%4==0) { spread_=page; flipAt=-9; }
-                else if(page<Spreads.Length && (frame-890)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
+                else if(page<Spreads.Length && (frame-904)%4==0) { spread_=page; flipAt=-9; }
+                else if(page<Spreads.Length && (frame-904)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
             if(!Panel && !livery) Interact(false);
             if(frame>430) HorseTick(1f/60);

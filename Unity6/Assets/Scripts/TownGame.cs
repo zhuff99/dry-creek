@@ -52,6 +52,12 @@ namespace DryCreek
         {
             if(riding) { NearHorse(press); return press; }
             var at=pos-Street(0,0);
+            if(AtBoard)
+            {
+                prompt="E    Notice board    /    Quests and orders";
+                if(press) OpenJournal();
+                return press;
+            }
             // Somebody standing in a doorway shouldn't keep you out, so the nearer one wins.
             int lot=-1; float near=1.35f;
             for(int i=0;i<Town.Lots.Length;i++) { if(!Town.Lots[i].Enter) continue; var s=Town.Lots[i].Step; float far=new Vector2(s.x-at.x,s.z-at.z).magnitude; if(far<near) { near=far; lot=i; } }
@@ -65,11 +71,6 @@ namespace DryCreek
                 bool can=state.Own(Tool.Water) && state.water<RanchState.Capacity; prompt=can?"E    Fill watering can":"The town well    /    Clear, cold water";
                 if(press && can) { state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); }
                 return press;
-            }
-            if((at-new Vector3(-44.6f,0,6.7f)).sqrMagnitude<2.2f)
-            {
-                prompt="E    Read the notice board";
-                if(press) Tell(notices[noticeTalk++%notices.Length],7); return press;
             }
             if(view.train.running && view.train.stopped && Mathf.Abs(at.x-64)<1.2f && at.z>4 && at.z<43)
             { prompt="The "+(view.train.way>0?"westbound":"eastbound")+" leaves at "+ClockTime(view.train.way>0?Railroad.MorningOut:Railroad.EveningOut); return press; }

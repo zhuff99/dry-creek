@@ -21,7 +21,7 @@ namespace DryCreek
         bool backpack, selling, building, storing;
         float fade, summaryTime;
         string[] summary;
-        bool Panel => backpack || shopping || building || ledger || station!=null;
+        bool Panel => backpack || shopping || building || ledger || station!=null || journal;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
         bool armed, aiming, shopping, attacked;
@@ -163,7 +163,7 @@ namespace DryCreek
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             if(s.version<3) s.ExpandRanch();
             s.JoinMaps();
-            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools()) return null;
+            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
             if(s.version<7) s.Overgrow(); else s.Root();
             s.FindPastures();
             // Main Street has grown since older saves. Anything left where a building now stands is set down beside it.
@@ -227,7 +227,7 @@ namespace DryCreek
 
         void ClosePanels()
         {
-            shopping=backpack=building=selling=storing=ledger=false;
+            journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
             drag=-1;
             view.Selection(null);
@@ -277,6 +277,12 @@ namespace DryCreek
             }
             if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
+            if(journal)
+            {
+                if(Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E)) ClosePanels();
+                return;
+            }
+            if(!paused && !mapOpen && !Panel && Input.GetKeyDown(KeyCode.J)) { OpenJournal(); return; }
             if(!paused && !mapOpen && !Panel && OnRanch && Input.GetKeyDown(KeyCode.B))
             {
                 if(riding) Tell("Dismount to build."); else BeginBuild();

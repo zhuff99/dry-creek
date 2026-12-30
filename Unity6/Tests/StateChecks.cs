@@ -152,8 +152,50 @@ static class StateChecks
         Check(smooth && !Railroad.At(480).running && !Railroad.At(800).running && Railroad.At(1325).freight,"The train keeps its timetable");
     }
 
+    static void TownWork()
+    {
+        var s=RanchState.Start();
+        const Posting story=Posting.Story,field=Posting.Field,barn=Posting.Barn;
+        int cafe=Town.Index(Kind.Cafe),store=Town.Index(Kind.Store);
+        Check(s.ValidTown() && !s.Deliver(story,cafe) && s.Sign(story) && !s.Sign(story),"Sign a quest once");
+        Check(s.Sign(field) && s.Sign(barn) && s.Due(field)==4 && s.ValidTown(),"Sign both daily postings alongside story");
+        var order=s.Offer(field);
+        s.beans=1; int cash=s.cash;
+        Check(!s.Deliver(story,cafe) && s.beans==1 && s.cash==cash,"No partial turn-in");
+        s.bag[24]=new Stack(Tool.Pintos,2); s.minutes=1230;
+        Check(!s.Deliver(story,cafe) && !s.Deliver(story,store) && s.beans==3,"Destination and hours enforced");
+        s.minutes=780;
+        Check(s.Deliver(story,cafe) && s.cash==cash+40 && s.beans==1 && !s.Deliver(story,cafe) && s.TownBonus==5,"Consume across stacks and pay story once");
+        s.Dawn(false);
+        Check(s.Offer(field)==order && s.Due(field)==4 && s.Payment(field)==90,"Keep signed posting across dawn with reputation bonus");
+        s.corn=3; cash=s.cash;
+        Check(s.Deliver(field,store) && s.cash==cash+90 && s.corn==1 && !s.Sign(field) && !s.Deliver(field,store),"One paid field job per day");
+        s.Dawn(false); s.Dawn(false);
+        Check(s.day==4 && s.Signed(barn) && !s.Paid(field) && s.ValidTown(),"Order stays open through its deadline");
+        s.Add(Tool.Egg,4); cash=s.cash;
+        Check(s.Dawn(false).Contains("Town orders expired") && !s.Signed(barn) && s.Count(Tool.Egg)==4 && cash==s.cash,"Expired order leaves goods and cash alone");
+        s.Dawn(false); s.hay=8; s.minutes=600;
+        Check(s.Sign(field) && s.Deliver(field,Town.Index(Kind.Feed)) && s.hay==2,"Deliver hay from loft");
+        s.minutes=840; s.Add(Tool.Cheese,2);
+        Check(s.Sign(story) && s.Deliver(story,Town.Index(Kind.Saloon)) && s.Count(Tool.Egg)==1,"Second story delivery at saloon");
+        Check(s.Sign(story) && s.Deliver(story,Town.Index(Kind.Depot)) && s.Paid(story) && !s.Sign(story) &&
+            s.townDeliveries==5 && s.TownBonus==15 && s.ValidTown(),"Finish story at depot and retain bonus");
+        s.townChapter=99; Check(!s.ValidTown(),"Reject invalid journal data");
+        for(int i=1;i<=4;i++)
+        {
+            var test=RanchState.Start(); test.day=i; test.minutes=720;
+            foreach(var row in new[]{field,barn})
+            {
+                var job=test.Offer(row);
+                if(job.item==Tool.None) test.hay=job.quantity; else test.Add(job.item,job.quantity);
+                Check(test.Sign(row) && test.Deliver(row,Town.Index(job.destination)) && test.InStock(job)==0 && test.ValidTown(),job.title);
+            }
+        }
+    }
+
     public static void Main()
     {
+        TownWork();
         var s = RanchState.Start(false);
         Plot p = s.At(3, -4);
         Check(s.water == 20 && s.cash == 150 && s.day == 1, "Fresh ranch");

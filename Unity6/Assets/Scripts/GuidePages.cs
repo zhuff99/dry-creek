@@ -20,7 +20,7 @@ namespace DryCreek
             (5,BarnPage,Pasture_),
             (6,GoodsPage,GoodsTable),
             (7,HorseBuy,HorseCare),
-            (8,TownPage,TownPeople),(8,TownDoors,TownLife),
+            (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,BoardPage,JournalPage),
             (9,Trails,Places),
             (10,Nights,Gunplay),
             (11,DayPage,YearPage)};
@@ -344,6 +344,26 @@ namespace DryCreek
             }
             cy+=8;
             Point("Call on people at home while they are up.");
+        }
+
+        void BoardPage()
+        {
+            Heading("Work for the ranch");
+            Para("Ride east into Dry Creek. Dismount by the sheriff's office at the west end of Main Street. Press <b>E</b> at the notice board to sign for work.");
+            Title2("A word from Ada");
+            Para("Start with two measures of harvested beans for Ada Finch. Her supper can wait as long as you need. She'll introduce you to the next customer.");
+            Point("Each of the three story deliveries adds $5 to all future field and barn orders.");
+            Point("Press <b>J</b> anywhere to preview the board or mark the way there.");
+        }
+
+        void JournalPage()
+        {
+            Heading("Making a delivery");
+            Para("Daily notices change at dawn. Once you sign, the order is yours for four days, including the day you signed.");
+            Point("Check the amount in your pack with <b>J</b>. Hay comes straight from the loft. Leave enough for winter.");
+            Point("Goods are yours until delivery. Anything you ship or sell will no longer count.");
+            Point("Use <b>Mark door</b> to find the building. Go inside during opening hours, press <b>J</b> and choose <b>Deliver</b> for cash.");
+            Point("A missed order costs nothing. A new one appears the next morning.");
         }
 
         void TownLife()

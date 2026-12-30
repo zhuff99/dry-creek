@@ -48,7 +48,8 @@ namespace DryCreek
 #endif
             Vector2 mouse=Input.mousePosition;
             return mouse.y<130*Scale && Mathf.Abs(mouse.x-Screen.width/2f)<310*Scale || mouse.y<58*Scale && mouse.x<314*Scale ||
-                   mouse.y>Screen.height-108*Scale && (mouse.x<275*Scale || mouse.x>Screen.width-235*Scale);
+                   mouse.y>Screen.height-108*Scale && mouse.x<275*Scale ||
+                   mouse.y>Screen.height-160*Scale && mouse.x>Screen.width-235*Scale;
         }
 
         static void Fill(Rect rect,Color c)
@@ -141,6 +142,7 @@ namespace DryCreek
                 GUI.matrix=old; return;
             }
             if(paused) { if(settingsOpen) SettingsMenu(); else Guide(); GUI.matrix=old; return; }
+            if(journal) { JournalHud(); GUI.matrix=old; return; }
             Frame(24,22,241,126);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);
@@ -187,6 +189,7 @@ namespace DryCreek
                     Slots(false,false);
                 }
                 CornerKeys();
+                JournalShortcut();
                 if(armed)
                 {
                     Vector2 cursor=Event.current.mousePosition;
