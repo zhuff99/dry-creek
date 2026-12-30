@@ -30,10 +30,10 @@ namespace DryCreek
             public Transform root,sat,air; public readonly Transform[] wing=new Transform[2]; public Vector3 from,mid,to,at,way=Vector3.forward;
             public float t=1,seconds=1,delay=-1,wait,peck,phase; public bool flying; public Vector3 hopFrom,hopTo; public float hop=1;
         }
-        sealed class Flock { public Fowl kind; public Haunt haunt; public Bird[] birds; public Vector3 home; public bool placed; public float restless,walk,sing; }
+        sealed class Flock { public float away; public Fowl kind; public Haunt haunt; public Bird[] birds; public Vector3 home; public bool placed; public float restless,walk,sing; }
         readonly List<Flock> flocks=new();
         static Task<Vector3[][]> perching;
-        const int PerchWide=23,PerchDeep=12; const float PerchCell=24;
+        const float PerchCell=24; const int PerchWide=(int)((Country.East-Country.West)/PerchCell)+1,PerchDeep=(int)((Country.North-Country.South)/PerchCell)+1;
         static int PerchBin(float x,float z) => Mathf.Clamp((int)((z-Country.South)/PerchCell),0,PerchDeep-1)*PerchWide+Mathf.Clamp((int)((x-Country.West)/PerchCell),0,PerchWide-1);
 
         static readonly (Fowl kind,Haunt haunt,int count)[] resident={
@@ -56,8 +56,8 @@ namespace DryCreek
                 var bins=new List<Vector3>[PerchWide*PerchDeep]; void Add(float x,float y,float z) { (bins[PerchBin(x,z)]??=new()).Add(new(x,y,z)); }
                 foreach(var g in Country.Wild) if(g.kind<=Country.Flora.Snag || g.kind==Country.Flora.Cactus) { var p=Country.Top(g); Add(p.X,p.Y,p.Z); }
                 foreach(var s in Country.Signs) Add(s.x,Level(new(s.x,0,s.z))+1.86f,s.z);
-                for(int i=-36;i<=6;i+=2) foreach(int s in new[]{-1,1}) if(s<0 || i>=2 || i<-2) Add(s*30.64f,1.0f,i);
-                for(int i=2;i<=30;i+=2) foreach(int s in new[]{-1,1}) Add(s*i,1.0f,-36.64f);
+                for(int i=RanchLand.South;i<=6;i+=2) foreach(int s in new[]{-1,1}) if(s<0 || i>=2 || i<-2) Add(s*RanchLand.Fence,1.0f,i);
+                for(int i=2;i<=RanchLand.Edge;i+=2) foreach(int s in new[]{-1,1}) Add(s*i,1.0f,RanchLand.Gate);
                 var all=new Vector3[bins.Length][]; for(int i=0;i<all.Length;i++) all[i]=bins[i]?.ToArray()??System.Array.Empty<Vector3>(); return all;
             });
         }
@@ -74,7 +74,7 @@ namespace DryCreek
 
         void CreateWild()
         {
-            foreach(var (kind,haunt,count) in resident) { var f=new Flock{kind=kind,haunt=haunt,birds=new Bird[count]}; for(int i=0;i<count;i++) f.birds[i]=Hatch(kind); flocks.Add(f); }
+            foreach(var (kind,haunt,count) in resident) { var f=new Flock{kind=kind,haunt=haunt,birds=new Bird[count]}; for(int i=0;i<count;i++) f.birds[i]=Hatch(kind); f.away=flocks.Count<2?0:Roll(30,200); flocks.Add(f); }
             for(int i=0;i<soaring.Length;i++) { soaring[i]=Hatch(i<3?Fowl.Vulture:Fowl.Hawk); soaring[i].air.gameObject.SetActive(true); soaring[i].sat.gameObject.SetActive(false); }
             for(int k=0;k<skeins.Length;k++) { var s=skeins[k]=new Skein{kind=k==0?Fowl.Goose:Fowl.Raven,birds=new Bird[k==0?9:4],wait=k==0?55:18}; for(int i=0;i<s.birds.Length;i++) { s.birds[i]=Hatch(s.kind); s.birds[i].air.gameObject.SetActive(true); s.birds[i].sat.gameObject.SetActive(false); } }
             CreateGame(); CreateBugs(); CreateWeatherlings();
@@ -111,7 +111,7 @@ namespace DryCreek
         {
             for(int go=0;go<4;go++)
             {
-                var spot=Ahead(pos,24,46);
+                var spot=Ahead(pos,32,62);
                 if(f.haunt==Haunt.Water)
                 {
                     bool pond=Flat(pos,new(RanchLand.PondX,0,RanchLand.PondZ))<54; if(pond) spot=new(RanchLand.PondX,0,RanchLand.PondZ);
@@ -147,6 +147,8 @@ namespace DryCreek
                 if(scared) Say(f.haunt==Haunt.Covey?Cry.Whir:Cry.Flutter,f.birds[0].at,(int)f.kind); return;
             }
         }
+        // For the checks: no waiting for a flock to come by.
+        public void Muster() { foreach(var f in flocks) f.away=0; }
         public void Startle(Vector3 at,float reach)
         {
             foreach(var f in flocks) if(f.placed && Flat(f.home,at)<reach) Flush(f,at,true);
@@ -156,13 +158,14 @@ namespace DryCreek
 
         void DrawBirds(float light,Vector3 pos,float dt)
         {
-            bool cold=ranch.Winter,day=light>.16f && Rain<.55f && Storm<.2f; float reach=5.2f+Mathf.Min(4,pace*.45f);
+            bool cold=ranch.Winter,day=light>.16f && Rain<.55f && Storm<.2f; float reach=5.2f+Mathf.Min(4,pace*.45f); int about=0; foreach(var f in flocks) if(f.placed) about++;
             foreach(var f in flocks)
             {
                 bool out_=day && !(cold && f.kind is Fowl.Meadowlark or Fowl.Goldfinch or Fowl.Duck or Fowl.Bluebird);
                 float gone=f.placed?Flat(f.home,pos):999;
-                if(f.placed && (gone>64 || !out_ && gone>30)) { f.placed=false; foreach(var b in f.birds) b.root.gameObject.SetActive(false); }
-                if(!f.placed) { if(out_) Settle(f,pos); continue; }
+                if(f.placed && (gone>88 || !out_ && gone>30)) { f.placed=false; f.away=Roll(40,150); about--; foreach(var b in f.birds) b.root.gameObject.SetActive(false); }
+                // Most of the country is quiet. Only a flock or two is ever about, with long gaps between them.
+                if(!f.placed) { f.away-=dt; if(out_ && f.away<0 && about<2) { Settle(f,pos); if(f.placed) about++; } continue; }
                 bool calm=true; foreach(var b in f.birds) calm&=!b.flying && b.delay<0;
                 if(calm)
                 {
@@ -246,7 +249,7 @@ namespace DryCreek
             var drift=pos-kettle; drift.y=0; if(drift.magnitude>30) kettle+=drift.normalized*dt*1.7f; drift=pos-beat; drift.y=0; if(drift.magnitude>18) beat+=drift.normalized*dt*2.2f;
             for(int i=0;i<soaring.Length;i++)
             {
-                var b=soaring[i]; bool hawk=i==3; bool on=fine && !(ranch.Winter && !hawk); if(b.root.gameObject.activeSelf!=on) b.root.gameObject.SetActive(on); if(!on) continue;
+                var b=soaring[i]; bool hawk=i==3; bool on=fine && i!=2 && !(ranch.Winter && !hawk) && Country.Drift(pos.x*.006f+i*9,pos.z*.006f+ranch.day*3.7f,79)>.5f; if(b.root.gameObject.activeSelf!=on) b.root.gameObject.SetActive(on); if(!on) continue;
                 float r=hawk?15:12+i*4.5f,speed=hawk?8:6.5f; b.phase+=dt*speed/r*(i==1?-1:1); float a=b.phase+i*2.1f,way=i==1?-1:1; var mid=hawk?beat:kettle;
                 var at=new Vector3(mid.x+r*Mathf.Sin(a),Level(mid)+(hawk?17:21+i*3.6f)+Mathf.Sin(Time.time*.13f+i)*2,mid.z+r*Mathf.Cos(a)); b.at=at;
                 b.root.SetPositionAndRotation(at,Quaternion.LookRotation(-new Vector3(Mathf.Cos(a)*way,0,-Mathf.Sin(a)*way))*Quaternion.Euler(0,0,(hawk?15:18)*way)); b.root.localScale=Vector3.one*1.3f;
@@ -259,7 +262,7 @@ namespace DryCreek
                 var s=skeins[k]; bool geese=k==0;
                 if(s.left<=0)
                 {
-                    s.wait-=dt; if(s.wait>0) continue; s.wait=geese?Roll(70,150):Roll(35,80); if(!(light>.2f && Rain+Storm<.3f)) continue;
+                    s.wait-=dt; if(s.wait>0) continue; s.wait=geese?Roll(240,520):Roll(160,380); if(!(light>.2f && Rain+Storm<.3f)) continue;
                     // Geese follow the seasons. The rest of the year it is ravens on their way somewhere.
                     if(geese && ranch.SeasonIndex is 1 or 3) continue;
                     float a=geese?(ranch.SeasonIndex==0?Roll(-.5f,.5f):Mathf.PI+Roll(-.5f,.5f)):Roll(0,6.2832f); s.way=new(Mathf.Sin(a),0,Mathf.Cos(a)); var side=new Vector3(s.way.z,0,-s.way.x);
@@ -284,9 +287,9 @@ namespace DryCreek
         int colony=-1; Vector3 burrowAt=new(9999,0,0); float alarm; Task<(float x,float z)[]> digging; bool barked;
         void CreateGame()
         {
-            for(int i=0;i<8;i++)
+            for(int i=0;i<4;i++)
             {
-                var r=new Runner{kind=i<3?Prey.Rabbit:i<4?Prey.Roadrunner:Prey.Lizard,root=new GameObject("Critter").transform,weave=i*1.7f}; r.root.SetParent(layers[0],false); int k=i%2;
+                var r=new Runner{kind=i<2?Prey.Rabbit:i<3?Prey.Roadrunner:Prey.Lizard,root=new GameObject("Critter").transform,weave=i*1.7f}; r.root.SetParent(layers[0],false); int k=i%2;
                 if(r.kind==Prey.Rabbit) { r.rest=Keep("Rabbit False",()=>Critters.Rabbit(false),Vector3.zero,r.root); r.dash=Keep("Rabbit True",()=>Critters.Rabbit(true),Vector3.zero,r.root); r.dash.gameObject.SetActive(false); r.root.localScale=Vector3.one*1.15f; }
                 else if(r.kind==Prey.Roadrunner) r.rest=Keep("Bird Roadrunner",()=>Critters.Bird(Fowl.Roadrunner,false),Vector3.zero,r.root);
                 else { r.rest=Keep("Lizard "+k,()=>Critters.Lizard(k),Vector3.zero,r.root); r.root.localScale=Vector3.one*1.35f; }
@@ -301,10 +304,10 @@ namespace DryCreek
             foreach(var r in runners)
             {
                 bool lizard=r.kind==Prey.Lizard; float leash=lizard?20:66,gone=r.placed?Flat(r.at,pos):999; bool on=!(lizard && (ranch.Winter || light<.3f || Rain+Snow>.05f)) && !(r.kind==Prey.Roadrunner && (light<.2f || ranch.Winter));
-                if(gone>leash || !on) { if(r.placed) { r.placed=false; r.root.gameObject.SetActive(false); } }
+                if(gone>leash || !on) { if(r.placed) { r.placed=false; r.wait=Roll(25,110); r.root.gameObject.SetActive(false); } }
                 if(!r.placed)
                 {
-                    if(!on) continue; var at=lizard?Ahead(pos,8,17):Ahead(pos,26,48);
+                    r.wait-=dt; if(!on || r.wait>0) continue; var at=lizard?Ahead(pos,8,17):Ahead(pos,30,58);
                     if(!Open(at,!lizard) || lizard && Country.Lush(at.x,at.z)>.45f || r.kind==Prey.Roadrunner && Country.TrailDistance(at.x,at.z)>14 && Country.RoadDistance(at.x,at.z)>14) continue;
                     r.at=at; r.placed=true; r.fear=r.go=0; r.wait=Roll(1,4); float a=Roll(0,6.2832f); r.way=new(Mathf.Sin(a),0,Mathf.Cos(a)); r.root.gameObject.SetActive(true); r.root.position=OnGround(at.x,at.z); r.root.rotation=Quaternion.LookRotation(-r.way); continue;
                 }

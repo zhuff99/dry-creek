@@ -22,12 +22,12 @@ namespace DryCreek
         // Outdoor spots, in town coordinates, with the way a person there faces.
         public const int Outside=100,Away=-1;
         public static readonly (string name,float x,float z,int heading,string where)[] Spots={
-            ("well",11.1f,-13,270,"the well"),("well2",7.9f,-13,90,"the well"),("storebench",-24.5f,6.95f,180,"the store porch"),("jailbench",-39.4f,6.95f,180,"the jail porch"),("spur",-5.4f,6.6f,180,"the saloon porch"),("spurbench",-7.8f,6.95f,180,"the saloon porch"),
-            ("west",-34,.6f,90,"the west end"),("mid",-9.6f,1.4f,90,"Main Street"),("east",41,.8f,270,"the east end"),("corral",32.2f,-8.4f,180,"the corral"),("stable",17,-7.4f,180,"the livery stable"),("anvil",42.4f,8.7f,30,"the forge"),
-            ("bench",29,6.35f,0,"the carpenter's bench"),("platform",62.3f,12.4f,90,"the depot"),("platform2",62.8f,18.6f,90,"the depot"),("platform3",62.8f,23.8f,90,"the depot"),("yard",20.2f,23.9f,120,"the schoolyard"),("yard2",24.4f,24.4f,240,"the schoolyard"),("swing",28,27.9f,180,"the swing"),
-            ("hotelbench",23.9f,6.95f,180,"the hotel porch"),("hotelbench2",16.2f,6.95f,180,"the hotel porch"),("cafedoor",-7,-6.6f,0,"the kitchen door"),("gazette",-20.6f,-6.6f,0,"the Gazette"),("cafebench",-2.2f,-6.95f,0,"the kitchen porch"),("track",64.4f,-9.6f,90,"the track"),("track2",64.4f,1.2f,90,"the crossing"),
-            ("feeddock",46.2f,-6.5f,0,"the feed store"),("churchyard",13.6f,25.4f,250,"the churchyard"),("barberpole",-11.2f,6.5f,180,"the barber shop"),("docbench",-30.2f,-6.95f,0,"the doctor's porch"),("talk1",-16.6f,3.2f,90,"Main Street"),("talk2",-15.3f,3.2f,270,"Main Street"),("talk3",33.2f,-3.4f,90,"Main Street"),("talk4",34.5f,-3.4f,270,"Main Street"),
-            ("coach",64,22,90,"the train"),("coach2",64,13.5f,90,"the train"),("coach3",64,33,90,"the train"),("coach4",64,37.4f,90,"the train"),("tank",68.7f,32.6f,60,"the water tank"),("coop",-5.4f,27.9f,0,"the hen house"),("notice",-45.2f,6.7f,0,"the notice board")};
+            ("well",11.1f,-16,270,"the well"),("well2",7.9f,-16,90,"the well"),("storebench",-37.5f,8.95f,180,"the store porch"),("jailbench",-63.8f,8.95f,180,"the jail porch"),("spur",-8.3f,8.6f,180,"the saloon porch"),("spurbench",-10.7f,8.95f,180,"the saloon porch"),
+            ("west",-54,.8f,90,"the west end"),("mid",-14,1.6f,90,"Main Street"),("east",55,1,270,"the east end"),("corral",35.8f,-10.4f,180,"the corral"),("stable",20.6f,-9.4f,180,"the livery stable"),("anvil",57.6f,10.7f,30,"the forge"),
+            ("bench",37.4f,8.35f,0,"the carpenter's bench"),("platform",92.3f,12.4f,90,"the depot"),("platform2",92.8f,18.6f,90,"the depot"),("platform3",92.8f,23.8f,90,"the depot"),("yard",25.2f,38.4f,120,"the schoolyard"),("yard2",29.4f,38.9f,240,"the schoolyard"),("swing",33,42.4f,180,"the swing"),
+            ("hotelbench",26.9f,8.95f,180,"the hotel porch"),("hotelbench2",19.2f,8.95f,180,"the hotel porch"),("cafedoor",-8.2f,-8.6f,0,"the kitchen door"),("gazette",-32.2f,-8.6f,0,"the Gazette"),("cafebench",-3.4f,-8.95f,0,"the kitchen porch"),("track",94.4f,-9.6f,90,"the track"),("track2",94.4f,1.2f,90,"the crossing"),
+            ("feeddock",65.3f,-8.5f,0,"the feed store"),("churchyard",15,39.4f,250,"the churchyard"),("barberpole",-18.8f,8.5f,180,"the barber shop"),("docbench",-46.3f,-8.95f,0,"the doctor's porch"),("talk1",-26.6f,3.6f,90,"Main Street"),("talk2",-25.3f,3.6f,270,"Main Street"),("talk3",45.4f,-4,90,"Main Street"),("talk4",46.7f,-4,270,"Main Street"),
+            ("coach",94,22,90,"the train"),("coach2",94,13.5f,90,"the train"),("coach3",94,33,90,"the train"),("coach4",94,37.4f,90,"the train"),("tank",98.7f,32.6f,60,"the water tank"),("coop",-8.9f,41.4f,0,"the hen house"),("notice",-69.6f,8.7f,0,"the notice board")};
         static readonly Dictionary<string,int> places=new(){
             ["jail"]=0,["bank"]=1,["store"]=2,["barber"]=3,["saloon"]=4,["hotel"]=5,["carpenter"]=6,["smithy"]=7,["land"]=8,["doctor"]=9,["paper"]=10,["undertaker"]=11,["cafe"]=12,["tailor"]=14,["feed"]=15,["church"]=16,["school"]=17,["depot"]=18};
 
@@ -155,7 +155,7 @@ namespace DryCreek
                     if(shut[k]) continue; var p=Middle(k); int i=k%Wide,j=k/Wide; bool wall=false;
                     for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) if(i+a>=0 && i+a<Wide && j+b>=0 && j+b<Long && shut[(j+b)*Wide+i+a]) wall=true;
                     // Streets and walks are best. Yards, walls and the track are not.
-                    c[k]=(byte)(Math.Abs(p.X-Town.Rail)<1.9f?30:(Town.Street(p.X,p.Z)<.2f || Math.Abs(p.Z)<8 && Math.Abs(p.Z)>5.6f?10:17)+(wall?9:0));
+                    c[k]=(byte)(Math.Abs(p.X-Town.Rail)<1.9f?30:(Town.Street(p.X,p.Z)<.2f || Math.Abs(p.Z)<Town.Front && Math.Abs(p.Z)>Town.Front-Town.Walk-.1f?10:17)+(wall?9:0));
                 }
                 cost=c;
             }
@@ -220,7 +220,7 @@ namespace DryCreek
 
         public struct Now { public V at; public float heading,speed; public Act act; public int stop,lot,next; public bool walking,away; }
         // Yards walked in one minute on the clock. A person covers about 2 a second.
-        public const float Pace=1.4f;
+        public const float Pace=1.85f;
         public static Now At(int who,float minutes,bool sunday=false,float pace=Pace)
         {
             var p=All[who]; var plan=sunday?p.sunday:p.plan; float m=minutes>=1440?minutes-1440:minutes; int k=-1;

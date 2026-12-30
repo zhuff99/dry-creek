@@ -210,9 +210,10 @@ Shader "DryCreek/Frontier"
                 {
                     float2 uv=w.xz;
                     float broad=Fbm(uv*.21), mid=Noise(uv*4.7), fine=Noise(uv*21);
-                    float road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),abs(uv.y+17))));
+                    // The cross lane only runs through the old home ranch.
+                    float lane=max(abs(uv.y+17),abs(uv.x)-29.6),road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),lane)));
                     // Trails fray into the sand instead of ending on a ruled line.
-                    float edge=ranch?min(abs(uv.y)-.95,min(uv.y>0?max(abs(uv.x)-.85,uv.y-7.9):max(abs(uv.x)-.48,-37-uv.y),
+                    float edge=ranch?min(abs(uv.y)-.95,min(uv.y>0?max(abs(uv.x)-.85,uv.y-7.9):max(abs(uv.x)-.48,-RANCH_SOUTH-1-uv.y),
                         max(abs(uv.y+17)-.48,abs(uv.x)-30))):land.r;
                     float ragged=edge+(Noise(uv*2.7+11)-.5)*.34+(fine-.5)*.16;
                     float3 trail=float3(.846,.509,.198),sand=float3(.708,.356,.120);
@@ -226,7 +227,7 @@ Shader "DryCreek/Frontier"
                     {
                         float patchiness=sin(uv.x*.52+sin(uv.y*.77))+cos(uv.y*.68+sin(uv.x*.41))+.64*sin(uv.x*2.0+uv.y*1.36);
                         // Grass thins out toward the red rock and stays off the tracks.
-                        float lush=land.g*(ranch?smoothstep(.75,2,abs(uv.y))*smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17)):smoothstep(-.1,1.1,edge));
+                        float lush=land.g*(ranch?smoothstep(.75,2,abs(uv.y))*smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,lane):smoothstep(-.1,1.1,edge));
                         float dry=smoothstep(0,1,land.b+(broad-.5)*1.2*saturate(land.b*8));
                         lush*=1-.85*dry;
                         albedo=lerp(albedo,albedo*float3(1.04,.68,.55),dry*.8);

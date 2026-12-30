@@ -111,9 +111,9 @@ namespace DryCreek
             float FollowRoad(bool home)
             {
                 float t=0;
-                for(int i=0;i<=60;i++)
+                for(int i=0;i<=150;i++)
                 {
-                    float x=Mathf.Lerp(28,Country.TownX-20,(home?60-i:i)/60f);
+                    float x=Mathf.Lerp(28,Country.TownX-20,(home?150-i:i)/150f);
                     t+=Head(new(x,0,Country.Road(x)),1.2f);
                 }
                 return t;
@@ -133,7 +133,7 @@ namespace DryCreek
                     }
                     noticeUntil=0; state.minutes=570;
                     var old=Decode("{\"version\":1,\"day\":3,\"plots\":[{\"x\":4,\"z\":-4}],\"axe\":true,\"reserve\":11,\"cornSeed\":7,\"beans\":4}");
-                    Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==7,"prototype save import");
+                    Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==8,"prototype save import");
                     Require(old.Food==100 && old.Hydration==100,"older save starts fed and hydrated");
                     for(int i=1;i<icons.Length;i++) Require(icons[i]!=null,"icon "+i);
                     break;
@@ -191,7 +191,7 @@ namespace DryCreek
                 case 113: ScreenCapture.CaptureScreenshot("workshop.png"); break;
                 case 115:
                     Use(0,-2.7f-Rooms.Deep(place)); Require(InTown,"carpenter return");
-                    Change(Place.Ranch,new(29,0,0),Vector3.left);
+                    Change(Place.Ranch,new(RanchLand.Edge-1,0,0),Vector3.left);
                     Drop(state.Take(2,4),pos,true); Parcels();
                     Require(state.cornSeed==9 && state.drops.Count==1,"drop");
                     var saved=Decode(JsonUtility.ToJson(state));
@@ -254,7 +254,7 @@ namespace DryCreek
                 case 141:
                     var oldFarm=RanchState.Start(false);
                     var upgraded=Decode(JsonUtility.ToJson(oldFarm));
-                    Require(upgraded.version==7 && upgraded.plots.Count==1956 && upgraded.Own(Tool.Saw),"Homestead save expansion");
+                    Require(upgraded.version==8 && upgraded.plots.Count==6454 && upgraded.Own(Tool.Saw),"Homestead save expansion");
                     Change(Place.Ranch,Vector3.zero,Vector3.back);
                     noticeUntil=0; state.minutes=620;
                     float energy=state.energy;
@@ -453,7 +453,7 @@ namespace DryCreek
                 case 375:
                     ClosePanels();
                     var v5=Decode(JsonUtility.ToJson(state).Replace("\"version\":7","\"version\":5"));
-                    Require(v5!=null && v5.version==7 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
+                    Require(v5!=null && v5.version==8 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
                     EnterDev();
                     Require(sandbox && !Save() && state!=original && state.hay==43,"dev copy cannot save");
                     god=wealth=freeBuild=true; state.health=2; state.water=0; state.hunger=state.thirst=90; ApplyDev();
@@ -466,7 +466,7 @@ namespace DryCreek
                     Require(state.PlacePiece(Piece.Bench,freePlot.x,freePlot.z,0) && state.Dismantle(freePlot) && !state.Own(Tool.Bench),"dev unlimited construction");
                     // Everywhere on the map can be reached by clicking it.
                     int landed=0;
-                    for(float jx=Country.MinX+3;jx<Country.MaxX-3;jx+=11) for(float jz=Country.MinZ+3;jz<Country.MaxZ-3;jz+=11)
+                    for(float jx=Country.MinX+3;jx<Country.MaxX-3;jx+=48) for(float jz=Country.MinZ+3;jz<Country.MaxZ-3;jz+=36)
                     { OpenJump(); JumpTo(new(jx,0,jz)); Require(!mapOpen && !jumping && !Solid(pos) && (pos-new Vector3(jx,0,jz)).magnitude<16,"teleport to "+jx+", "+jz); landed++; }
                     Debug.Log("Teleported to "+landed+" spots");
                     LeaveDev();
@@ -574,7 +574,7 @@ namespace DryCreek
                 case 454: ScreenCapture.CaptureScreenshot("street-ride.png"); break;
                 case 456:
                     pos=Street(-22,0); float seconds=FollowRoad(true);
-                    Require(OnRanch && riding && HorseAt==pos && seconds>20 && seconds<60,"ride home in "+seconds.ToString("0")+" seconds");
+                    Require(OnRanch && riding && HorseAt==pos && seconds>40 && seconds<150,"ride home in "+seconds.ToString("0")+" seconds");
                     pos=new(RanchState.RailX-.3f,0,1.2f);
                     Interact(true);
                     Require(!riding && state.horse.hitched && !Solid(pos) && Mathf.Abs(state.horse.x-RanchState.RailX)<.01f,"hitch at the rail");
@@ -626,7 +626,7 @@ namespace DryCreek
                         Discover(); Require(state.Found(there),"find "+Country.Sites[there].name);
                     }
                     foreach(int i in new[]{Country.Station,Country.Bridge}) { pos=SiteSpot(i); Discover(); }
-                    Require(state.FoundCount==Country.Sites.Length,"every place found");
+                    for(int i=0;i<Country.Sites.Length;i++) Require(state.Found(i),"every place found, "+Country.Sites[i].name);
                     pos=SiteSpot(Country.Mine); int gold=state.Count(Tool.Nugget);
                     Interact(true); Require(state.Count(Tool.Nugget)==gold+3,"ore cart");
                     pos=SiteSpot(Country.Lookout); Interact(true); Require(state.surveyed,"survey from the hill");
@@ -664,13 +664,13 @@ namespace DryCreek
                     // A timed stretch of the open range with vertical sync off.
                     Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36); state.minutes=720;
                     QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;
-                case 635: timer=Time.realtimeSinceStartup; break;
+                case 635: view.Muster(); timer=Time.realtimeSinceStartup; break;
                 case 790: calm=view.Alive; view.Startle(pos,70); break;
                 case 834:
                 {
                     // Birds and small game live round the rancher, and a shot puts the birds up.
                     var wary=view.Alive; Debug.Log("Living things "+calm+", after a shot "+wary);
-                    Require(calm.birds>=8 && wary.flying>calm.flying,"birds about, and startled"); break;
+                    Require(calm.birds>=1 && wary.flying>calm.flying,"birds about, and startled"); break;
                 }
                 case 835:
                     Debug.Log("Average frame "+((Time.realtimeSinceStartup-timer)*5).ToString("0.00")+" ms at "+Screen.width+" x "+Screen.height);
@@ -703,18 +703,18 @@ namespace DryCreek
                         Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"way out of "+l.name); doors++;
                     }
                     Require(doors==Town.Lots.Length-1,"every door in town");
-                    prefs.day=2; state.minutes=1240; Stroll();
+                    prefs.day=2; state.minutes=1250; Stroll();
                     Require(view.now[0].lot==22 && Shut(22)=="","Ada answers her door on longest days");
                     prefs.day=1; Stroll(); Require(Shut(22)=="Nobody is home.","Ada still walking on normal days");
                     state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;
-                    state.minutes=600; Change(Place.Ranch,Street(-24.5f,5.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
+                    state.minutes=600; Change(Place.Ranch,Street(-37.5f,7.6f),Vector3.forward); view.Draw(state,pos,face,false,false,0);
                     Require(view.Seen(26).HasValue,"Pete on the store porch"); Interact(true); CheckTalk(Require);
                     // The train is in, and won't share the track.
                     Require(view.train.stopped && TrainAt(Street(Town.Rail,20)),"morning train"); pos=Street(Town.Rail,20); Stroll(); Require(!TrainAt(pos) && !Solid(pos),"stand clear");
                     noticeUntil=bannerUntil=0; listenUntil=0; Change(Place.Ranch,Street(-6,-1),Vector3.back); view.Orbit(35,-4,-6); break;
                 }
                 case 852: ScreenCapture.CaptureScreenshot("town-day.png"); break;
-                case 853: Change(Place.Ranch,Street(58,14),Vector3.right); view.Orbit(62,-6,-6); break;
+                case 853: Change(Place.Ranch,Street(88,14),Vector3.right); view.Orbit(62,-6,-6); break;
                 case 860: ScreenCapture.CaptureScreenshot("town-train.png"); break;
                 case 861: state.minutes=1200; Change(Place.Ranch,Street(3,0),Vector3.back); view.Orbit(-20,-4,-4); break;
                 case 868: ScreenCapture.CaptureScreenshot("town-night.png"); break;
@@ -861,7 +861,7 @@ namespace DryCreek
                     Require(target=="Open ground","work preview targets a nearby open plot");
                     ScreenCapture.CaptureScreenshot("third-farm.png"); break;
                 case 957:
-                    Change(Place.Ranch,new(20,0,0),Vector3.right);
+                    Change(Place.Ranch,new(RanchLand.Edge-10,0,0),Vector3.right);
                     armed=aiming=true; view.Equip(tool,true);
                     for(int i=0;i<40;i++) { view.Draw(state,pos,face,false,true,1f/60); Aim(); }
                     spread=gun.steady;

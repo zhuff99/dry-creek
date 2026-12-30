@@ -121,7 +121,7 @@ namespace DryCreek
                     game.drops.Add(new Loose { stack=ReadItem(item,game),area=(Place)index,
                         x=index==0?-4.6f:index==2?-19:0,z=index==0?.26f:index==2?0:-2.41f });
             }
-            game.ExpandRanch();
+            game.ExpandRanch(); game.version=8;
             return game;
         }
     }

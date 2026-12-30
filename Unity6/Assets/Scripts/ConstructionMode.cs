@@ -64,7 +64,7 @@ namespace DryCreek
             }
             var dir=Quaternion.Euler(0,angle,0);
             focus+=dir*Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1)*dt*(Shift?19:9);
-            focus.x=Mathf.Clamp(focus.x,-30,30); focus.z=Mathf.Clamp(focus.z,-36,8);
+            focus.x=Mathf.Clamp(focus.x,-RanchLand.Edge,RanchLand.Edge); focus.z=Mathf.Clamp(focus.z,RanchLand.South,RanchLand.North);
             if(Input.GetKeyDown(KeyCode.C)) { if(shelf==3) HomeView(); else { focus=pos; angle=-8; } }
             if(Input.GetKey(KeyCode.Q)) angle-=dt*70;
             if(Input.GetKey(KeyCode.E)) angle+=dt*70;

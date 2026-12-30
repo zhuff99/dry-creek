@@ -66,7 +66,7 @@ Follow the road east to town. The **livery corral** is beside the red livery sta
 
 ## The country
 
-The ranch and the town of Dry Creek share one open map with no loading in between. The road leaves the east gate, crosses the creek on a plank bridge, passes Halfway Station and reaches Main Street about **270 paces** later. Trails branch off to eleven places. Signs at the turnings point the way.
+The ranch and the town of Dry Creek share one open map, about 900 by 390 paces, with no loading in between. The ranch is 100 paces wide, and most of it is wild until you clear it. The road leaves the east gate, crosses the creek on a plank bridge, passes Halfway Station and reaches Main Street about **500 paces** later. Trails branch off to eleven places. Signs at the turnings point the way.
 
 - **Finding places.** Ride close to a place to add it to your map. Some hold one thing worth taking. Press **E** where the prompt appears. Gold nuggets and an old watch sell at the general store.
 - **Lookout Hill** marks every place on the map. Gus at the **Prospector's Camp** has a few hints, and you can **pan for gold** in the creek beside him once a day. A soak in the **Hot Spring** restores health and energy once a day and takes an hour.

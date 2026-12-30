@@ -78,7 +78,7 @@ namespace DryCreek
             bullet.Box(0,0,.5f,.028f,.028f,1,0xffda83);
             tracer=Make("Shot",bullet,Vector3.zero,null,2);
             tracer.gameObject.SetActive(false);
-            foreach(var p in state.plots) Refresh(p);
+            Sow(); foreach(var p in state.plots) Refresh(p);
             scratches=Make("Claw marks",new Model(),new(-4.6f,0,2.385f));
             Damage(state.damage); Lamps();
             player=new GameObject("Rancher").transform;
@@ -242,7 +242,7 @@ namespace DryCreek
 
         public void Refresh(Plot p)
         {
-            if(!p.tilled && p.obstacle==Obstacle.None && p.piece==Piece.None && !tiles.ContainsKey(p)) return;
+            if(Rooted(p) || !p.tilled && p.obstacle==Obstacle.None && p.piece==Piece.None && !tiles.ContainsKey(p)) return;
             if(!tiles.TryGetValue(p,out Transform tile))
             {
                 tile=Make("Plot "+p.x+", "+p.z,FarmModels.Tile(p,ranch),Spot(p));
@@ -416,7 +416,7 @@ namespace DryCreek
             DressRancher();
             if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
             if(!outdoors) return;
-            DrawCountry(light,pos,dt); DrawWild(light,pos,dt);
+            DrawCountry(light,pos,dt); DrawWildGround(pos,preview); DrawWild(light,pos,dt);
             // Nobody can see the windmill from town.
             if(Country.RanchDistance(pos.x,pos.z)>110) return;
             DrawPastures(dt);

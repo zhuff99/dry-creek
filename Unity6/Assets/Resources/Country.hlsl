@@ -15,7 +15,7 @@ float4 Land(float2 at)
 // Country.CreekLine, repeated.
 float CreekLine(float x)
 {
-    return 10.5-72*smoothstep(58,196,x)+2.2*sin(x*.07)*smoothstep(45,70,x);
+    return 10.5-130*smoothstep(96,360,x)+6*sin(x*.037)*smoothstep(66,120,x);
 }
 // Signed distance from the middle of the creek.
 float Creek(float2 at)
@@ -23,7 +23,10 @@ float Creek(float2 at)
     float slope=CreekLine(at.x+.5)-CreekLine(at.x-.5);
     return (at.y-CreekLine(at.x))/sqrt(1+slope*slope);
 }
-bool OnRanch(float2 at) { return abs(at.x)<30.7 && at.y>-36.7 && at.y<8.4; }
+// RanchLand.Edge and South, repeated.
+#define RANCH_EDGE 50.0
+#define RANCH_SOUTH 66.0
+bool OnRanch(float2 at) { return abs(at.x)<RANCH_EDGE+.7 && at.y>-RANCH_SOUTH-.7 && at.y<8.4; }
 
 float Hash(float2 uv)
 {

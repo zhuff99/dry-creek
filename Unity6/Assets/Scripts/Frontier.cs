@@ -12,22 +12,22 @@ namespace DryCreek
         {
             var m = new Model();
             // Level ground inside the fences. Country draws the rest, creek bed included.
-            m.Box(0,-0.6f,-15,65,1.2f,45,0xdba161);
+            const float over=RanchLand.Edge+2.5f,low=RanchLand.South-1.5f; m.Box(0,-0.6f,(7.5f+low)/2,over*2,1.2f,7.5f-low,0xdba161);
             for (int side=-1; side<=1; side+=2)
             {
-                for (int i=0;i<100;i++)
+                for (int i=0;i<156;i++)
                 {
-                    float x=m.Rand(-32,32), z=10.5f+side*m.Rand(1.78f,2.25f);
+                    float x=m.Rand(-over+.5f,over-.5f), z=10.5f+side*m.Rand(1.78f,2.25f);
                     Stones.Lay(m,x,-0.18f,z,m.Rand(.25f,.7f),m.Rand(.22f,.5f),.38f,i%2==0?0xaa795c:0xbf8659);
                     if(i%4==0) Grass(m,x,z+side*.3f,1.8f,0x78954e);
                 }
             }
             // Wagon trail and dusty tracks.
-            m.Box(0,.006f,0,65,.018f,1.9f,0xedbd7b);
+            m.Box(0,.006f,0,over*2,.018f,1.9f,0xedbd7b);
             m.Box(0,.012f,3.35f,1.7f,.014f,8.3f,0xedbd7b);
-            for (int i=0;i<148;i++)
+            for (int i=0;i<240;i++)
             {
-                m.Box(m.Rand(-31,31),.021f,(i%2==0?.57f:-.57f)+m.Rand(-.046f,.046f),
+                m.Box(m.Rand(-over+1.5f,over-1.5f),.021f,(i%2==0?.57f:-.57f)+m.Rand(-.046f,.046f),
                     m.Rand(.15f,1.3f),.01f,m.Rand(.027f,.095f),0xd7a069);
             }
             BackForty(m);
@@ -69,14 +69,16 @@ namespace DryCreek
         {
             const int e=RanchLand.Edge, south=RanchLand.South;
             m.Box(0,.006f,south*.5f,.96f,.017f,-south,0xe9b873);
-            m.Box(0,.006f,RanchLand.Cross,e*2,.017f,.96f,0xe9b873);
-            for(int i=0;i<3800;i++)
+            m.Box(0,.006f,RanchLand.Cross,RanchLand.HomeEdge*2,.017f,.96f,0xe9b873);
+            for(int i=0;i<8200;i++)
             {
-                float x=m.Rand(-31,31), z=m.Rand(-37,8);
+                float x=m.Rand(-e-1,e+1), z=m.Rand(south-1,8);
+                // Trodden bare near home, and rougher where nobody has been.
+                if(i%3==0 && !RanchLand.Home(x,z)) continue;
                 if(RanchLand.Shore(x,z)<1.3f) continue;
                 float w=m.Rand(.055f,.29f);
                 m.Rock(x,.016f,z,w,.012f,w*.67f,i%3==0?0xc99454:0xe6bf71,5);
-                if(Math.Abs(x)<.91f || Math.Abs(z)<1 || Math.Abs(z-RanchLand.Cross)<.82f) continue;
+                if(Math.Abs(x)<.91f || Math.Abs(z)<1 || Math.Abs(z-RanchLand.Cross)<.82f && Math.Abs(x)<RanchLand.HomeEdge) continue;
                 // Low ground cover stays below planted soil. Tall growth belongs to clearable cells.
                 // Lush in the grove and the south pasture, sparse on the open flats.
                 bool meadow=x<-7 || z<-10;
@@ -85,8 +87,8 @@ namespace DryCreek
             for(int side=-1;side<=1;side+=2)
             {
                 for(int i=south;i<8;i+=2)
-                    if(side<0 || i>=2 || i< -2) RangeFence(m,side*30.64f,i,side*30.64f,i+2);
-                for(int i=1;i<15;i++) RangeFence(m,i*2*side,-36.64f,(i+1)*2*side,-36.64f);
+                    if(side<0 || i>=2 || i< -2) RangeFence(m,side*RanchLand.Fence,i,side*RanchLand.Fence,i+2);
+                for(int i=1;i<e/2;i++) RangeFence(m,i*2*side,RanchLand.Gate,(i+1)*2*side,RanchLand.Gate);
             }
             // A low bank of sandstone, reeds, flowering pads and a small plank landing.
             m.offset=P(RanchLand.PondX,0,RanchLand.PondZ);

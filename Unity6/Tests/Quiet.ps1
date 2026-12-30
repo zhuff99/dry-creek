@@ -1,5 +1,5 @@
 # Runs a build where nobody can see or hear it: on its own hidden desktop, so it can't take the focus, and muted by the game's -homeCheck.
-param([Parameter(Mandatory)][string]$Exe,[string]$Arguments = '',[int]$Seconds = 100)
+param([Parameter(Mandatory)][string]$Exe,[string]$Arguments = '',[int]$Seconds = 220)
 if (-not ('Quiet' -as [type])) { Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;

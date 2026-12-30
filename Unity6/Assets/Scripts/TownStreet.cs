@@ -11,13 +11,13 @@ namespace DryCreek
         public enum Prop { Barrels,Crates,Bench,Trough,Buggy,Freight,Coffins,Sawhorse,Sacks,Luggage,Hay,Laundry,Garden,Coop,Stocks,Swing,Notice }
         // w and d are half the ground each one takes up. Zero can be walked through.
         public static readonly (Prop kind,float x,float z,int turn,float w,float d)[] Props={
-            (Prop.Barrels,-17.8f,7.25f,0,.75f,.4f),(Prop.Crates,-25.9f,7.2f,0,.6f,.45f),(Prop.Bench,-24.5f,7.35f,0,.85f,.3f),(Prop.Bench,-39.4f,7.35f,0,.85f,.3f),(Prop.Notice,-45.2f,7.5f,0,.5f,.2f),(Prop.Barrels,4.9f,7.25f,0,.75f,.4f),(Prop.Bench,-7.8f,7.35f,0,.85f,.3f),(Prop.Bench,23.9f,7.35f,0,.85f,.3f),(Prop.Bench,16.2f,7.35f,0,.85f,.3f),
-            (Prop.Sawhorse,29,7.1f,0,1.05f,.4f),(Prop.Barrels,45.6f,7.3f,0,.75f,.4f),(Prop.Bench,-30.2f,-7.35f,180,.85f,.3f),(Prop.Coffins,-16.6f,-7.45f,180,1,.35f),(Prop.Bench,-2.2f,-7.35f,180,.85f,.3f),(Prop.Barrels,-8.2f,-7.3f,180,.6f,.4f),(Prop.Sacks,43.5f,-7.25f,180,.95f,.45f),(Prop.Crates,48.7f,-7.2f,180,.6f,.45f),
-            (Prop.Trough,-13.6f,-4.7f,0,1.1f,.4f),(Prop.Trough,-24,4.6f,0,1.1f,.4f),(Prop.Trough,32.6f,4.6f,0,1.1f,.4f),(Prop.Buggy,-40,-3.3f,0,1.7f,.9f),(Prop.Freight,49.2f,2.9f,0,2.3f,1.1f),(Prop.Hay,24.6f,-17.6f,0,1.2f,.9f),(Prop.Freight,53,-9.6f,90,1.1f,2.3f),
-            (Prop.Luggage,62.2f,9.6f,0,.85f,.5f),(Prop.Bench,60.7f,21.4f,270,.3f,.85f),(Prop.Crates,60.9f,25.6f,0,.6f,.6f),(Prop.Barrels,60.8f,28.6f,90,.4f,.75f),(Prop.Freight,56.6f,27.6f,0,2.3f,1.1f),
-            (Prop.Laundry,-3.6f,-34.2f,0,0,0),(Prop.Laundry,-13.4f,34.6f,0,0,0),(Prop.Laundry,75.2f,20.6f,90,0,0),(Prop.Laundry,20.5f,-34.6f,0,0,0),
-            (Prop.Garden,-25.6f,29.6f,0,0,0),(Prop.Garden,40,28.4f,0,0,0),(Prop.Garden,-14.4f,28.4f,0,0,0),(Prop.Garden,-19.4f,-28,0,0,0),(Prop.Garden,-38.6f,-27.6f,0,0,0),(Prop.Garden,31.8f,-27.6f,0,0,0),(Prop.Garden,75.6f,8.6f,0,0,0),
-            (Prop.Coop,-5.4f,29.4f,0,.9f,.7f),(Prop.Coop,22,-28.6f,0,.9f,.7f),(Prop.Swing,28.6f,29.4f,0,1.6f,.5f),(Prop.Stocks,15.6f,24.6f,0,1.1f,.35f)};
+            (Prop.Barrels,-30.8f,9.25f,0,.75f,.4f),(Prop.Crates,-38.9f,9.2f,0,.6f,.45f),(Prop.Bench,-37.5f,9.35f,0,.85f,.3f),(Prop.Bench,-63.8f,9.35f,0,.85f,.3f),(Prop.Notice,-69.6f,9.5f,0,.5f,.2f),(Prop.Barrels,2,9.25f,0,.75f,.4f),(Prop.Bench,-10.7f,9.35f,0,.85f,.3f),(Prop.Bench,26.9f,9.35f,0,.85f,.3f),(Prop.Bench,19.2f,9.35f,0,.85f,.3f),
+            (Prop.Sawhorse,37.4f,9.1f,0,1.05f,.4f),(Prop.Barrels,60.8f,9.3f,0,.75f,.4f),(Prop.Bench,-46.3f,-9.35f,180,.85f,.3f),(Prop.Coffins,-22.9f,-9.45f,180,1,.35f),(Prop.Bench,-3.4f,-9.35f,180,.85f,.3f),(Prop.Barrels,-9.4f,-9.3f,180,.6f,.4f),(Prop.Sacks,62.6f,-9.25f,180,.95f,.45f),(Prop.Crates,67.8f,-9.2f,180,.6f,.45f),
+            (Prop.Trough,-19.9f,-6.7f,0,1.1f,.4f),(Prop.Trough,-37,6.6f,0,1.1f,.4f),(Prop.Trough,41,6.6f,0,1.1f,.4f),(Prop.Buggy,-62,-5.3f,0,1.7f,.9f),(Prop.Freight,64.4f,4.9f,0,2.3f,1.1f),(Prop.Hay,28.2f,-19.6f,0,1.2f,.9f),(Prop.Freight,72.1f,-11.6f,90,1.1f,2.3f),
+            (Prop.Luggage,92.2f,9.6f,0,.85f,.5f),(Prop.Bench,90.7f,21.4f,270,.3f,.85f),(Prop.Crates,90.9f,25.6f,0,.6f,.6f),(Prop.Barrels,90.8f,28.6f,90,.4f,.75f),(Prop.Freight,84,29.6f,0,2.3f,1.1f),
+            (Prop.Laundry,-4.8f,-48.7f,0,0,0),(Prop.Laundry,-16.9f,48.1f,0,0,0),(Prop.Laundry,110.2f,24.6f,90,0,0),(Prop.Laundry,24.5f,-49.6f,0,0,0),
+            (Prop.Garden,-38.1f,43.6f,0,0,0),(Prop.Garden,57.5f,41.4f,0,0,0),(Prop.Garden,-17.9f,41.9f,0,0,0),(Prop.Garden,-25.6f,-43.5f,0,0,0),(Prop.Garden,-55.6f,-42.6f,0,0,0),(Prop.Garden,40.8f,-42.6f,0,0,0),(Prop.Garden,110.6f,12.6f,0,0,0),
+            (Prop.Coop,-8.9f,42.9f,0,.9f,.7f),(Prop.Coop,26,-43.6f,0,.9f,.7f),(Prop.Swing,33.6f,43.9f,0,1.6f,.5f),(Prop.Stocks,16.4f,38.6f,0,1.1f,.35f)};
 
         // The parts share nothing, so they can be made side by side. The last ones are the railroad.
         public const int StreetParts=6;
@@ -51,7 +51,7 @@ namespace DryCreek
                 }
                 float edge=north?k.z0:k.z1; m.Box((k.x0+k.x1)/2,Town.WalkHeight-.09f,edge,k.x1-k.x0,.12f,.07f,Raw);
             }
-            foreach(var (x,z) in Town.Lamps) if(z>0==north && x<59) Lamp(m,x,z,0);
+            foreach(var (x,z) in Town.Lamps) if(z>0==north && x<Town.PlatformWest-1) Lamp(m,x,z,0);
             foreach(var r in Town.Rails) if(r.z>0==north) HorseModels.Rail(m,r.x,r.z);
             // Steps where the side streets leave the walk.
             foreach(var l in Town.Lots)
@@ -60,14 +60,14 @@ namespace DryCreek
                 var s=l.At(0,Town.Walk+.2f); m.Box(s.x,.05f,s.z,1.7f,.1f,.42f,Raw);
             }
             // Loose stones, tracks and dung swept to the edges.
-            for(int i=0;i<520;i++)
+            for(int i=0;i<900;i++)
             {
-                float x=m.Rand(-49,58),z=(north?1:-1)*m.Rand(.2f,5.4f);
+                float x=m.Rand(-73,88),z=(north?1:-1)*m.Rand(.2f,7.4f);
                 m.Rock(x,.012f,z,m.Rand(.03f,.16f),.016f,.06f,i%3==0?0xc2a27a:i%3==1?0xb18558:0xdcc096,5);
             }
             if(north) return;
             // Ruts down the middle.
-            for(int s=-1;s<=1;s+=2) for(int k=0;k<2;k++) for(float x=-50;x<64;x+=1.5f)
+            for(int s=-1;s<=1;s+=2) for(int k=0;k<2;k++) for(float x=-74;x<94;x+=1.5f)
             {
                 float a=s*(1.5f+k*1.45f)+.22f*(float)Math.Sin(x*.13f+k+s),b=s*(1.5f+k*1.45f)+.22f*(float)Math.Sin((x+1.5f)*.13f+k+s);
                 m.Plank(P(x,.006f,a-.07f),P(x+1.5f,.006f,b-.07f),P(x+1.5f,.006f,b+.07f),P(x,.006f,a+.07f),0xb98a58,V.UnitY);
@@ -93,7 +93,7 @@ namespace DryCreek
 
         static void Place(Model m,int index)
         {
-            var p=Props[index]; int first=m.points.Count; float foot=0; foreach(var k in Town.Decks) if(p.x>k.x0 && p.x<k.x1 && p.z>k.z0 && p.z<k.z1) foot=k.h; if(p.x>60 && p.x<64.1f && p.z>5) foot=Town.PlatformHeight;
+            var p=Props[index]; int first=m.points.Count; float foot=0; foreach(var k in Town.Decks) if(p.x>k.x0 && p.x<k.x1 && p.z>k.z0 && p.z<k.z1) foot=k.h; if(p.x>Town.PlatformWest && p.x<Town.PlatformEast && p.z>5) foot=Town.PlatformHeight;
             switch(p.kind)
             {
                 case Prop.Barrels: Barrel(m,-.38f,0,.86f,0x7d5638,foot); Barrel(m,.34f,.06f,.8f,0x8b6646,foot); break;
@@ -146,22 +146,22 @@ namespace DryCreek
             foreach(float z in new[]{-6.6f,6.0f}) { float a=x+(z<0?-3.2f:3.2f); m.Post(a,z,0,2.9f,.08f,0xe4ded0,8); foreach(int s in new[]{-1,1}) m.Box(a,2.45f,z-.07f,1.9f,.24f,.05f,0xe4ded0,0,0,s*28); Lettering.Write(m,"RAILROAD",(u,y,o)=>P(a+u*.88f,y+u*.47f,z-.1f-o),0,2.45f,.15f,1.5f,Ink); m.Box(a,2.45f,z-.09f,1.86f,.22f,.03f,0xe4ded0,0,0,28); }
             Railroad.Tunnel(m,Railroad.NorthMouth,1,(a,b)=>Country.Lie(Country.TownX+a,Country.TownZ+b)); Railroad.Tunnel(m,Railroad.SouthMouth,-1,(a,b)=>Country.Lie(Country.TownX+a,Country.TownZ+b));
             // Telegraph line.
-            const float wire=Town.Rail+4.4f; for(float z=-118;z<82;z+=22)
+            const float wire=Town.Rail+4.4f; for(float z=Town.FirstPole;z<Town.LastPole;z+=22)
             {
                 float land=Country.Lie(Country.TownX+wire,Country.TownZ+z); m.Post(wire,z,land-.05f,5.6f,.11f,0x6d5440,9,.75f); m.Box(wire,land+5.1f,z,1.5f,.12f,.1f,0x6d5440); foreach(int s in new[]{-1,1}) m.Post(wire+s*.6f,z,land+5.15f,.15f,.045f,0x7fb0a8,7);
-                if(z+22>=82) continue; float next=Country.Lie(Country.TownX+wire,Country.TownZ+z+22);
+                if(z+22>=Town.LastPole) continue; float next=Country.Lie(Country.TownX+wire,Country.TownZ+z+22);
                 foreach(int s in new[]{-1,1}) for(int k=0;k<8;k++) { float A(float t) => land+(next-land)*t+5.27f-1.9f*t*(1-t); float a=k/8f,b=(k+1)/8f; m.Rod(P(wire+s*.6f,A(a),z+22*a),P(wire+s*.6f,A(b),z+22*b),.014f,.014f,Ink,4); }
             }
         }
 
         static void Platform(Model m)
         {
-            const float h=Town.PlatformHeight; float x0=60,x1=64.1f,z0=3.6f,z1=42,mid=(x0+x1)/2;
+            const float h=Town.PlatformHeight; const float x0=Town.PlatformWest,x1=Town.PlatformEast-.05f,z0=Town.PlatformSouth,z1=Town.PlatformNorth; float mid=(x0+x1)/2;
             m.Box(mid,h/2-.03f,(z0+z1)/2,x1-x0-.06f,h-.06f,z1-z0-4.6f,Mix(Old,Ink,.45f));
             int n=(int)((z1-z0)/.3f); float w=(z1-z0)/n;
             for(int i=0;i<n;i++) { float z=z0+(i+.5f)*w,y=h*Math.Min(1,Math.Min(z-z0,z1-z)/2.2f),tilt=z-z0<2.2f?-10.8f:z1-z<2.2f?10.8f:0; m.Box(mid,y-.03f,z,x1-x0,.06f,w-(tilt==0?.016f:-.01f),Worn(m,Pale,.35f),tilt); }
             for(float z=z0+2.6f;z<z1-2;z+=2.3f) m.Box(x1-.05f,h/2,z,.16f,h,.16f,Raw);
-            foreach(var (x,z) in Town.Lamps) if(x>59) Lamp(m,x,z,h);
+            foreach(var (x,z) in Town.Lamps) if(x>Town.PlatformWest-1) Lamp(m,x,z,h);
             // Water tank for the engines.
             const float tx=Town.TankX,tz=Town.TankZ; foreach(int s in new[]{-1,1}) foreach(int t in new[]{-1,1}) { m.Box(tx+s*1.2f,1.75f,tz+t*1.2f,.26f,3.5f,.26f,0x6d5440); m.Box(tx+s*1.2f,.06f,tz+t*1.2f,.5f,.16f,.5f,0x9a8c7c); }
             foreach(int s in new[]{-1,1}) { Beam(m,P(tx-1.2f,.4f,tz+s*1.2f),P(tx+1.2f,3.2f,tz+s*1.2f),.12f,.12f,0x6d5440); Beam(m,P(tx+1.2f,.4f,tz+s*1.2f),P(tx-1.2f,3.2f,tz+s*1.2f),.12f,.12f,0x6d5440); Beam(m,P(tx+s*1.2f,.4f,tz-1.2f),P(tx+s*1.2f,3.2f,tz+1.2f),.12f,.12f,0x6d5440); m.Box(tx+s*1.2f,3.5f,tz,.3f,.26f,3.6f,0x6d5440); }

@@ -21,10 +21,16 @@ $models += "$project/Assets/Scripts/Conversations.cs"
 $models += "$project/Assets/Scripts/Outfit.cs"
 $models += "$project/Assets/Scripts/Garments.cs"
 $models += "$project/Assets/Scripts/Critters.cs"
+$models += "$project/Assets/Scripts/OldMap.cs"
 & $runtime $compiler /nologo /nostdlib /langversion:9 $refs "/out:$out/StateChecks.exe" $models "$PSScriptRoot/StateChecks.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-& "$mono/bin/mono.exe" "$out/StateChecks.exe"
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
+# The parts share nothing, so they run side by side while the game's own scripts compile below.
+$parts = 'talk','town','ranch','land' | ForEach-Object {
+    $start = New-Object System.Diagnostics.ProcessStartInfo("$mono/bin/mono.exe", "`"$out/StateChecks.exe`" $_")
+    $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    $run = [System.Diagnostics.Process]::Start($start)
+    [pscustomobject]@{ Name = $_; Run = $run; Text = $run.StandardOutput.ReadToEndAsync(); Trouble = $run.StandardError.ReadToEndAsync() }
+}
 # Unity's modules are built against .NET Standard 2.1.
 $refs = @("/reference:$Editor/Data/NetStandard/ref/2.1.0/netstandard.dll")
 $refs += Get-ChildItem "$Editor/Data/NetStandard/compat/2.1.0/shims/netfx" -Filter "*.dll" | ForEach-Object { "/reference:$($_.FullName)" }
@@ -32,4 +38,11 @@ $refs += Get-ChildItem "$Editor/Data/Managed/UnityEngine" -Filter "UnityEngine.*
 $refs += "/reference:$Editor/Data/Managed/UnityEngine/UnityEditor.CoreModule.dll"
 $sources = Get-ChildItem "$project/Assets" -Filter "*.cs" -Recurse | ForEach-Object { $_.FullName }
 & $runtime $compiler /nologo /nostdlib /langversion:9 /define:UNITY_EDITOR /target:library $refs "/out:$out/CompileCheck.dll" $sources
-exit $LASTEXITCODE
+$bad = $LASTEXITCODE
+foreach ($part in $parts) {
+    $part.Run.WaitForExit()
+    $part.Text.Result; $part.Trouble.Result
+    if ($part.Run.ExitCode) { $bad = 1 }
+}
+if ($bad) { Write-Output 'CHECKS FAILED' } else { Write-Output 'Everything passed.' }
+exit $bad

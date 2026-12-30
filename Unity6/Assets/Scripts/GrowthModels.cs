@@ -8,7 +8,8 @@ namespace DryCreek
     {
         const int Bark=0x6b4a38,Cut=0xe6aa61,Heart=0xc98a4a,Silver=0xb9a68c;
 
-        public static void Build(Model m,Plot p)
+        // Far is the version seen from across the ranch: the same shapes with a fraction of the detail.
+        public static void Build(Model m,Plot p,bool far=false)
         {
             var kind=Growth.Of(p.obstacle);
             float done=p.hits/(float)kind.hits,n=RanchLand.Noise(p.x,p.z,8);
@@ -26,20 +27,21 @@ namespace DryCreek
             switch(p.obstacle)
             {
                 case Obstacle.Oak:
-                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.83f+n*.36f-done*.1f); Notch(.5f,.24f); break;
+                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.83f+n*.36f-done*.1f,far?.1f:1); Notch(.5f,.24f); break;
                 case Obstacle.Sapling:
-                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.40f+n*.12f,.5f); Notch(.2f,.1f); break;
+                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.40f+n*.12f,far?.1f:.5f); Notch(.2f,.1f); break;
                 case Obstacle.Elder:
-                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.34f+n*.16f,1.15f); m.offset=default;
+                    m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.34f+n*.16f,far?.1f:1.15f); m.offset=default; if(far) break;
                     Roots(m,.22f,.75f,.62f,5,n);
                     Notch(.55f,.36f); break;
-                case Obstacle.Giant: Giant(m,a,b,n); Notch(.72f,.62f); break;
-                case Obstacle.Pine: m.offset=P(-a,0,-b); Outskirts.Pine(m,a,b,.92f+n*.32f); Notch(.4f,.16f); break;
+                case Obstacle.Giant: Giant(m,a,b,n,far); Notch(.72f,.62f); break;
+                case Obstacle.Pine: m.offset=P(-a,0,-b); Outskirts.Pine(m,a,b,.92f+n*.32f,far?.1f:1); Notch(.4f,.16f); break;
                 case Obstacle.Snag: m.offset=P(-a,0,-b); Outskirts.Snag(m,a,b,.85f+n*.25f); Notch(.45f,.16f); break;
                 case Obstacle.Aspen: Aspen(m,p,n); Notch(.45f,.10f); break;
-                case Obstacle.Stump: Stump(m,done,n); break;
+                case Obstacle.Stump: if(far) m.Post(0,0,0,.46f,.36f,Bark,7); else Stump(m,done,n); break;
                 case Obstacle.Stone: case Obstacle.Rubble: case Obstacle.Slab: case Obstacle.Boulder: case Obstacle.Outcrop:
-                    foreach(var s in Rocks(p)) Stones.Draw(m,s);
+                    foreach(var s in Rocks(p)) if(!far) Stones.Draw(m,s); else if(Math.Max(s.w,s.h)>.22f) Stones.Draw(m,s,s.w>.6f?1:0);
+                    if(far) break;
                     if(p.obstacle==Obstacle.Outcrop)
                     {
                         // Quartz, with a little color in it.
@@ -49,9 +51,9 @@ namespace DryCreek
                     }
                     else if(p.obstacle==Obstacle.Slab) Cracks(m,p,.72f,.42f); else if(p.obstacle==Obstacle.Boulder) Cracks(m,p,.85f,.56f);
                     break;
-                case Obstacle.Brush: Brush(m,p); break;
-                case Obstacle.Thicket: Thicket(m,1-done*.55f); break;
-                case Obstacle.Pear: m.offset=P(-a,0,-b); Outskirts.Pear(m,a,b,1.12f+n*.4f-done*.4f); m.offset=default; m.Rock(.3f,.06f,-.2f,.1f,.09f,.1f,0xa38a71,5); break;
+                case Obstacle.Brush: Brush(m,p,far); break;
+                case Obstacle.Thicket: if(far) Foliage.Brush(m,0,0,1.5f,true); else Thicket(m,1-done*.55f); break;
+                case Obstacle.Pear: m.offset=P(-a,0,-b); Foliage.Prickly(m,a,b,1.12f+n*.4f-done*.4f,far); m.offset=default; m.Rock(.3f,.06f,-.2f,.1f,.09f,.1f,0xa38a71,5); break;
             }
             m.offset=default;
         }
@@ -96,9 +98,9 @@ namespace DryCreek
             },count*8,12,(t,u) => RanchLand.Noise((int)(u*count*8),4,31)>.6f?Mix(Bark,0xffffff,.06f):Bark);
         }
 
-        static void Giant(Model m,float a,float b,float n)
+        static void Giant(Model m,float a,float b,float n,bool far)
         {
-            m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.95f+n*.18f,1.75f); m.offset=default;
+            m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.95f+n*.18f,far?.3f:1.75f); m.offset=default; if(far) return;
             Roots(m,.36f,1.35f,1.30f,8,n);
             for(int i=0;i<9;i++) Frontier.Grass(m,m.Rand(-1.35f,1.35f),m.Rand(-1.35f,1.35f),m.Rand(1,1.7f),0x64803a);
         }
@@ -135,15 +137,16 @@ namespace DryCreek
             return Array.Empty<Stones.Set>();
         }
 
-        static void Brush(Model m,Plot p)
+        static void Brush(Model m,Plot p,bool far)
         {
             float tint=RanchLand.Noise(p.x,p.z,9);
             m.sway=.17f;
-            for(int i=0;i<34;i++)
+            for(int i=0;i<(far?8:34);i++)
             {
                 float x=m.Rand(-.37f,.37f),z=m.Rand(-.33f,.33f),h=m.Rand(.21f,.54f)+tint*.25f;
                 var tip=P(x*1.4f,h,z*1.3f);
                 int c=i%3==0?0x648433:tint<.53f?0x8ca43e:0xc39739;
+                if(far) { m.Tri(P(x-.12f,0,z-.05f),P(x+.12f,0,z+.05f),tip,Mix(c,0xe0c46a,i%5*.09f)); continue; }
                 m.Tri(P(x-.055f,0,z),P(x+.055f,0,z),tip,Mix(c,0xe0c46a,i%5*.09f));
                 m.Tri(P(x,0,z-.05f),P(x,0,z+.05f),tip,c);
                 if(i<4 && tint>.66f) m.Rock(tip.X,h,tip.Z,.076f,.089f,.063f,tint>.84f?0xf79032:0xffdf81,5);

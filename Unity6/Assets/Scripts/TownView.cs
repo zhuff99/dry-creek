@@ -144,7 +144,7 @@ namespace DryCreek
                 var facing=watch?Quaternion.LookRotation(-gap):Quaternion.Euler(0,turn+180,0);
                 if(bed) f.root.SetPositionAndRotation(at,Quaternion.LookRotation(Vector3.down,Vector3.forward));
                 else f.root.SetPositionAndRotation(at,dt<=0?facing:Quaternion.Slerp(f.root.rotation,facing,1-Mathf.Exp(-dt*7)));
-                f.step+=dt*(walking?7.4f:0);
+                f.step+=dt*(walking?8.6f:0);
                 if(p.dog) Hound(f,n,walking); else Gesture(f,p,n,i,walking && listening!=i,sits,bed,watch);
             }
         }

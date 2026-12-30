@@ -89,7 +89,7 @@ namespace DryCreek
             for(int i=9;i<12;i++)
             {
                 float x=0,z=0;
-                do { x=48+(float)rng.NextDouble()*200; z=-54+(float)rng.NextDouble()*116; }
+                do { x=RanchLand.Edge+34+(float)rng.NextDouble()*420; z=-112+(float)rng.NextDouble()*232; }
                 while(!Country.Free(x,z,1.5f) || Country.TrailDistance(x,z)>9 && Country.RoadDistance(x,z)>14 || Country.Blocked(x,z));
                 animals[i].position=new(x,Country.Ground(x,z),z); animals[i].localScale=Vector3.one;
             }

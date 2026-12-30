@@ -117,10 +117,13 @@ static class StateChecks
         r2.health=6; r2.cash=11; Check(!r2.SeeDoctor() && r2.cash==11 && r2.health==6,"The doctor needs paying"); r2.cash=12; Check(r2.SeeDoctor() && r2.cash==0 && r2.health==10 && !r2.SeeDoctor(),"The doctor patches you up");
     }
 
+    static int failed; static readonly System.Diagnostics.Stopwatch pause=System.Diagnostics.Stopwatch.StartNew();
     static void Check(bool condition, string label)
     {
-        if (!condition) throw new Exception(label);
-        Console.WriteLine("PASS  " + label);
+        // Every problem is worth hearing about in one go.
+        if (!condition) { failed++; Console.WriteLine("FAIL  " + label); if(failed>60) throw new Exception("Too many failures"); return; }
+        if(pause.ElapsedMilliseconds>400) Console.WriteLine("  ("+pause.ElapsedMilliseconds+" ms)");
+        pause.Restart(); Console.WriteLine("PASS  " + label);
         count++;
     }
 
@@ -155,10 +158,11 @@ static class StateChecks
     {
         var bad=new SortedDictionary<string,(int n,float worst,V at)>();
         void Note(string kind,float gap,V at) { if(gap<=.02f) return; bad.TryGetValue(kind,out var o); bad[kind]=(o.n+1,Math.Max(o.worst,gap),gap>o.worst?at:o.at); }
-        foreach(var g in Country.Wild)
+        var few=new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=Math.Max(2,Math.Min(10,Environment.ProcessorCount/3))};
+        System.Threading.Tasks.Parallel.ForEach(Country.Wild,few,g =>
         {
-            var m=new Model(); Country.Stand(m,g); Note(g.kind.ToString(),Hang(m,0,0,out var at),at);
-        }
+            var m=new Model(); Country.Stand(m,g); float gap=Hang(m,0,0,out var at); if(gap>.02f) lock(bad) Note(g.kind.ToString(),gap,at);
+        });
         for(int i=0;i<Country.Buttes.Length;i++)
         {
             var m=new Model(); Country.Tower(m,i); Note("Butte rocks",Hang(m,0,0,out var at),at);
@@ -236,7 +240,6 @@ static class StateChecks
             if(!p.dog && p.name!="Percival Lane" && p.name!="Adeline Frost" && !(eats && sleeps)) Check(false,p.name+" eats and sleeps");
         }
         Check(walks>300,Townsfolk.All.Length+" people and "+walks+" walks, all open");
-        Clothes(); Talk();
         int least=99; bool clear=true; V last=default;
         for(int day=0;day<2;day++) for(int i=0;i<Townsfolk.All.Length;i++) for(float t=360;t<1560;t+=.25f)
         {
@@ -457,7 +460,18 @@ static class StateChecks
         }
     }
 
-    public static void Main()
+    // Run.ps1 gives each part its own process so they can go side by side. With no part named, everything runs.
+    public static int Main(string[] args)
+    {
+        string part=args.Length>0?args[0]:"all"; bool all=part=="all";
+        if(all || part=="talk") { Clothes(); Talk(); }
+        if(all || part=="town") TownLife();
+        if(all || part=="ranch") Ranch();
+        if(all || part=="land") { Wild(); Seated(); }
+        Console.WriteLine(count + " checks passed" + (failed>0?", "+failed+" FAILED.":"."));
+        return failed>0?1:0;
+    }
+    static void Ranch()
     {
         CookingChecks();
         Meals();
@@ -536,7 +550,6 @@ static class StateChecks
             Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f-Rooms.Deep(area)),area+" mesh and doorway");
             for(float z=-2.8f-Rooms.Deep(area);z<=Rooms.Deep(area);z+=.1f) if(Rooms.Blocked(area,0,z)) throw new Exception("Blocked entry "+area);
         }
-        TownLife();
         Check(home.Move(2,26,5) && home.bag[26].count==5 && home.cornSeed==12,"Split stack");
         Check(!home.Move(26,0,3) && home.Move(26,0,5) && home.Own(Tool.Hoe),"Tool swap without partial overwrite");
         Check(home.Move(0,2,5) && home.bag[2].count==12,"Merge stacks");
@@ -576,7 +589,7 @@ static class StateChecks
         int tiles=big.plots.Count;
         int wild=big.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count;
         Console.WriteLine("Plots "+tiles+" / debris "+wild);
-        Check(wild>340 && wild<tiles/2,"Clearable wilderness and open space");
+        Check(wild>1200 && wild<tiles*3/4,"Clearable wilderness and open space");
         Check(big.At(-16,-25)==null && big.At(1,-17)==null && big.At(0,-35)==null && big.At(29,0)==null,"Water and travel lanes");
         Check(RanchLand.AtWater(-11,-25) && !RanchLand.AtWater(0,-25),"Pond refill");
         var oak=big.plots.Find(t=>t.z<-18 && t.obstacle==Obstacle.Oak);
@@ -817,7 +830,7 @@ static class StateChecks
             if(wilds.Giant(t)!=null) held++;
         }
         Console.WriteLine("Clearable with worn tools "+easy+" of "+all+", held by giants "+held);
-        Check(easy>all*.7f && easy<all*.93f && held>=45 && held<200,"Most of the ranch can be cleared at the start, but not all");
+        Check(easy>all*.7f && easy<all*.93f && held>=120 && held<700,"Most of the ranch can be cleared at the start, but not all");
         var again=RanchState.Start();
         Check(again.plots.TrueForAll(t=>wilds.At(t.x,t.z).obstacle==t.obstacle),"The same wild land every time");
         var giant=wilds.plots.Find(t=>t.obstacle==Obstacle.Giant); var root=wilds.At(giant.x+1,giant.z);
@@ -836,7 +849,7 @@ static class StateChecks
         for(int i=0;i<10;i++) { wilds.energy=wilds.limit=100; wilds.Work(ledge,Tool.Pick); }
         Check(ledge.obstacle==Obstacle.None && wilds.stone==22 && wilds.Count(Tool.Nugget)==1,"Outcrop gives stone and gold");
         // An older ranch: cleared land stays cleared, and nothing grows into what was built.
-        var older=RanchState.Start(false); older.version=7; older.ExpandRanch(); older.version=6;
+        var older=RanchState.Start(); older.version=6; older.plots.RemoveAll(t=>!RanchLand.Home(t.x,t.z)); foreach(var t in older.plots) t.obstacle=RanchLand.Cover(t.x,t.z);
         older.Raze(-28,-34,20,8); var kept=older.At(-20,-30); kept.tilled=true;
         older.Raze(8,-34,1,1);
         var bare=older.plots.FindAll(t=>t.obstacle==Obstacle.None);
@@ -846,16 +859,34 @@ static class StateChecks
         Check(older.version==7 && kept.tilled && older.plots.TrueForAll(t=>t.x< -28 || t.x>-9 || t.z< -34 || t.z>-27 || t.obstacle==Obstacle.None) &&
             older.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count<=before,"Older ranches grow wilder only where they were wild");
         Check(older.ValidTools() && older.axeLevel==1,"Older ranches start with worn tools");
+        // A ranch from the smaller map: every plot it had stays as it was, and only new ground is added.
+        var full=RanchState.Start(); var small=RanchState.Start(); small.version=7; small.plots.RemoveAll(t=>!RanchLand.Home(t.x,t.z)); small.Raze(-20,-30,9,4); small.At(-19,-29).tilled=true;
+        var had=new Dictionary<(int,int),(Obstacle,bool)>(); foreach(var t in small.plots) had[(t.x,t.z)]=(t.obstacle,t.tilled);
+        var stone=small.plots.Find(t=>t.obstacle==Obstacle.Outcrop); if(stone!=null) had[(stone.x,stone.z)]=(stone.obstacle,false);
+        small.GrantHorse(0,"Copper"); small.horse.x=300-22; small.horse.z=24-3; small.drops.Clear();
+        foreach(var (x,z) in new[]{(5f,-20f),(300-41.6f,24+6.5f),(118f,72f),(200f,2f),(-50f,-60f),(300+76f,24+9f)}) small.drops.Add(new Loose{area=Place.Ranch,x=x,z=z,stack=new Stack(Tool.Wood,1)});
+        small.Resettle(); int fresh=0,changed=0; foreach(var t in small.plots) if(!had.TryGetValue((t.x,t.z),out var was)) fresh++; else if(was!=(t.obstacle,t.tilled)) changed++;
+        Check(small.version==8 && small.plots.Count==full.plots.Count && fresh>had.Count && changed==0,"The wild land joins an older ranch, "+had.Count+" plots kept and "+fresh+" added, "+changed+" changed");
+        Check(Country.Town(small.horse.x,small.horse.z) && small.ValidHorse() && small.drops.TrueForAll(d=>Country.Inside(d.x,d.z) && !Country.Blocked(d.x,d.z)),"A horse and things left lying about come along");
+        Check(small.drops[0].x==5 && small.drops[0].z==-20 && Country.Town(small.drops[1].x,small.drops[1].z) && Country.SiteAt(small.drops[2].x,small.drops[2].z)==Country.Mission && Country.Town(small.drops[5].x,small.drops[5].z),"Each to the same place it was left");
+        float rideX=small.horse.x; small.Resettle(); Check(small.horse.x==rideX,"Only once");
+        // On foot, with no tools at all, there is a way to every part of the ranch.
+        var walked=new HashSet<(int,int)>{(0,-10)}; var ahead=new Queue<(int x,int z)>(); ahead.Enqueue((0,-10));
+        while(ahead.Count>0) { var (x,z)=ahead.Dequeue(); foreach(var (a,b) in new[]{(1,0),(-1,0),(0,1),(0,-1)}) { int u=x+a,v=z+b; if(Math.Abs(u)>RanchLand.Edge || v<RanchLand.South || v>7 || walked.Contains((u,v))) continue; var t=full.At(u,v); if(t!=null && (Growth.Of(t.obstacle).solid || full.Giant(t)!=null) || t==null && RanchLand.Shore(u,v)<1.6f) continue; walked.Add((u,v)); ahead.Enqueue((u,v)); } }
+        int open=0,shut=0; foreach(var t in full.plots) if(!Growth.Of(t.obstacle).solid && full.Giant(t)==null) { if(walked.Contains((t.x,t.z))) open++; else shut++; }
+        Check(shut*15<open,"Game trails reach nearly everything, "+shut+" of "+open+" cut off");
+        string shader=System.IO.File.ReadAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"../Assets/Resources/Country.hlsl"));
+        Check(shader.Contains("RANCH_EDGE "+RanchLand.Edge+".0") && shader.Contains("RANCH_SOUTH "+-RanchLand.South+".0") && shader.Contains("10.5-130*smoothstep(96,360,x)+6*sin(x*.037)*smoothstep(66,120,x)"),"The shaders agree on the ranch and the creek");
         // The country: one map, level where it must be, with a clear way to everything on it.
         var clock=System.Diagnostics.Stopwatch.StartNew();
         Country.Prepare();
         Console.WriteLine("Country worked out in "+clock.ElapsedMilliseconds+" ms");
         bool flat=true;
-        for(int x=-32;x<=32;x++) for(int z=-37;z<=7;z++) flat&=Country.Ground(x,z)==0;
-        for(int x=-50;x<=86;x++) for(int z=-35;z<=41;z++) flat&=Country.Lie(Country.TownX+x,Country.TownZ+z)==0;
+        for(int x=-RanchLand.Edge-2;x<=RanchLand.Edge+2;x++) for(int z=RanchLand.South-1;z<=7;z++) flat&=Country.Ground(x,z)==0;
+        for(int x=(int)Town.West+2;x<=Town.East-2;x++) for(int z=(int)Town.South+2;z<=Town.North-2;z++) flat&=Country.Lie(Country.TownX+x,Country.TownZ+z)==0;
         Check(flat,"Ranch and town are level");
-        Check(Country.TownX-RanchLand.Edge>200,"Town is a ride away");
-        for(float x=33;x<Country.TownX+80;x+=.5f)
+        Check(Country.TownX-RanchLand.Edge>450,"Town is a ride away");
+        for(float x=RanchLand.Edge+3;x<Country.TownX+80;x+=.5f)
         {
             float z=Country.Road(x);
             if(Country.Blocked(x,z) || Country.Blocked(x,z+.7f) || Country.Blocked(x,z-.7f)) Check(false,"Road blocked at "+x+", "+z);
@@ -870,6 +901,8 @@ static class StateChecks
                     if(Country.Blocked(x,z)) Check(false,"Trail blocked at "+x+", "+z);
                 }
         Check(true,"Trails are open");
+        foreach(var room in Country.Reserved) { bool free=Country.Inside(room.x,room.z) && Country.RanchDistance(room.x,room.z)>room.r && Country.TownDistance(room.x,room.z)>room.r; foreach(var b in Country.Buttes) free&=(b.x-room.x)*(b.x-room.x)+(b.z-room.z)*(b.z-room.z)>(room.r*.8f+b.r)*(room.r*.8f+b.r); for(float a=0;a<6.3f;a+=.3f) free&=Country.CreekDistance(room.x+room.r*.7f*(float)Math.Cos(a),room.z+room.r*.7f*(float)Math.Sin(a))>4; if(!free) Check(false,"Room for a new place at "+room.x+", "+room.z); }
+        Check(true,Country.Reserved.Length+" stretches kept open for new places, "+Country.Buttes.Length+" rock towers");
         var spots=new System.Collections.Generic.HashSet<int>();
         for(int i=0;i<Country.Sites.Length;i++)
         {
@@ -885,21 +918,27 @@ static class StateChecks
             if(Country.RoadDistance(b.x,b.z)<b.r*1.2f+2 || Country.CreekDistance(b.x,b.z)<b.r*1.2f+2 || Country.TrailDistance(b.x,b.z)<b.r*1.2f+1 || Country.TownDistance(b.x,b.z)<b.r)
                 Check(false,"Rock tower in the way at "+b.x+", "+b.z);
         }
-        Check(Country.Blocked(Country.MaxX+1,0) && Country.Blocked(30.64f,-10) && !Country.Blocked(30.64f,0) && !Country.Blocked(0,-36.64f) && Country.Blocked(-30.64f,0),"Fences and gates");
+        Check(Country.Blocked(Country.MaxX+1,0) && Country.Blocked(RanchLand.Fence,-10) && Country.Blocked(RanchLand.Fence,-50) && !Country.Blocked(RanchLand.Fence,0) && !Country.Blocked(0,RanchLand.Gate) && Country.Blocked(12,RanchLand.Gate) && Country.Blocked(-RanchLand.Fence,0),"Fences and gates");
         Check(Country.Ground(Country.Sites[Country.Bridge].x,Country.Sites[Country.Bridge].z)>.3f && Country.Ground(10,10.5f)<-.5f,"Bridge deck and creek bed");
         Check(Sound(Country.Water()) && Sound(Landmarks.Prospector()) && Sound(Beasts.Pronghorn(true)),"Water and wildlife");
         clock.Restart();
-        long corners=0; int most=0;
-        var land=new Model[Country.ChunksWide*Country.ChunksDeep];
-        System.Threading.Tasks.Parallel.For(0,land.Length,k => land[k]=Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide));
-        foreach(var tile in land) { corners+=tile.points.Count; most=Math.Max(most,tile.points.Count); }
+        // Each tile is let go as soon as it has been looked at. All of them together would not fit in memory.
+        long corners=0; int most=0; var wrong=new System.Collections.Concurrent.ConcurrentBag<int>(); var gate=new object();
+        System.Threading.Tasks.Parallel.For(0,Country.ChunksWide*Country.ChunksDeep,new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=Math.Max(2,Math.Min(10,Environment.ProcessorCount/3))},k =>
+        {
+            var tile=Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide); int size=tile.points.Count; if(!Sound(tile)) wrong.Add(k);
+            // Only a tile that lies wholly on the ranch may be empty.
+            float x=Country.West+(k%Country.ChunksWide+.5f)*40,z=Country.South+(k/Country.ChunksWide+.5f)*40;
+            if(size<100 && !(Country.Ranch(x-19,z-19) && Country.Ranch(x+19,z+19))) wrong.Add(k);
+            lock(gate) { corners+=size; most=Math.Max(most,size); }
+        });
         Console.WriteLine("Land: "+corners/1000+"k corners, largest "+most/1000+"k, "+clock.ElapsedMilliseconds+" ms");
-        foreach(int k in new[]{0,30,45,60}) Check(Sound(land[k]),"Country tile "+k);
+        Check(wrong.Count==0,"All "+Country.ChunksWide*Country.ChunksDeep+" tiles of the country, "+string.Join(", ",wrong));
         var rider=RanchState.Start();
         rider.GrantHorse(1,"Dusty"); rider.horse.area=Place.Town; rider.horse.x=6; rider.horse.z=-2;
         rider.drops.Add(new Loose{area=Place.Town,x=3,z=1,stack=new Stack(Tool.Wood,2)});
-        rider.JoinMaps();
-        Check(rider.ValidHorse() && rider.horse.area==Place.Ranch && rider.horse.x==Country.TownX+6 && rider.drops[0].x==Country.TownX+3 && rider.drops[0].area==Place.Ranch,"Older saves join the one map");
+        rider.version=7; rider.Resettle();
+        Check(rider.ValidHorse() && rider.horse.area==Place.Ranch && Country.Town(rider.horse.x,rider.horse.z) && Country.Town(rider.drops[0].x,rider.drops[0].z) && rider.drops[0].area==Place.Ranch,"Older saves join the one map");
         int money=rider.cash;
         Check(rider.Discover(Country.Mine) && !rider.Discover(Country.Mine) && rider.FoundCount==1,"Discover a place once");
         Check(rider.Search(Country.Mine)!="" && rider.Count(Tool.Nugget)==3 && rider.Search(Country.Mine)=="" && rider.Count(Tool.Nugget)==3,"Search a place once");
@@ -910,8 +949,5 @@ static class StateChecks
         var green=RanchState.Start(); green.Milestones(); Check(green.goals==0,"A new ranch has no goals ticked");
         green.At(2,-4).plant=Plant.Corn; green.Milestones(); Check(green.Goal(1) && !green.Goal(0),"Planting ticks one goal");
         green.At(2,-4).ClearPlant(); green.Dawn(false); green.Milestones(); Check(green.Goal(1) && green.Goal(3) && !green.Goal(8),"Goals stay ticked");
-        Wild();
-        Seated();
-        Console.WriteLine(count + " checks passed.");
     }
 }

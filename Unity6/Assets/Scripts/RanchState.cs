@@ -104,7 +104,7 @@ namespace DryCreek
                 if (z == -2 && (Math.Abs(x) == 7 || x == 8)) continue;
                 if (state.At(x,z) == null) state.plots.Add(new Plot { x=x, z=z });
             }
-            if(expand) state.ExpandRanch();
+            if(expand) { state.ExpandRanch(); state.version=8; }
             return state;
         }
 

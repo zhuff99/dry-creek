@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 
 namespace DryCreek
 {
-    // Draws the country between the ranch and town. Tiles are modelled in the background, nearest first,
-    // and handed over a few at a time, so riding never stops to load.
+    // Draws the country around the rancher. Tiles are modelled in the background, nearest first, handed over
+    // a few at a time, and let go again once they are far behind, so the map can be any size and never stops to load.
     public sealed partial class RanchView
     {
         // The land is the same for every ranch, so its meshes outlive any one view.
@@ -16,7 +16,8 @@ namespace DryCreek
         MeshRenderer[] plates;
         const float Close=46;
         static Texture2D paint;
-        readonly HashSet<int> placed=new();
+        // How far off a tile is wanted: past the haze for the light version, and a little ahead of time for the full one.
+        const float Horizon=250,Ready=Close+40; const int Hands=14;
         public Transform Gus {get; private set;}
         Transform[] campFire,steam;
         readonly Transform[] herd=new Transform[10];
@@ -42,14 +43,7 @@ namespace DryCreek
             Shader.SetGlobalVector("_TownBox",new Vector4(Country.TownX+Town.West,Country.TownX+Town.East,Country.TownZ+Town.South,Country.TownZ+Town.North));
             int count=Country.ChunksWide*Country.ChunksDeep*2; plates=new MeshRenderer[count];
             land??=new Mesh[count];
-            if(baking==null)
-            {
-                baking=new Task<Baked>[count];
-                var order=new List<int>();
-                for(int i=0;i<count;i++) order.Add(i);
-                order.Sort((a,b)=>Middle(a).sqrMagnitude.CompareTo(Middle(b).sqrMagnitude));
-                foreach(int k in order) baking[k]=Task.Run(()=>Share(Bake(Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide%Country.ChunksDeep,k>=count/2))));
-            }
+            baking??=new Task<Baked>[count];
             for(int i=0;i<Country.Sites.Length;i++)
             {
                 var s=Country.Sites[i];
@@ -72,8 +66,8 @@ namespace DryCreek
                 foreach(int s in new[]{-1,1}) { posts.Post(0,s*1.8f,0,1.25f,.1f,0x74482f,9); posts.Box(0,.7f,s*.1f,.09f,.2f,4.4f,0xb27a4a,s*13); }
             }
             Make("Signs",posts,Vector3.zero);
-            Make("Old wagon",Local(Outskirts.Wreck),OnGround(-9.5f,-41.4f));
-            Make("Steer skull",Local(Outskirts.Skull),OnGround(6.3f,-39.6f));
+            Make("Old wagon",Local(Outskirts.Wreck),OnGround(Country.WagonX,Country.WagonZ));
+            Make("Steer skull",Local(Outskirts.Skull),OnGround(Country.SkullX,Country.SkullZ));
             Make("Dry Creek",Country.Water(),Vector3.zero,null,1);
             var camp=Country.Sites[Country.Camp];
             Gus=Stand("Gus",Stock("Gus",Landmarks.Prospector),root,OnGround(camp.x+.6f,camp.z+1.6f));
@@ -89,7 +83,7 @@ namespace DryCreek
             for(int i=0;i<steam.Length;i++) steam[i]=Puff("Steam",0xf4f0ea);
             for(int i=0;i<herd.Length;i++)
             {
-                float x=i<5?196+i*3.1f:88+i*2.6f,z=i<5?28+(i*7%5)*2.1f:50+(i*7%5)*2.3f;
+                float x=i<5?388+i*3.1f:176+i*2.6f,z=i<5?54+(i*7%5)*2.1f:104+(i*7%5)*2.3f;
                 roam[i]=new(x,0,z);
                 bool horns=i%5!=0; herd[i]=Keep("Pronghorn "+horns,()=>Beasts.Pronghorn(horns),OnGround(x,z));
                 herd[i].rotation=Quaternion.Euler(0,i*73,0); herd[i].localScale=Vector3.one*(i%5==4?.68f:1);
@@ -100,42 +94,53 @@ namespace DryCreek
 
         static Model Local(System.Action<Model,float,float> build) { var m=new Model(); build(m,0,0); return m; }
 
-        // Puts up every finished tile within reach, waiting for them if asked to.
+        static float Away(int k,Vector3 pos) { var gap=Middle(k)-pos; float x=Mathf.Max(0,Mathf.Abs(gap.x)-Span*.5f),z=Mathf.Max(0,Mathf.Abs(gap.z)-Span*.5f); return Mathf.Sqrt(x*x+z*z); }
+        static Task<Baked> Shape(int k) => Task.Run(()=>Share(Bake(Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide%Country.ChunksDeep,k>=baking.Length/2))));
+        readonly List<(float far,int tile)> wanted=new();
+        // Puts up the finished tiles within reach, waiting for the closest if asked to, and starts work on the next.
         void Stream(Vector3 pos,float wait)
         {
-            int best=-1; float near=float.MaxValue;
+            int half=baking.Length/2,busy=0,best=-1; float near=float.MaxValue; wanted.Clear();
             for(int k=0;k<baking.Length;k++)
             {
-                if(placed.Contains(k)) continue;
-                var gap=Middle(k)-pos; gap.y=0;
-                float far=Mathf.Max(Mathf.Abs(gap.x),Mathf.Abs(gap.z))-Span*.5f;
-                if(land[k] || far<wait) { SetDown(k); continue; }
-                if(baking[k].IsCompleted && far<near) { near=far; best=k; }
+                float far=Away(k,pos),reach=k<half?Ready:Horizon; bool idle=baking[k]==null || baking[k].IsCompleted; if(!idle) busy++;
+                if(far>reach+Span) { if(idle && (land[k] || baking[k]!=null)) LetGo(k); continue; }
+                if(plates[k] || far>reach) continue;
+                if(land[k]) { SetDown(k); continue; }
+                if(baking[k]==null) { if(far<wait) baking[k]=Shape(k); else wanted.Add((far,k)); }
+                else if(idle && far<near) { near=far; best=k; }
             }
             if(best>=0) SetDown(best);
+            if(wait>0) for(int k=0;k<baking.Length;k++) if(!plates[k] && baking[k]!=null && Away(k,pos)<wait) SetDown(k);
+            AllPlaced=wanted.Count==0 && busy==0 && best<0;
+            if(busy>=Hands || wanted.Count==0) return;
+            wanted.Sort((a,b)=>a.far.CompareTo(b.far)); for(int i=0;i<wanted.Count && busy<Hands;i++,busy++) baking[wanted[i].tile]=Shape(wanted[i].tile);
         }
 
         void SetDown(int k)
         {
-            placed.Add(k);
             if(!land[k])
             {
                 land[k]=new Mesh{name="Country "+k,hideFlags=HideFlags.DontSave};
                 Upload(land[k],baking[k].Result); land[k].UploadMeshData(true);
-                sharedCorners+=land[k].vertexCount;
-                baking[k]=Task.FromResult<Baked>(null);
+                sharedCorners+=land[k].vertexCount; baking[k]=null;
             }
             var obj=new GameObject("Country "+k);
             obj.transform.SetParent(layers[0],false);
             obj.AddComponent<MeshFilter>().sharedMesh=land[k];
             plates[k]=obj.AddComponent<MeshRenderer>(); plates[k].sharedMaterial=materials[0]; Focus(k,lastFocus);
         }
+        void LetGo(int k)
+        {
+            baking[k]=null; if(plates[k]) { UnityEngine.Object.Destroy(plates[k].gameObject); plates[k]=null; }
+            if(land[k]) { sharedCorners-=land[k].vertexCount; UnityEngine.Object.Destroy(land[k]); land[k]=null; }
+        }
         public static long sharedCorners;
         // Each tile shows its full version close by and its light one farther off.
         Vector3 lastFocus;
         void Focus(int k,Vector3 pos)
         {
-            int half=plates.Length/2,near=k%half; if(!plates[near] || !plates[near+half]) { if(plates[k]) plates[k].enabled=true; if(k>=half && plates[near]) plates[k].enabled=false; return; }
+            int half=plates.Length/2,near=k%half; if(!plates[near] || !plates[near+half]) { if(plates[near]) plates[near].enabled=true; if(plates[near+half]) plates[near+half].enabled=true; return; }
             var gap=Middle(near)-pos; float far=Mathf.Max(Mathf.Abs(gap.x),Mathf.Abs(gap.z))-Span*.5f; bool full=far<Close+(plates[near].enabled?4:0);
             plates[near].enabled=full; plates[near+half].enabled=!full;
         }
@@ -167,13 +172,13 @@ namespace DryCreek
             for(int i=0;i<used;i++) { small.points[i]=b.points[keep[i]]; small.normals[i]=b.normals[keep[i]]; small.colors[i]=b.colors[keep[i]]; }
             return small;
         }
-        public bool AllPlaced => placed.Count==baking.Length;
+        public bool AllPlaced {get; private set;}
 
         // Lamps you could reach from here: the ranch's own, or the town's.
         readonly Vector4[] streetLamps=new Vector4[16];
         int LightLamps(Vector3 pos)
         {
-            if(pos.x<46) { Shader.SetGlobalVectorArray("_Posts",lanterns); return lampCount; }
+            if(pos.x<RanchLand.Edge+16) { Shader.SetGlobalVectorArray("_Posts",lanterns); return lampCount; }
             return NearestLamps(pos);
         }
 

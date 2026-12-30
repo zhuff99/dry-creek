@@ -6,7 +6,7 @@ namespace DryCreek
     {
         bool journal;
         string receipt="";
-        static Vector3 BoardSpot => Street(-45.2f,6.45f);
+        static Vector3 BoardSpot => Street(-69.6f,8.45f);
         bool AtBoard => place==Place.Ranch && !riding && (pos-BoardSpot).sqrMagnitude<2.25f;
         int DeliveryLot => place==Place.Indoors?visiting:place==Place.Store?Town.Index(Kind.Store):-1;
         static readonly Posting[] rows={Posting.Story,Posting.Field,Posting.Barn};

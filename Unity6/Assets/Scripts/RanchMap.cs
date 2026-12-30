@@ -11,7 +11,8 @@ namespace DryCreek
         Texture2D chart;
         int treeCount,rockCount,brushCount,openCount,usedCount,toughCount;
         Vector3? waypoint;
-        const int Unit=10;
+        // Dots to a plot on the chart, and points to a plot on the screen.
+        const int Unit=10; const float Inch=6;
         static Color32 Ink(int rgb) => new((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
 
         void DrawMap()
@@ -20,7 +21,7 @@ namespace DryCreek
             pasturePin=layingPasture?state.SuggestedGate(out clearing):null;
             if(layingPasture && state.Barn==null) barnPin=null;
             const int w=RanchLand.Width*Unit,h=RanchLand.Height*Unit;
-            if(!chart) chart=new Texture2D(w,h,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Point};
+            if(!chart) chart=new Texture2D(w,h,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Bilinear};
             var dots=new Color32[w*h];
             treeCount=rockCount=brushCount=openCount=usedCount=toughCount=0;
             var giants=new System.Collections.Generic.List<(int u,int v,bool tree)>();
@@ -34,10 +35,11 @@ namespace DryCreek
             for(int z=RanchLand.South;z<=RanchLand.North;z++)
             {
                 int u=(x+RanchLand.Edge)*Unit,v=(z-RanchLand.South)*Unit;
-                bool track=z==0 || z==RanchLand.Cross || x==0;
+                bool track=z==0 || z==RanchLand.Cross && Mathf.Abs(x)<=RanchLand.HomeEdge || x==0;
                 var p=state.At(x,z);
                 int baseColor=x<0 && z<-6 || z<-21 ? 0xbaba73:0xe4bc79;
                 if(p==null) baseColor=track?0xf7d899:0xc99255;
+                if(p!=null && !RanchLand.Home(x,z)) baseColor=x>RanchLand.HomeEdge?0xc79a62:0xa3a363;
                 if(RanchLand.Shore(x,z)<1.2f || z==8) baseColor=0x37888c;
                 Block(u,v,10,10,baseColor);
                 if(p==null) continue;
@@ -82,11 +84,12 @@ namespace DryCreek
                 foreach(var gate in field.gates)
                     Block((gate.x+RanchLand.Edge)*Unit,(gate.z-RanchLand.South)*Unit,10,10,0xffd55a);
             }
-            Block(235,375,50,49,0x653326);
-            Block(238,379,44,43,0xa34b31);
-            Block(251,379,16,13,0xfbd68f);
-            Block(330,380,13,15,0x3e7e89);
-            Block(397,382,26,21,0x32665c);
+            const int hx=(RanchLand.Edge-RanchLand.HomeEdge)*Unit,hy=(RanchLand.HomeSouth-RanchLand.South)*Unit;
+            Block(hx+235,hy+375,50,49,0x653326);
+            Block(hx+238,hy+379,44,43,0xa34b31);
+            Block(hx+251,hy+379,16,13,0xfbd68f);
+            Block(hx+330,hy+380,13,15,0x3e7e89);
+            Block(hx+397,hy+382,26,21,0x32665c);
             chart.SetPixels32(dots); chart.Apply(false);
         }
 
@@ -96,13 +99,13 @@ namespace DryCreek
             Frame(x,y,986,596);
             Text(x+26,y+16,546,"River Ranch",29,Gold,true);
             Text(x+335,y+23,298,"NORTH    ↑     /     Creek",16,Muted,false,TextAnchor.MiddleRight);
-            var r=new Rect(x+26,y+70,610,450);
+            var r=new Rect(x+26,y+70,RanchLand.Width*Inch,RanchLand.Height*Inch);
             GUI.DrawTexture(r,chart);
-            Vector2 Point(float a,float b) => new(r.x+(a+RanchLand.Edge+.5f)*Unit,r.y+(RanchLand.North+.5f-b)*Unit);
+            Vector2 Point(float a,float b) => new(r.x+(a+RanchLand.Edge+.5f)*Inch,r.y+(RanchLand.North+.5f-b)*Inch);
             void Label(float a,float b,string name,int width)
             {
                 var t=Point(a,b);
-                if(pasturePin!=null && Mathf.Abs(a-pasturePin.x)<width*.05f+4 && Mathf.Abs(b-pasturePin.z-2.5f)<5) return;
+                if(pasturePin!=null && Mathf.Abs(a-pasturePin.x)<width*.08f+5 && Mathf.Abs(b-pasturePin.z-2.5f)<7) return;
                 Fill(new Rect(t.x-width/2,t.y-13,width,26),Ebony);
                 Text(t.x-width/2,t.y-14,width,name,14,Ivory,false,TextAnchor.MiddleCenter);
             }
@@ -110,30 +113,31 @@ namespace DryCreek
             Label(18,-8,"Red Rock Flats",129);
             Label(-16,-25,"Willow Pond",110);
             Label(15,-25,"South Pasture",120);
-            Label(25,0,"Town   →",81);
+            Label(41,0,"Town   →",81);
+            Label(-40,-32,"West Forty",96); Label(40,-32,"East Forty",94); Label(0,-52,"Back Forty",96);
             bool built=barnPin?.piece==Piece.Barn;
             Rect site=default;
             if(barnPin!=null)
             {
                 int w=built?Plans.Width(barnPin):5,d=built?Plans.Depth(barnPin):4;
                 Vector2 corner=Point(barnPin.x,barnPin.z+d-1);
-                site=new Rect(corner.x-5,corner.y-5,w*10,d*10);
+                site=new Rect(corner.x-Inch/2,corner.y-Inch/2,w*Inch,d*Inch);
                 Fill(site,Ebony);
                 Fill(new Rect(site.x+2,site.y+2,site.width-4,site.height-4),built?new Color(.8f,.22f,.13f):new Color(.16f,.95f,.94f));
-                var door=site.center+new Vector2(-Mathf.Sin(barnPin.turn*Mathf.PI/2),Mathf.Cos(barnPin.turn*Mathf.PI/2))*15;
-                Fill(new Rect(door.x-5,door.y-5,10,10),Ebony);
+                var door=site.center+new Vector2(-Mathf.Sin(barnPin.turn*Mathf.PI/2),Mathf.Cos(barnPin.turn*Mathf.PI/2))*9;
+                Fill(new Rect(door.x-3,door.y-3,6,6),Ebony);
             }
             Rect suggested=default;
             if(pasturePin!=null)
             {
                 var t=Point(pasturePin.x,pasturePin.z);
-                suggested=new Rect(t.x-35,t.y-55,70,60);
+                suggested=new Rect(t.x-3.5f*Inch,t.y-5.5f*Inch,7*Inch,6*Inch);
                 Color cyan=new(.16f,.95f,.94f);
-                Fill(new Rect(suggested.x,suggested.y,70,3),cyan);
-                Fill(new Rect(suggested.x,suggested.yMax-3,70,3),cyan);
-                Fill(new Rect(suggested.x,suggested.y,3,60),cyan);
-                Fill(new Rect(suggested.xMax-3,suggested.y,3,60),cyan);
-                Fill(new Rect(t.x-5,t.y-5,10,10),Ebony);
+                Fill(new Rect(suggested.x,suggested.y,suggested.width,2),cyan);
+                Fill(new Rect(suggested.x,suggested.yMax-2,suggested.width,2),cyan);
+                Fill(new Rect(suggested.x,suggested.y,2,suggested.height),cyan);
+                Fill(new Rect(suggested.xMax-2,suggested.y,2,suggested.height),cyan);
+                Fill(new Rect(t.x-3,t.y-3,6,6),Ebony);
             }
             void Pin(Vector3 location,Color color)
             {
@@ -147,12 +151,12 @@ namespace DryCreek
             var evt=Event.current;
             if(evt.type==EventType.MouseDown && r.Contains(evt.mousePosition))
             {
-                int a=Mathf.FloorToInt((evt.mousePosition.x-r.x)/Unit)-RanchLand.Edge;
-                int b=RanchLand.North-Mathf.FloorToInt((evt.mousePosition.y-r.y)/Unit);
+                int a=Mathf.FloorToInt((evt.mousePosition.x-r.x)/Inch)-RanchLand.Edge;
+                int b=RanchLand.North-Mathf.FloorToInt((evt.mousePosition.y-r.y)/Inch);
                 if(Jumps(evt)) { evt.Use(); JumpTo(new(a,0,b)); return; }
                 waypoint=evt.button==0?new Vector3(a,0,b):null;
                 if(evt.button==0 && site.Contains(evt.mousePosition))
-                    waypoint=new Vector3(barnPin.x+(site.width/10-1)/2,0,barnPin.z+(site.height/10-1)/2)
+                    waypoint=new Vector3(barnPin.x+(site.width/Inch-1)/2,0,barnPin.z+(site.height/Inch-1)/2)
                         +Quaternion.Euler(0,barnPin.turn*90,0)*Vector3.back*2.5f;
                 if(evt.button==0 && suggested.Contains(evt.mousePosition))
                     waypoint=new Vector3(pasturePin.x,0,pasturePin.z-1);

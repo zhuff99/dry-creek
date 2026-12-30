@@ -151,7 +151,7 @@ namespace DryCreek
         static RanchState Decode(string json)
         {
             var s=JsonUtility.FromJson<RanchState>(json);
-            if(s==null || s.plots==null || s.plots.Count==0 || s.day<1 || s.version<1 || s.version>7 || s.hay<0) return null;
+            if(s==null || s.plots==null || s.plots.Count==0 || s.day<1 || s.version<1 || s.version>8 || s.hay<0) return null;
             if(s.version==1) s.ImportBag(JsonUtility.FromJson<LegacyInventory>(json));
             if(s.bag?.Length!=27 || s.selected<0 || s.selected>=9) return null;
             foreach(var array in new[]{s.bag,s.chest??Array.Empty<Stack>()})
@@ -167,10 +167,9 @@ namespace DryCreek
                 if(d==null || d.stack.item<=Tool.None || (int)d.stack.item>=RanchState.Names.Length || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             s.TidyClothes();
-            if(s.version<3) s.ExpandRanch();
-            s.JoinMaps();
+            bool older=s.version<7; s.Resettle();
             if(!s.ValidNeeds || !s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
-            if(s.version<7) s.Overgrow(); else s.Root();
+            if(!older) s.Root();
             s.FindPastures();
             // Main Street has grown since older saves. Anything left where a building now stands is set down beside it.
             if(s.horse.area==Place.Ranch && Country.TownDistance(s.horse.x,s.horse.z)<=0) (s.horse.x,s.horse.z)=Country.Open(s.horse.x,s.horse.z);
@@ -178,6 +177,7 @@ namespace DryCreek
             return s;
         }
 
+        [Serializable] sealed class Edition { public int version=0; }
         bool Save()
         {
             if(sandbox) return false;
@@ -185,12 +185,17 @@ namespace DryCreek
             try
             {
                 Directory.CreateDirectory(Application.persistentDataPath);
-                File.WriteAllText(SaveFile+".new",JsonUtility.ToJson(state,true));
+                File.WriteAllText(SaveFile+".new",JsonUtility.ToJson(state));
                 if(Decode(File.ReadAllText(SaveFile+".new"))==null) throw new InvalidDataException("Save validation failed");
                 if(File.Exists(SaveFile))
                 {
-                    bool valid;
-                    try { valid=Decode(File.ReadAllText(SaveFile))!=null; }
+                    bool valid; string last=File.ReadAllText(SaveFile);
+                    try
+                    {
+                        valid=Decode(last)!=null;
+                        // The first save on the bigger map puts the old one away for good, in case it is ever wanted.
+                        if(valid && JsonUtility.FromJson<Edition>(last).version<8 && !File.Exists(SaveFile+".old-map")) File.WriteAllText(SaveFile+".old-map",last);
+                    }
                     catch(ArgumentException) { valid=false; }
                     File.Replace(SaveFile+".new",SaveFile,valid?SaveFile+".bak":null);
                 }

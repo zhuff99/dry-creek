@@ -11,7 +11,7 @@ namespace DryCreek
         public const int MorningIn=570,MorningOut=630,EveningIn=990,EveningOut=1050,Freight=1320;
         // Engine, tender, express car and two coaches, from the front.
         public static readonly float[] Lengths={9,5,7.6f,8.8f,8.8f};
-        public const float Gap=.5f,Total=41.2f,NorthStop=47,SouthStop=6,NorthMouth=90,SouthMouth=-130,HalfWidth=1.45f;
+        public const float Gap=.5f,Total=41.2f,NorthStop=47,SouthStop=6,NorthMouth=168,SouthMouth=-248,HalfWidth=1.45f;
         const float Cruise=10,Braking=80;
 
         public struct Now { public bool running,freight,stopped; public float nose,speed; public int way; public int coming; }

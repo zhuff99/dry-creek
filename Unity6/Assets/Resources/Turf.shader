@@ -36,7 +36,7 @@ Shader "DryCreek/Turf"
                 float straw=smoothstep(.60,.76,Noise(at*.47+41))*(1-lush)*.62*(1-.6*land.b);
                 float keep=max(cover,straw)*smoothstep(.05,.85,land.r)*smoothstep(-.16,-.04,land.a);
                 bool town=at.x>_TownBox.x && at.x<_TownBox.y && at.y>_TownBox.z && at.y<_TownBox.w;
-                if(abs(at.x)<31.2 && at.y>-37.2 && at.y<8.8 || town || _Room>.5) keep=0;
+                if(abs(at.x)<RANCH_EDGE+1.2 && at.y>-RANCH_SOUTH-1.2 && at.y<8.8 || town || _Room>.5) keep=0;
                 float grow=saturate((keep-id*.82)*4);
                 float2 off=at-middle; grow*=1-smoothstep(wide*.38,wide*.49,max(abs(off.x),abs(off.y)));
                 float dry=saturate(straw*2.4-cover*2);

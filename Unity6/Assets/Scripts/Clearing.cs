@@ -133,10 +133,11 @@ namespace DryCreek
         }
 
         // Turns the plain cover of a new or older ranch into the varied one. Worked and cleared land is left alone.
+        // A ranch that already had its varied growth keeps that too, and only the ground outside it changes.
         public void Overgrow(HashSet<(int,int)> existing=null)
         {
-            version=7;
-            for(int cx=-3;cx<3;cx++) for(int cz=-4;cz<0;cz++)
+            bool settled=version>=7; version=Math.Max(version,7);
+            for(int cx=-5;cx<5;cx++) for(int cz=-8;cz<0;cz++)
             {
                 int x=cx*10+2+(int)(RanchLand.Noise(cx,cz,61)*7),z=cz*9+1+(int)(RanchLand.Noise(cx,cz,62)*7);
                 if(RanchLand.Noise(cx,cz,63)>.82f || RanchGrowth.Yard(x-1,z+1) || RanchGrowth.Yard(x+1,z+1)) continue;
@@ -148,13 +149,14 @@ namespace DryCreek
                     else if(p.obstacle!=Obstacle.None) wild++;
                     // Bare land is protected unless this tile was just added in ExpandRanch.
                     else if(existing==null || existing.Contains((p.x,p.z))) free=false;
+                    if(settled && existing!=null && existing.Contains((x+dx,z+dz))) free=false;
                 }
                 if(!free || wild<2 || drops.Exists(d=>d.area==Place.Ranch && Math.Abs(d.x-x)<2 && Math.Abs(d.z-z)<2)) continue;
-                bool rock=x>0 && z>RanchLand.Cross?RanchLand.Noise(cx,cz,64)<.75f:RanchLand.Noise(cx,cz,64)<.3f;
+                bool rock=x>0 && z>RanchLand.Cross?RanchLand.Noise(cx,cz,64)<.75f:RanchLand.Noise(cx,cz,64)<(x>0 && !RanchLand.Home(x,z)?.55f:.3f);
                 At(x,z).obstacle=rock?Obstacle.Outcrop:Obstacle.Giant;
             }
             foreach(var p in plots)
-                if(p.hits==0 && p.obstacle>=Obstacle.Oak && p.obstacle<=Obstacle.Brush) p.obstacle=RanchGrowth.Vary(p.x,p.z,p.obstacle);
+                if((!settled || existing==null || !existing.Contains((p.x,p.z))) && p.hits==0 && p.obstacle>=Obstacle.Oak && p.obstacle<=Obstacle.Brush) p.obstacle=RanchGrowth.Vary(p.x,p.z,p.obstacle);
             Root();
         }
 

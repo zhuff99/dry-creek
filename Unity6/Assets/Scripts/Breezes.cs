@@ -8,7 +8,7 @@ namespace DryCreek
     {
         // ---- Butterflies by day, moths round the lamps, dragonflies over water, grasshoppers underfoot ----
         sealed class Bug { public Transform root; public readonly Transform[] wing=new Transform[2]; public Vector3 at,goal; public float way,wait,phase,life; public bool placed; }
-        readonly Bug[] flutter=new Bug[13],moths=new Bug[7],darners=new Bug[5],hoppers=new Bug[6]; readonly Transform[] sparks=new Transform[26]; readonly Vector3[] sparkAt=new Vector3[26];
+        readonly Bug[] flutter=new Bug[5],moths=new Bug[4],darners=new Bug[3],hoppers=new Bug[3]; readonly Transform[] sparks=new Transform[12]; readonly Vector3[] sparkAt=new Vector3[12];
         float hopWait=1;
         void CreateBugs()
         {
@@ -32,7 +32,7 @@ namespace DryCreek
             foreach(var b in flutter)
             {
                 if(b.placed && (!sunny && Flat(b.at,pos)>6 || Flat(b.at,pos)>18)) { b.placed=false; b.root.gameObject.SetActive(false); }
-                if(!b.placed) { if(!sunny) continue; var at=Ahead(pos,5,16); if(!Grassy(at,.32f)) continue; b.at=at; b.placed=true; b.root.gameObject.SetActive(true); }
+                if(!b.placed) { if(!sunny) continue; var at=Ahead(pos,5,16); if(!Grassy(at,.46f)) continue; b.at=at; b.placed=true; b.root.gameObject.SetActive(true); }
                 // They never fly straight for long, and settle on something now and then.
                 b.wait-=dt; if(b.wait<-3.2f) b.wait=Roll(3,9); bool rest=b.wait<0 && b.wait>-2.6f && Flat(b.at,pos)>1.6f; b.phase+=dt*(rest?2.6f:17);
                 if(!rest) { b.way+=dt*(Mathf.Sin(now*1.3f+b.phase*.05f)*2.6f+Mathf.Sin(now*3.7f+b.phase*.11f)*3.4f); b.at+=new Vector3(Mathf.Sin(b.way)*1.25f+.35f*Wind,0,Mathf.Cos(b.way)*1.25f)*dt; }
@@ -41,7 +41,7 @@ namespace DryCreek
                 b.wing[0].localRotation=Quaternion.Euler(0,0,-beat); b.wing[1].localRotation=Quaternion.Euler(0,0,beat);
             }
             // Moths find whatever lamp is nearest, or the rancher's own.
-            Vector4 lamp=default; bool lit=dusk; if(lit) { var from=pos.x<46?lanterns:streetLamps; int n=pos.x<46?lampCount:Mathf.Min(4,streetLamps.Length); float best=15; for(int i=0;i<n;i++) { float d=Flat(new(from[i].x,0,from[i].z),pos); if(d<best) { best=d; lamp=from[i]; } } }
+            Vector4 lamp=default; bool lit=dusk; if(lit) { var from=pos.x<RanchLand.Edge+16?lanterns:streetLamps; int n=pos.x<RanchLand.Edge+16?lampCount:Mathf.Min(4,streetLamps.Length); float best=15; for(int i=0;i<n;i++) { float d=Flat(new(from[i].x,0,from[i].z),pos); if(d<best) { best=d; lamp=from[i]; } } }
             for(int i=0;i<moths.Length;i++)
             {
                 var b=moths[i]; bool on=lit && (lamp!=default || i<2); if(b.root.gameObject.activeSelf!=on) b.root.gameObject.SetActive(on); if(!on) continue;
@@ -63,7 +63,7 @@ namespace DryCreek
             hopWait-=dt*Mathf.Clamp(pace/3.4f,0,2);
             if(hopWait<0 && warm && light>.12f)
             {
-                hopWait=Roll(.45f,1.5f); var at=pos+Quaternion.Euler(0,Roll(-65,65),0)*bearing*Roll(.9f,2.3f); var b=System.Array.Find(hoppers,h=>h.life<=0);
+                hopWait=Roll(4,14); var at=pos+Quaternion.Euler(0,Roll(-65,65),0)*bearing*Roll(.9f,2.3f); var b=System.Array.Find(hoppers,h=>h.life<=0);
                 if(b!=null && Grassy(at,.26f) && !Country.Blocked(at.x,at.z)) { at.y=Level(at)+.05f; b.at=at; b.life=1.3f; b.goal=Quaternion.Euler(0,Roll(-70,70),0)*bearing*Roll(1.8f,3.6f)+Vector3.up*Roll(2.4f,3.6f); b.root.gameObject.SetActive(true); Say(Cry.Tick,at); }
             }
             foreach(var b in hoppers)
@@ -97,7 +97,7 @@ namespace DryCreek
             {
                 var m=new Model(); System.Numerics.Vector3 Twig() => System.Numerics.Vector3.Normalize(new(m.Rand(-1,1),m.Rand(-1,1),m.Rand(-1,1)))*m.Rand(.24f,.33f);
                 for(int k=0;k<i;k++) Twig(); for(int k=0;k<52;k++) m.Rod(Twig(),Twig(),.014f,.009f,k%2==0?0xa87d49:0xc79c5e,4);
-                weeds[i]=Make("Tumbleweed",m,Vector3.zero); weeds[i].localScale=Vector3.one*(.8f+.22f*i); weeds[i].gameObject.SetActive(false); weedWait[i]=2+i*5; weedAt[i]=new(9999,0,0);
+                weeds[i]=Make("Tumbleweed",m,Vector3.zero); weeds[i].localScale=Vector3.one*(.8f+.22f*i); weeds[i].gameObject.SetActive(false); weedWait[i]=8+i*32; weedAt[i]=new(9999,0,0);
             }
             for(int i=0;i<whirl.Length;i++) { whirl[i]=Puff("Dust devil",i%3==0?0xd9ae78:0xe6c491); whirl[i].gameObject.SetActive(false); }
             for(int i=0;i<steps.Length;i++) { steps[i]=Puff("Footfall",0xe3c08d); steps[i].gameObject.SetActive(false); }
@@ -153,7 +153,7 @@ namespace DryCreek
                 if(Flat(weedAt[i],pos)>46 || !weeds[i].gameObject.activeSelf)
                 {
                     if(weeds[i].gameObject.activeSelf) weeds[i].gameObject.SetActive(false); weedWait[i]-=dt; if(weedWait[i]>0 || !dry) continue;
-                    var from=pos-windward*Roll(20,36)+new Vector3(-.23f,0,.973f)*Roll(-17,17); if(!Open(from,true) || Country.Lush(from.x,from.z)>.8f) continue; weedAt[i]=from; weeds[i].gameObject.SetActive(true); weedWait[i]=Roll(5,22); weedHop[i]=0; weedFall[i]=2;
+                    var from=pos-windward*Roll(20,36)+new Vector3(-.23f,0,.973f)*Roll(-17,17); if(!Open(from,true) || Country.Lush(from.x,from.z)>.8f) continue; weedAt[i]=from; weeds[i].gameObject.SetActive(true); weedWait[i]=Roll(30,100); weedHop[i]=0; weedFall[i]=2;
                 }
                 float gust=Gust(weedAt[i]),speed=1.7f+3.6f*gust+4*Wind; var way=windward; var next=weedAt[i]+way*speed*dt; if(!dry) speed*=.3f;
                 for(int k=1;k<6 && (Country.Blocked(next.x+way.x*.3f,next.z+way.z*.3f) || Country.RanchDistance(next.x,next.z)<=0 && RanchLand.Shore(next.x,next.z)<1.1f);k++) { way=Quaternion.Euler(0,(k%2==0?1:-1)*k*24,0)*windward; next=weedAt[i]+way*speed*dt; }
@@ -187,7 +187,7 @@ namespace DryCreek
         {
             if(leap<0)
             {
-                bool pond=Flat(pos,new(RanchLand.PondX,0,RanchLand.PondZ))<18; if(!pond && Country.CreekDistance(pos.x,pos.z)>15 || ranch.Winter) return; leapWait-=dt; if(leapWait>0) return; leapWait=Roll(5,15);
+                bool pond=Flat(pos,new(RanchLand.PondX,0,RanchLand.PondZ))<18; if(!pond && Country.CreekDistance(pos.x,pos.z)>15 || ranch.Winter) return; leapWait-=dt; if(leapWait>0) return; leapWait=Roll(16,50);
                 float x=pos.x+Roll(-9,9); leapFrom=pond?new(RanchLand.PondX+Roll(-2.6f,2.6f),.036f,RanchLand.PondZ+Roll(-1.6f,1.6f)):new(x,-.19f,Country.CreekLine(x)+Roll(-.5f,.5f)); leapTo=leapFrom+new Vector3(Roll(0,1)<.5f?-.95f:.95f,0,Roll(-.2f,.2f)); if(!pond) leapTo.z=Country.CreekLine(leapTo.x)+Roll(-.4f,.4f);
                 leap=0; Splash(leapFrom,.7f); Say(Cry.Splash,leapFrom); trout.gameObject.SetActive(true);
             }

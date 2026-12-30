@@ -140,7 +140,7 @@ namespace DryCreek
             for(int s=-1;s<=1;s+=2) m.Post(x+s*.72f,z,.86f,.14f,.088f,0x4a342c,9);
         }
 
-        public const float LiveryX=28.7f,LiveryZ=-12.2f;
+        public const float LiveryX=32.3f,LiveryZ=-14.2f;
         // Corral, feed trough and hanging sign on the south side of Main Street.
         public static void Livery(Model m)
         {

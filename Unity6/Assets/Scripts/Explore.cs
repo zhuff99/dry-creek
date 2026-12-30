@@ -30,7 +30,7 @@ namespace DryCreek
                 Banner(Country.Sites[site].name,"New place    /    "+state.FoundCount+" of "+Country.Sites.Length+" found");
                 Play("Success4");
             }
-            string next=OnRanch?"River Ranch":InTown?"Dry Creek":Country.TownDistance(pos.x,pos.z)>12 && (Mathf.Abs(pos.x)>42 || pos.z< -48)?"":country;
+            string next=OnRanch?"River Ranch":InTown?"Dry Creek":Country.TownDistance(pos.x,pos.z)>12 && (Mathf.Abs(pos.x)>RanchLand.Edge+12 || pos.z<RanchLand.South-12)?"":country;
             if(next!=country)
             {
                 if(next!="" && country=="" && bannerUntil>=0) Banner(next,next=="Dry Creek"?"Population "+(Townsfolk.All.Length-3):"Home");
@@ -121,7 +121,7 @@ namespace DryCreek
         // The whole country, drawn once from the painted ground.
         bool wideMap;
         Texture2D wideChart;
-        const float ChartWest=-66,ChartSouth=-107.5f,ChartWide=464,ChartDeep=223;
+        const float ChartWest=-135,ChartSouth=-215,ChartWide=928,ChartDeep=446;
         void DrawCountry()
         {
             if(wideChart) return;
@@ -137,7 +137,7 @@ namespace DryCreek
             for(int j=0;j<h;j++)
             for(int i=0;i<w;i++)
             {
-                float x=ChartWest+i*.5f,z=ChartSouth+j*.5f;
+                float x=ChartWest+i,z=ChartSouth+j;
                 var c=Color.Lerp(Color.Lerp(sand,grass,At(x,z,1)*.85f),red,At(x,z,2)*.8f);
                 // Light from the northwest picks out the hills.
                 c*=1+Mathf.Clamp((At(x+1.3f,z-1.3f,3)-At(x-1.3f,z+1.3f,3))*-.16f,-.34f,.26f);
@@ -152,15 +152,15 @@ namespace DryCreek
             void Stamp(float x,float z,float wide,float deep,int color)
             {
                 Color32 c=Ink(color);
-                for(int j=(int)((z-deep-ChartSouth)*2);j<(z+deep-ChartSouth)*2;j++)
-                for(int i=(int)((x-wide-ChartWest)*2);i<(x+wide-ChartWest)*2;i++) if(i>=0 && j>=0 && i<w && j<h) dots[j*w+i]=c;
+                for(int j=(int)(z-deep-ChartSouth);j<z+deep-ChartSouth;j++)
+                for(int i=(int)(x-wide-ChartWest);i<x+wide-ChartWest;i++) if(i>=0 && j>=0 && i<w && j<h) dots[j*w+i]=c;
             }
             foreach(var b in Country.Buttes) { Stamp(b.x+.6f,b.z-.8f,b.r*.9f,b.r*.75f,0x8a4c33); Stamp(b.x,b.z,b.r*.8f,b.r*.65f,0xb9683f); }
             // The railroad, and every roof in town.
-            float rail=Country.TownX+Town.Rail; Stamp(rail,4,.35f,Country.MaxZ,0x4a3a34); for(float z=Country.MinZ;z<Country.MaxZ;z+=2.5f) Stamp(rail,z,1.2f,.25f,0x4a3a34);
+            float rail=Country.TownX+Town.Rail; Stamp(rail,(Country.MinZ+Country.MaxZ)/2,.5f,(Country.MaxZ-Country.MinZ)/2,0x4a3a34); for(float z=Country.MinZ;z<Country.MaxZ;z+=4) Stamp(rail,z,1.5f,.5f,0x4a3a34);
             foreach(var l in Town.Lots) { var c=l.At(0,-l.d/2); bool side=l.turn%180!=0; Stamp(Country.TownX+c.x,Country.TownZ+c.z,(side?l.d:l.w)/2,(side?l.w:l.d)/2,l.Home?0x8a5236:0x653326); }
-            foreach(int s in new[]{-1,1}) { Stamp(s*30.6f,-14.3f,.3f,22.3f,0x7a4a30); Stamp(s*16.4f,-36.6f,14.4f,.3f,0x7a4a30); }
-            Stamp(30.6f,0,.5f,1.9f,0xfbe3ad); Stamp(-4.6f,4.4f,2.6f,2.2f,0xa34b31);
+            const float wide=RanchLand.Fence,low=RanchLand.Gate; foreach(int s in new[]{-1,1}) { Stamp(s*wide,(low+8)/2,.5f,(8-low)/2,0x7a4a30); Stamp(s*(wide/2+1),low,wide/2-1,.5f,0x7a4a30); }
+            Stamp(wide,0,.6f,2,0xfbe3ad); Stamp(-4.6f,4.4f,2.6f,2.2f,0xa34b31);
             wideChart=new Texture2D(w,h,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             wideChart.SetPixels32(dots); wideChart.Apply(false);
         }
@@ -207,7 +207,7 @@ namespace DryCreek
                 Fill(new Rect(t.x-w/2,t.y-12+down,w,24),Ebony);
                 Text(t.x-w/2,t.y-13+down,w,name,14,ink,false,TextAnchor.MiddleCenter);
             }
-            Label(0,-14,"River Ranch",Gold); Label(Country.TownX+5,Country.TownZ+46,"Dry Creek",Gold);
+            Label(0,-26,"River Ranch",Gold); Label(Country.TownX+5,Country.TownZ+70,"Dry Creek",Gold);
             for(int i=0;i<Country.Sites.Length;i++)
             {
                 var s=Country.Sites[i];
@@ -231,13 +231,13 @@ namespace DryCreek
                 var at=new Vector3(ChartWest+(e.mousePosition.x-r.x)/r.width*ChartWide,0,ChartSouth+(r.yMax-e.mousePosition.y)/r.height*ChartDeep);
                 if(Jumps(e))
                 {
-                    for(int i=0;i<Country.Sites.Length;i++) if((new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<64) at=SiteSpot(i);
+                    for(int i=0;i<Country.Sites.Length;i++) if((new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<200) at=SiteSpot(i);
                     e.Use(); JumpTo(at); return;
                 }
                 waypoint=e.button==0?at:null;
                 if(e.button==0)
                     for(int i=0;i<Country.Sites.Length;i++)
-                        if((state.Found(i) || state.surveyed) && (new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<64) waypoint=SiteSpot(i);
+                        if((state.Found(i) || state.surveyed) && (new Vector3(Country.Sites[i].x,0,Country.Sites[i].z)-at).sqrMagnitude<200) waypoint=SiteSpot(i);
                 e.Use();
             }
             if(jumping) Text(x+28,y+578,760,"Click any spot to stand there. Click a name to go to that place.",16,Ivory);

@@ -337,7 +337,7 @@ namespace DryCreek
         void TownPage()
         {
             Heading("Town of Dry Creek");
-            Para("Follow the road out of the east gate, over the bridge and past Halfway Station. It is about 270 paces.");
+            Para("Follow the road out of the east gate, over the bridge and past Halfway Station. It is about 500 paces.");
             Entry("amos","General store","6 AM to 8 PM","Amos Pruitt sells seeds, tools and rounds, and buys nearly everything you make.",78);
             Entry("elias","Carpenter","8 AM to 6 PM","Elias Boone repairs the well, and mends all your damage overnight for $5 a point.",78);
             Entry("ruth","Blacksmith","8 AM to 6 PM","Ruth Reed forges iron and steel tools. See Clearing.",78);

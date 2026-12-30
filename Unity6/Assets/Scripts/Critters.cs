@@ -234,10 +234,10 @@ namespace DryCreek
             get
             {
                 if(towns!=null) return towns; var found=new System.Collections.Generic.List<(float x,float z)>();
-                for(int i=0;i<1400 && found.Count<9;i++)
+                for(int i=0;i<1400 && found.Count<7;i++)
                 {
-                    float x=-52+RanchLand.Noise(i,3,611)*330,z=-84+RanchLand.Noise(i,7,612)*176; if(!Country.Free(x,z,4.2f) || Country.RoadDistance(x,z)>34 && Country.TrailDistance(x,z)>30) continue;
-                    if(found.Exists(o => (o.x-x)*(o.x-x)+(o.z-z)*(o.z-z)<48*48)) continue;
+                    float x=-108+RanchLand.Noise(i,3,611)*840,z=-168+RanchLand.Noise(i,7,612)*352; if(!Country.Free(x,z,4.2f) || Country.RoadDistance(x,z)>34 && Country.TrailDistance(x,z)>30) continue;
+                    if(found.Exists(o => (o.x-x)*(o.x-x)+(o.z-z)*(o.z-z)<130*130)) continue;
                     float mid=Country.Ground(x,z); bool good=true; for(int k=0;k<8 && good;k++) { float a=k*.7854f,u=x+4*(float)Math.Cos(a),v=z+4*(float)Math.Sin(a); good=Math.Abs(Country.Ground(u,v)-mid)<1.1f && !Country.Blocked(u,v); }
                     if(good) found.Add((x,z));
                 }

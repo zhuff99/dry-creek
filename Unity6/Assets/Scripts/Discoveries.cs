@@ -79,12 +79,5 @@ namespace DryCreek
             Met(12,plots.Exists(p=>Plans.Processor(p.piece))); Met(13,hay>=WinterNeed && Mouths>0); Met(14,expanded); Met(15,FoundCount==Country.Sites.Length);
         }
         public bool Goal(int i) => (goals&1<<i)!=0;
-
-        // The town used to be a separate area with its own coordinates.
-        public void JoinMaps()
-        {
-            if(horse!=null && horse.area==Place.Town) { horse.area=Place.Ranch; horse.x+=Country.TownX; horse.z+=Country.TownZ; }
-            foreach(var d in drops) if(d.area==Place.Town) { d.area=Place.Ranch; d.x+=Country.TownX; d.z+=Country.TownZ; }
-        }
     }
 }
