@@ -112,7 +112,7 @@ namespace DryCreek
         {
             AdvanceMinutes(delta * (fast ? 50 : 10f / 7)*clockRate);
             rest -= delta;
-            if (rest <= 0) energy = Math.Min(limit, energy + 14 * delta);
+            if (rest <= 0) energy = Math.Min(limit, energy + 14 * delta * Recovery);
         }
 
         public int Ship()
@@ -225,6 +225,8 @@ namespace DryCreek
             news+=BarnMorning()+HorseMorning();
             health = 10;
             energy = limit = 100-5*damage;
+            // A simple breakfast keeps a penniless rancher on their feet.
+            hunger=Math.Min(hunger,60); thirst=Math.Min(thirst,60);
             if(damage>0) news+="   |   Drafts -"+(5*damage)+" stamina";
             rest = shipment = 0;
             minutes = 360;

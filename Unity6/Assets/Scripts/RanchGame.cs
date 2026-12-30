@@ -21,7 +21,7 @@ namespace DryCreek
         bool backpack, selling, building, storing;
         float fade, summaryTime;
         string[] summary;
-        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen;
+        bool Panel => backpack || shopping || building || ledger || station!=null || journal || forecastOpen || dining;
         bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         Vector3 pos, face = Vector3.back;
         bool armed, aiming, shopping, attacked;
@@ -156,7 +156,7 @@ namespace DryCreek
             if(s.bag?.Length!=27 || s.selected<0 || s.selected>=9) return null;
             foreach(var array in new[]{s.bag,s.chest??Array.Empty<Stack>()})
             foreach(var stack in array)
-                if(stack.item<Tool.None || stack.item>Tool.Watch || stack.count<0 || stack.count>RanchState.Max(stack.item)) return null;
+                if(stack.item<Tool.None || (int)stack.item>=RanchState.Names.Length || stack.count<0 || stack.count>RanchState.Max(stack.item)) return null;
             s.drops??=new();
             if(s.chest==null || s.chest.Length==0) s.chest=new Stack[18];
             if(s.chest.Length!=18) return null;
@@ -164,11 +164,11 @@ namespace DryCreek
             foreach(var p in s.plots)
                 if(p==null || p.obstacle<Obstacle.None || (int)p.obstacle>=Growth.Count || p.piece<Piece.None || p.piece>Piece.Arbor || p.plant<Plant.None || p.plant>Plant.Hay || s.At(p.x,p.z)!=p) return null;
             foreach(var d in s.drops)
-                if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Watch || d.stack.count<1 ||
+                if(d==null || d.stack.item<=Tool.None || (int)d.stack.item>=RanchState.Names.Length || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             if(s.version<3) s.ExpandRanch();
             s.JoinMaps();
-            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
+            if(!s.ValidNeeds || !s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
             if(s.version<7) s.Overgrow(); else s.Root();
             s.FindPastures();
             // Main Street has grown since older saves. Anything left where a building now stands is set down beside it.
@@ -232,7 +232,8 @@ namespace DryCreek
 
         void ClosePanels()
         {
-            forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
+            mealUntil=0;
+            dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
             drag=-1;
             view.Selection(null);
@@ -282,6 +283,12 @@ namespace DryCreek
             }
             if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
+            if(dining)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.N)) ClosePanels();
+                return;
+            }
+            if(!paused && !mapOpen && !Panel && AtEatery && Input.GetKeyDown(KeyCode.N)) { OpenDining(); return; }
             if(forecastOpen)
             {
                 if(Input.GetKeyDown(KeyCode.V) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E)) ClosePanels();

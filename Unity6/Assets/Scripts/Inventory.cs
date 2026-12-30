@@ -7,7 +7,7 @@ namespace DryCreek
     public enum Tool { None, Hoe, Water, Corn, Beans, Axe, Pick, Scythe, Hammer, Saw,
         Ear, Pintos, Wood, Stone, Fiber, Pelt, Meat, Rounds, Milk, Egg, HaySeed,
         Cheese, Butter, Meal, Smoked, Preserves, Pickles, Aged, Bench, Arbor,
-        Nugget, Watch }
+        Nugget, Watch, Lunch, Lemonade }
     public enum Piece { None, Fence, Gate, Lantern, Shed, Foundation, Barn,
         Dairy, Mill, Smokehouse, Cannery, Workshop, Silo, Trough,
         Dirt, Gravel, Boards, Flowers, Hitch, Bench, Arbor, Cellar, Pasture }
@@ -65,7 +65,7 @@ namespace DryCreek
         public static readonly string[] Names={"Empty","Hoe","Watering can","Corn seeds","Bean seeds","Axe","Pickaxe","Scythe",
             "Hammer","Saw","Corn","Beans","Wood","Stone","Fiber","Coyote pelt","Snake meat","Rounds","Milk","Egg","Hay seeds",
             "Cheese","Butter","Cornmeal","Smoked meat","Bean preserves","Pickled eggs","Aged cheese","Garden bench","Rose arbor",
-            "Gold nugget","Silver watch"};
+            "Gold nugget","Silver watch","Trail lunch","Bottled lemonade"};
         public static readonly string[] Goods={"Corn seeds","Bean seeds","Axe","Pickaxe","Scythe","Revolver rounds","Repair well","Hammer","Saw","Mend damage","Hay seeds"};
         public static readonly int[] Prices={12,8,150,150,80,2,250,120,120,5,4};
         static readonly Tool[] Stock={Tool.Corn,Tool.Beans,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Rounds,Tool.None,Tool.Hammer,Tool.Saw,Tool.None,Tool.HaySeed};
@@ -236,6 +236,7 @@ namespace DryCreek
         }
         void Exert(int cost)
         {
+            if(cost>0) SpendNeeds(cost*.035f,cost*.05f);
             energy-=cost;
             limit=Math.Max(0,limit-cost*.25f);
             if(cost>0) rest=1.2f;

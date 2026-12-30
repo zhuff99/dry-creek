@@ -83,8 +83,11 @@ namespace DryCreek
         void Pass(float dt,bool fast)
         {
             bool dry=!state.Raining;
+            bool rested=state.Recovery==1;
             state.Tick(dt,fast,freeze?0:fast?1:1/prefs.day);
             if(dry && state.Raining) Tell("Rain has watered the fields.",5);
+            if(rested && state.Recovery<1)
+                Tell((state.Food<25?"Hungry":"Thirsty")+"    /    Slower energy recovery.    Tab for provisions.",5);
         }
 
         void SettingsMenu()

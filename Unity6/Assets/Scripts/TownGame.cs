@@ -68,8 +68,7 @@ namespace DryCreek
             if(NearHorse(press) || NearLivery(press)) return press;
             if((at-new Vector3(Town.WellX,0,Town.WellZ)).sqrMagnitude<4.4f)
             {
-                bool can=state.Own(Tool.Water) && state.water<RanchState.Capacity; prompt=can?"E    Fill watering can":"The town well    /    Clear, cold water";
-                if(press && can) { state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); }
+                DrinkAtWell(press);
                 return press;
             }
             if(view.train.running && view.train.stopped && Mathf.Abs(at.x-64)<1.2f && at.z>4 && at.z<43)
@@ -132,6 +131,7 @@ namespace DryCreek
             var kind=Town.Lots[lot].kind; visiting=view.visiting=lot;
             var into=kind==Kind.Store?Place.Store:kind==Kind.Carpenter?Place.Workshop:kind==Kind.Smithy?Place.Smithy:Place.Indoors; if(into==Place.Indoors) Rooms.Enter(lot);
             Door(into,new(0,0,-2.77f-Rooms.Deep(into)),Vector3.forward);
+            if(AtEatery) Tell("E at the counter    /    N to order from your table",4);
             if(place==Place.Indoors && Town.Lots[lot].Home && Shut(lot)=="") Tell(greetings[lot%greetings.Length],3);
         }
         static readonly string[] greetings={"\"It's open! Wipe your boots.\"","\"Come in, come in. Mind the cat.\"","\"Door's open, neighbor.\"","\"Well, look who it is. Come on in.\""};

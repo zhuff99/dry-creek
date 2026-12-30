@@ -20,7 +20,7 @@ namespace DryCreek
             (5,BarnPage,Pasture_),
             (6,GoodsPage,GoodsTable),
             (7,HorseBuy,HorseCare),
-            (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,BoardPage,JournalPage),
+            (8,TownPage,TownPeople),(8,TownDoors,TownLife),(8,DiningPage,TrailFoodPage),(8,BoardPage,JournalPage),
             (9,Trails,Places),
             (10,Nights,Gunplay),
             (11,DayPage,YearPage),(11,WeatherPage,RainPage)};
@@ -344,6 +344,26 @@ namespace DryCreek
             }
             cy+=8;
             Point("Call on people at home while they are up.");
+        }
+
+        void DiningPage()
+        {
+            Heading("Supper in town");
+            Para("Press <b>E</b> at the counter or <b>N</b> anywhere inside. Click a dish or drink to pay and enjoy it on the spot.");
+            Point("<b>Finch's Kitchen</b> serves cornbread, eggs and pot roast from 6 AM to 8:30 PM.");
+            Point("<b>Lucky Spur Saloon</b> serves chili, brisket and sarsaparilla from 11 AM to 2 AM.");
+            Point("Well water is free at both counters. Press <b>E</b> at the town well or your repaired ranch well for a drink and a refill.");
+            Tip("Shift + E talks to a neighbor at the counter. Use J to deliver a town order.");
+        }
+
+        void TrailFoodPage()
+        {
+            Heading("On the trail");
+            Para("Keep the food and water bars up. Work makes you hungry and thirsty. Summer and dust storms dry you out faster.");
+            Entry("#Lunch","Trail lunch","$11","A parcel for the road. Restores 45 food and 5 water.",70);
+            Entry("#Lemonade","Bottled lemonade","$5","Restores 60 water. Both counters pack provisions.",70);
+            Point("Open your pack with <b>Tab</b>. Right-click one portion to use it. Try corn, milk, cheese, smoked meat or preserves.");
+            Tip("Below 25%, energy returns more slowly. Breakfast brings each bar up to at least 40% at dawn.");
         }
 
         void BoardPage()

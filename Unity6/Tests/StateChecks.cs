@@ -193,6 +193,55 @@ static class StateChecks
         }
     }
 
+    static void Meals()
+    {
+        var s=RanchState.Start();
+        Check(s.ValidNeeds && s.Food==100 && s.Hydration==100 && s.Recovery==1,"New rancher is fed");
+        int cash=s.cash;
+        Check(!s.OrderMeal(Kind.Cafe,0) && !s.OrderMeal(Kind.Store,0) && !s.OrderMeal(Kind.Cafe,99) && s.cash==cash,"No unnecessary or invalid orders");
+        s.Tick(60,false,0);
+        Check(s.Food==100 && s.Hydration==100,"Frozen clock preserves needs");
+        s.Tick(84,false,.5f);
+        Check(s.Food==96 && s.Hydration==95,"Day length scales food and thirst");
+        s.Tick(1.2f,true);
+        Check(s.Food==92 && s.Hydration==90,"Waiting still requires provisions");
+        s.testSky=Sky.Dust; s.day=8; s.AdvanceMinutes(240);
+        Check(s.Food==76 && s.Hydration==58,"Summer dust drains extra water across time periods");
+        Check(s.Work(s.At(3,-4),Tool.Water) && s.Food<76 && s.Hydration<58,"Farm work spends food and water");
+        s.AdvanceMinutes(3000); s.energy=s.rest=0;
+        s.Tick(1,false,0);
+        Check(s.Food==0 && s.Hydration==0 && s.energy>0 && s.energy<7 && s.health==10,"Low needs slow recovery without damage or lockout");
+        s.Dawn(false);
+        Check(s.Food==40 && s.Hydration==40 && s.Recovery==1,"Breakfast guarantees a fresh start");
+        Check(!s.OrderMeal(Kind.Saloon,1) && s.cash==cash,"No saloon orders before eleven");
+        s.cash=0;
+        Check(!s.OrderMeal(Kind.Cafe,1) && s.Food==40 && s.cash==0,"No meal on credit");
+        int water=s.water;
+        Check(s.OrderMeal(Kind.Cafe,5) && s.cash==0 && s.Hydration==70 && s.water==water,"Free well water leaves the watering can alone");
+        s.cash=9;
+        Check(s.OrderMeal(Kind.Cafe,1) && s.cash==0 && s.Food==88 && !s.OrderMeal(Kind.Cafe,1),"Exact change buys one breakfast");
+        s.cash=100; s.minutes=1230;
+        Check(!s.OrderMeal(Kind.Cafe,1) && s.OrderMeal(Kind.Saloon,1) && s.cash==90 && s.Food==100 && s.Hydration==80,"Late supper capped at full");
+        Check(s.OrderMeal(Kind.Saloon,7) && s.Hydration==80 && s.Count(Tool.Lemonade)==1 && s.cash==85,"Packed drink goes into inventory");
+        int slot=Array.FindIndex(s.bag,b=>b.item==Tool.Lemonade);
+        Check(s.Consume(slot) && s.Hydration==100 && !s.Consume(slot),"Drink once from the chosen slot");
+        Check(s.OrderMeal(Kind.Saloon,6) && s.OrderMeal(Kind.Saloon,6) && s.Count(Tool.Lunch)==2,"Can pack food on a full stomach");
+        slot=Array.FindIndex(s.bag,b=>b.item==Tool.Lunch);
+        Check(!s.Consume(slot) && s.Count(Tool.Lunch)==2 && RanchState.Price(Tool.Lunch)==0,"Full rancher saves lunch for later");
+        s.hunger=85;
+        Check(s.Consume(slot) && s.Food==60 && s.Count(Tool.Lunch)==1,"One lunch per use");
+        s.Add(Tool.Milk,1); s.thirst=50;
+        Check(s.Consume(Array.FindIndex(s.bag,b=>b.item==Tool.Milk)) && s.Food==72 && s.Hydration==85,"Drink ranch milk");
+        s.bag[1]=new Stack(Tool.Meat,1);
+        Check(!s.Consume(1) && s.bag[1].count==1,"Cannot eat raw snake meat");
+        for(int i=0;i<s.bag.Length;i++) s.bag[i]=new Stack(Tool.Stone,99);
+        Check(!s.OrderMeal(Kind.Saloon,6) && s.cash==63 && s.OrderMeal(Kind.Saloon,0),"Full pack blocks takeout only and costs nothing");
+        s.minutes=1560;
+        Check(!s.OrderMeal(Kind.Saloon,3),"Last call respects the end of day");
+        s.thirst=float.NaN;
+        Check(!s.ValidNeeds,"Invalid needs rejected");
+    }
+
     static void WeatherChecks()
     {
         var skies=new HashSet<Sky>();
@@ -248,6 +297,7 @@ static class StateChecks
 
     public static void Main()
     {
+        Meals();
         WeatherChecks();
         TownWork();
         var s = RanchState.Start(false);

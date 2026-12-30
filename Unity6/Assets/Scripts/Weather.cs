@@ -67,9 +67,11 @@ namespace DryCreek
             int last=Weather.Slot(end);
             for(int i=Weather.Slot(minutes)+1;i<=last;i++)
             {
+                NeedsUntil(Weather.Start(i));
                 minutes=Weather.Start(i);
                 SoakFields();
             }
+            NeedsUntil(end);
             minutes=end;
         }
     }

@@ -194,6 +194,22 @@ namespace DryCreek
                         m.round=true; m.Loft(i*.17f,new[]{(.08f,z,.062f,.062f),(.17f,z,.058f,.058f),(.24f,z,.036f,.036f),(.275f,z,.006f,.006f)},0x9aa0a8,12); m.round=false;
                     }
                     break;
+                case DryCreek.Tool.Lunch:
+                    m.Box(0,0,0,.55f,.31f,.36f,Sack);
+                    m.Box(0,.08f,0,.565f,.04f,.37f,0xcba26f);
+                    m.Box(0,0,0,.025f,.325f,.38f,Red); m.Box(0,0,0,.57f,.325f,.025f,Red);
+                    for(int s=-1;s<=1;s+=2) m.Box(s*.06f,.198f,0,.13f,.034f,.048f,Red,0,0,s*24);
+                    m.Box(.145f,.025f,-.186f,.146f,.13f,.012f,Cream);
+                    m.Box(.145f,.025f,-.195f,.063f,.063f,.01f,Green,0,0,45);
+                    break;
+                case DryCreek.Tool.Lemonade:
+                    m.round=true;
+                    m.Post(0,0,-.32f,.38f,.132f,Gold,16); m.Post(0,0,.06f,.1f,.132f,Gold,16,.45f);
+                    m.Post(0,0,.16f,.13f,.06f,0xffe492,16); m.Post(0,0,.29f,.05f,.068f,Twine,16);
+                    m.Post(0,0,-.33f,.025f,.136f,0xe79b25,16); m.Post(0,0,-.22f,.2f,.137f,Cream,16);
+                    m.Ball(0,-.126f,-.136f,.077f,.055f,.014f,Gold);
+                    m.Box(.046f,-.064f,-.134f,.07f,.032f,.018f,Green,0,0,24);
+                    break;
                 case DryCreek.Tool.Milk:
                     m.Post(0,0,-.28f,.34f,.18f,Tin,16); m.Post(0,0,.06f,.11f,.18f,Tin,16,.58f); m.Post(0,0,.17f,.08f,.108f,Tin,16);
                     m.Post(0,0,.245f,.03f,.135f,Steel,16); m.Post(0,0,.245f,.036f,.105f,0xfffaf0,16);

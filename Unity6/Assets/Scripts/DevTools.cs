@@ -146,7 +146,7 @@ namespace DryCreek
         {
             if(god)
             {
-                state.health=10; state.energy=state.limit=100;
+                state.health=10; state.energy=state.limit=100; state.hunger=state.thirst=0;
                 state.loaded=6; state.water=20; reload=0;
                 state.horse.wind=100; state.horse.tired=false;
             }

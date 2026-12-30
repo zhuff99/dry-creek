@@ -87,7 +87,16 @@ namespace DryCreek
                         if(press) { backpack=true; Play("Menu8"); }
                     }
                 }
-                else if(place==Place.Indoors) { int who=NearestPerson(2.2f); if(who>=0) TalkTo(who,press); }
+                else if(place==Place.Indoors)
+                {
+                    int who=NearestPerson(2.2f);
+                    if(AtCounter() && Town.Lots[visiting].Open(state.minutes) && !(Shift && who>=0))
+                    {
+                        prompt="E    Food & drinks"+(who>=0?"    /    Shift + E    Talk to "+Townsfolk.All[who].name:"");
+                        if(press) OpenDining();
+                    }
+                    else if(who>=0) TalkTo(who,press);
+                }
                 else if(place==Place.Cellar && pos.z>-.59f)
                 {
                     prompt="E    Age cheese at the counter";
@@ -146,11 +155,15 @@ namespace DryCreek
                     if(value>0) { Play("Coin2"); view.Equip(tool,armed); }
                 }
             }
-            else if(RanchLand.AtWater(pos.x,pos.z) || Vector3.Distance(pos,well)<2.04f)
+            else if(Vector3.Distance(pos,well)<2.04f)
             {
-                bool available=RanchLand.AtWater(pos.x,pos.z) || state.well;
-                prompt=available ? "E    Fill watering can" : "Well collapsed    /    Visit the carpenter in town";
-                if(available && press)
+                if(state.well) { DrinkAtWell(press); return press; }
+                prompt="Well collapsed    /    Visit the carpenter in town";
+            }
+            else if(RanchLand.AtWater(pos.x,pos.z))
+            {
+                prompt="E    Fill watering can";
+                if(press)
                 {
                     if(!state.Own(Tool.Water)) Tell("Retrieve your watering can.");
                     else { state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); }

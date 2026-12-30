@@ -6,7 +6,7 @@ Open `Builds/Frontier/Dry Creek.exe` on Windows. Keep the data folder and librar
 
 Press **F2** on the title screen to try a fully stocked ranch with animals, a working dairy and a finished order in the mill. During play, **F2** creates a temporary copy of your current ranch. Close the panel with **F2** or **Escape** to play in test mode. Open it again and choose **Discard test** to return. **Teleport** on the panel opens the map, and one click takes you to any spot on it. While testing, Shift and click on either map does the same. Disk saving is disabled in test mode, including at dawn. Exit test mode before quitting if you want to finish a normal day and save.
 
-- **God mode** prevents bites and restores health, stamina, water and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
+- **God mode** prevents bites and restores health, stamina, food, hydration, watering can and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
 - Pick a weather condition in **F2** to try it immediately in your test ranch. **Auto** restores the seasonal forecast. A test shower waters the test fields only.
@@ -135,13 +135,22 @@ Follow the road east to reach Main Street. The general store is open from 6 AM t
 
 ## The town
 
-Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it: the bank, the Lucky Spur Saloon, the Grand Hotel, Finch's Kitchen, the doctor, the barber, the tailor, the newspaper, the land office, the undertaker, the feed store, the livery stable, the church, the schoolhouse, the depot and 16 homes. All but the stable can be entered during opening hours. Only the general store, the carpenter, the blacksmith and the livery sell anything so far.
+Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it, including 16 homes. All but the stable can be entered during opening hours. The general store, carpenter, blacksmith and livery sell supplies and services. Finch's Kitchen and the Lucky Spur Saloon serve food and drinks.
 
 Thirty-two people and one dog live there. Each has a home, a job and a day of their own in `Townsfolk.cs`: they get up, eat, walk to work, take their dinner, visit, drink, read and go to bed, and on the seventh day of each season most of them go to church. They can be found by the clock at any time, so sleeping or skipping ahead always leaves everyone in the right place.
 
 The railroad runs past the east end of town. A westbound passenger train stops from 9:30 to 10:30 AM, an eastbound from 4:30 to 5:30 PM, and a freight goes through at 10 PM. The timetable is in `Railroad.cs`.
 
 The layout is in `Town.cs`, the carpentry in `TownBuild.cs` and `TownBuildings.cs`, the street furniture in `TownStreet.cs` and the rooms in `TownRooms.cs`. Each room has its own walls, floor, rug and layout, and is filled with the belongings of whoever uses it. `RoomDecor.cs` says what goes where, and `Decor.cs` holds the wallpapers, paintings and odds and ends.
+
+### Food and water
+
+The two bars below energy show how much food and water you have left. Each hour costs 4 food and 5 water. Summer adds 1 water per hour and dust storms add another 2. Ranch work also uses both. Below 25% on either bar, energy recovers more slowly. Empty bars cause no damage. Breakfast at dawn brings each bar up to at least 40%. Older saves start with full bars.
+
+- **Finch's Kitchen** serves breakfast and supper from 6 AM to 8:30 PM. **Lucky Spur Saloon** serves food and drinks from 11 AM to 2 AM.
+- Press **E** at the counter or **N** anywhere inside. Time pauses while you choose. Click a dish or drink to pay and enjoy it immediately. **E**, **N** or **Esc** closes the menu. Use **Shift + E** to talk to someone at the counter and **J** to deliver orders.
+- Both places pack a trail lunch for $11 and bottled lemonade for $5. Open **Tab** and right-click a portion to use it. Corn, milk, cheese, aged cheese, smoked meat, bean preserves and pickled eggs are edible too. Check the amounts before using produce you want to sell or deliver.
+- Well water is free at both counters. Press **E** at the town well or your repaired ranch well to drink and refill a watering can in your pack. You can drink without carrying the can.
 
 ### Town quests and orders
 
@@ -164,6 +173,8 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | Right click with hoe | Return empty tilled soil to bare ground for construction |
 | Middle drag, wheel, C | Orbit, zoom, reset outdoors. With a saw equipped, middle click removes a piece. |
 | 1–9, Tab | Equip a slot, open or close the backpack |
+| Right-click food or drink in the backpack | Use one portion |
+| N inside Finch's Kitchen or the Lucky Spur | Open or close the food and drink menu |
 | Drag, Shift + drag | Move, merge or swap a stack, or split it. Release outside the bag to drop it. Walk away and return to collect it. |
 | Click in chest, Shift + click | Move a stack between storage and backpack, or move one item |
 | Left mouse, Shift + left mouse | Work a plot or a row. Hold to repeat. Pick corn and beans with any tool. Use the scythe for hay. |

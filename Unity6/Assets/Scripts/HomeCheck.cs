@@ -59,6 +59,7 @@ namespace DryCreek
                     noticeUntil=0; state.minutes=570;
                     var old=Decode("{\"version\":1,\"day\":3,\"plots\":[{\"x\":4,\"z\":-4}],\"axe\":true,\"reserve\":11,\"cornSeed\":7,\"beans\":4}");
                     Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==7,"prototype save import");
+                    Require(old.Food==100 && old.Hydration==100,"older save starts fed and hydrated");
                     for(int i=1;i<icons.Length;i++) Require(icons[i]!=null,"icon "+i);
                     break;
                 case 7:
@@ -380,7 +381,8 @@ namespace DryCreek
                     Require(v5!=null && v5.version==7 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
                     EnterDev();
                     Require(sandbox && !Save() && state!=original && state.hay==43,"dev copy cannot save");
-                    god=wealth=freeBuild=true; state.health=2; state.water=0; ApplyDev();
+                    god=wealth=freeBuild=true; state.health=2; state.water=0; state.hunger=state.thirst=90; ApplyDev();
+                    Require(state.Food==100 && state.Hydration==100,"god mode restores player needs");
                     Require(state.health==10 && state.water==20 && state.freedom && state.cash==999999,"dev overrides");
                     DevAdvance(60);
                     Require(state.minutes==660 && original.minutes==600,"time isolation");
@@ -666,13 +668,53 @@ namespace DryCreek
                         !paid.storySigned && paid.TownBonus==5,"Ada pays once and refers ranch to saloon");
                     break;
                 case 899: ScreenCapture.CaptureScreenshot("town-paid.png"); break;
-                case 900: ClosePanels(); LeaveTownRoom(); Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
+                case 900:
+                    ClosePanels(); state.minutes=780; state.hunger=73; state.thirst=62; state.cash=150;
+                    Use(-2,2.35f);
+                    Require(dining && AtEatery && Panel,"order at Finch's counter");
+                    break;
+                case 903: ScreenCapture.CaptureScreenshot("finch-menu.png"); break;
+                case 904:
+                    BuyDish(1); BuyDish(3); BuyDish(6); BuyDish(7);
+                    var diner=Decode(JsonUtility.ToJson(state));
+                    Require(diner!=null && diner.hunger==13 && diner.thirst==22 && diner.cash==121 &&
+                        diner.Own(Tool.Lunch) && diner.Own(Tool.Lemonade),"meal, drink and provisions survive save");
+                    ClosePanels(); state.minutes=1230; OpenDining(); Require(!dining,"kitchen closes while inside");
+                    LeaveTownRoom(); UseDoor(Town.Index(Kind.Saloon));
+                    state.hunger=86; state.thirst=79; Use(-3,3.1f);
+                    Require(dining && visiting==Town.Index(Kind.Saloon),"order at saloon bar");
+                    break;
+                case 908: ScreenCapture.CaptureScreenshot("saloon-menu.png"); break;
+                case 909:
+                    BuyDish(0); BuyDish(3);
+                    Require(state.hunger==70 && state.thirst==37 && state.cash==115,"saloon prices and servings");
+                    ClosePanels(); backpack=true; break;
+                case 912: ScreenCapture.CaptureScreenshot("trail-pack.png"); break;
+                case 913:
+                    EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Lunch));
+                    EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Lemonade));
+                    Require(state.hunger==25 && state.thirst==0 && !state.Own(Tool.Lunch) && !state.Own(Tool.Lemonade),"use provisions from pack");
+                    ClosePanels(); LeaveTownRoom(); state.water=0; state.thirst=90;
+                    var tap=Street(Town.WellX,Town.WellZ-1.7f); Use(tap.x,tap.z);
+                    Require(state.thirst==0 && state.water==RanchState.Capacity && state.cash==115,"town well for rancher and can");
+                    break;
+                case 916:
+                    Change(Place.Ranch,new(0,0,-6),Vector3.back);
+                    bool repaired=state.well;
+                    state.thirst=50; state.well=false; Use(well.x,well.z-1.6f);
+                    Require(state.thirst==50,"collapsed well stays dry");
+                    state.well=true; Use(well.x,well.z-1.6f);
+                    Require(state.thirst==0,"drink at repaired ranch well with a full can");
+                    state.well=repaired;
+                    break;
+                case 920: Change(Place.Ranch,new(0,0,-6),Vector3.back); OpenGuide(); break;
             }
             // Every spread in the guide, one after another.
-            int motion=frame-904-Spreads.Length*4;
-            if(frame>=904 && motion<=0)
+            const int firstSpread=924;
+            int motion=frame-firstSpread-Spreads.Length*4;
+            if(frame>=firstSpread && motion<=0)
             {
-                int page=(frame-904)/4;
+                int page=(frame-firstSpread)/4;
                 if(page==Spreads.Length)
                 {
                     Require(bookSpill=="","every page fits    "+bookSpill);
@@ -683,8 +725,8 @@ namespace DryCreek
                     view.Orbit(9,-12,13); state.minutes=750;
                     noticeUntil=bannerUntil=0;
                 }
-                else if(page<Spreads.Length && (frame-904)%4==0) { spread_=page; flipAt=-9; }
-                else if(page<Spreads.Length && (frame-904)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
+                else if(page<Spreads.Length && (frame-firstSpread)%4==0) { spread_=page; flipAt=-9; }
+                else if(page<Spreads.Length && (frame-firstSpread)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
             if(motion>195) { CheckWeather(motion-195,Require); return; }
             if(motion>0)

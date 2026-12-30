@@ -23,7 +23,7 @@ namespace DryCreek
             string[] keys={"","Hoe","WateringCan","corn_seed","bean_seed","Axe","Pickaxe","Sickle","Hammer","saw","ear","pintos","Branch","Rock","Grass","coyote_pelt","Meat","revolver_rounds"};
             icons[(int)Tool.Egg]=ProduceIcon(true); icons[(int)Tool.Milk]=ProduceIcon(false);
             icons[(int)Tool.HaySeed]=HayIcon();
-            for(Tool t=Tool.Cheese;t<=Tool.Watch;t++) icons[(int)t]=ProductIcon(t);
+            for(int i=(int)Tool.Cheese;i<icons.Length;i++) icons[i]=ProductIcon((Tool)i);
             for(int i=1;i<keys.Length;i++)
             {
                 icons[i]=Resources.Load<Texture2D>("Items/"+keys[i]);
@@ -49,7 +49,7 @@ namespace DryCreek
 #endif
             Vector2 mouse=Input.mousePosition;
             return mouse.y<130*Scale && Mathf.Abs(mouse.x-Screen.width/2f)<310*Scale || mouse.y<58*Scale && mouse.x<314*Scale ||
-                   mouse.y>Screen.height-108*Scale && mouse.x<275*Scale ||
+                   mouse.y>Screen.height-192*Scale && mouse.x<275*Scale ||
                    mouse.y>Screen.height-196*Scale && mouse.x>Screen.width-235*Scale;
         }
 
@@ -129,7 +129,7 @@ namespace DryCreek
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             if(devOpen) { DevPanel(); GUI.matrix=old; return; }
-            if(sandbox && !forecastOpen)
+            if(sandbox && !forecastOpen && !dining)
             {
                 Fill(new Rect(Width-258,198,234,36),Ebony);
                 Text(Width-254,203,226,"F2   TEST   /   SAVING OFF",14,Ocean,true,TextAnchor.MiddleCenter);
@@ -145,7 +145,8 @@ namespace DryCreek
             if(paused) { if(settingsOpen) SettingsMenu(); else Guide(); GUI.matrix=old; return; }
             if(journal) { JournalHud(); GUI.matrix=old; return; }
             if(forecastOpen) { ForecastHud(); GUI.matrix=old; return; }
-            Frame(24,22,241,126);
+            if(dining) { DiningHud(); GUI.matrix=old; return; }
+            Frame(24,22,241,170);
             Text(39,31,105,"Day "+state.day,23,Ivory,true);
             Text(145,34,102,Clock(),18,state.minutes>=1320?Gold:Ivory,false,TextAnchor.MiddleRight);
             Text(39,65,76,"HEALTH",12,Muted);
@@ -154,10 +155,12 @@ namespace DryCreek
             Meter(111,96,state.energy/100,Gold);
             Fill(new Rect(110+state.limit*1.34f,94,2,11),Ivory);
 
-            Text(39,111,223,state.Season+"   "+state.SeasonDay+" / 7      •      Hay   "+state.hay,16,state.Winter?Ocean:Ivory);
+            NeedMeter(109,"FOOD",state.Food,FoodColor);
+            NeedMeter(131,"WATER",state.Hydration,Ocean);
+            Text(39,155,223,state.Season+"   "+state.SeasonDay+" / 7      •      Hay   "+state.hay,16,state.Winter?Ocean:Ivory);
             Frame(Width-211,22,187,96);
             Text(Width-194,29,150,"$"+state.cash,25,Gold,true);
-            Text(Width-194,63,150,"Water    "+state.water+" / 20",15,Ocean);
+            Text(Width-194,63,158,"Watering can    "+state.water+" / 20",15,Ocean);
             Text(Width-194,84,155,"Shipping   $"+state.shipment,15,Ivory);
             if(!Panel && !paused && summaryTime<=0) HorseHud();
             float x=Width/2;
@@ -193,6 +196,7 @@ namespace DryCreek
                 CornerKeys();
                 JournalShortcut();
                 WeatherShortcut();
+                if(AtEatery) DiningShortcut();
                 if(armed)
                 {
                     Vector2 cursor=Event.current.mousePosition;
@@ -258,6 +262,11 @@ namespace DryCreek
                 GUI.color=Color.white;
                 if(RanchState.Max(s.item)>1) Quantity(r,s.count);
             }
+            if(grid && !sell && hover>=0 && drag<0 && e.type==EventType.MouseDown && e.button==1)
+            {
+                EatFromPack(hover);
+                e.Use();
+            }
             if(hover>=0 && e.type==EventType.MouseDown && e.button==0)
             {
                 if(!grid) { Select(hover); drag=hover; quantity=e.shift?(state.bag[hover].count+1)/2:state.bag[hover].count; }
@@ -292,6 +301,8 @@ namespace DryCreek
             {
                 var s=state.bag[hover];
                 info=state.Title(s.item)+"    × "+s.count+(s.Value>0?"    /    $"+RanchState.Price(s.item)+" each":"");
+                var portion=Serving.From(s.item);
+                if(!sell && (portion.food>0 || portion.drink>0)) info+="    /    Right-click    "+portion.Benefits;
             }
             if(sell && Time.time<noticeUntil) info=notice;
             Center(Height/2+118,info,16,Gold);
@@ -345,8 +356,10 @@ namespace DryCreek
         {
             Frame(Width/2-320,Height/2-192,640,384);
             Center(Height/2-179,"Backpack",29,Gold,true);
+            Text(Width/2-290,Height/2-170,152,"Food    "+Mathf.RoundToInt(state.Food)+"%",16,FoodColor);
+            Text(Width/2+138,Height/2-170,152,"Water    "+Mathf.RoundToInt(state.Hydration)+"%",16,Ocean,false,TextAnchor.MiddleRight);
             Center(Height/2-132,"Top row equips to keys 1–9    /    Wood "+state.wood+"    Stone "+state.stone+"    Fiber "+state.fiber,16,Ivory);
-            Center(Height/2+150,"Tab    Close",15,Muted);
+            Center(Height/2+150,Time.time<mealUntil?mealNote:"Right-click food or drink to use one    /    Tab    Close",15,Time.time<mealUntil?Ocean:Muted);
             Slots(true,false);
         }
 

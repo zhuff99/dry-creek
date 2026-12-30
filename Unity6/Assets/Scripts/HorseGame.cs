@@ -390,14 +390,15 @@ namespace DryCreek
         {
             var h=state.horse;
             if(!HorseHere || !riding && (HorseAt-pos).sqrMagnitude>12) return;
-            Frame(24,157,241,riding?66:88);
-            Text(39,163,140,h.name,18,Gold,true);
-            Text(150,164,100,"Bond  "+h.bond+" / 5",14,Muted,false,TextAnchor.MiddleRight);
-            Text(39,190,76,winded?"WINDED":"BREATH",12,winded?Gold:Muted);
-            Meter(111,199,h.wind/100,h.tired?Muted:Ocean);
-            if(winded) Fill(new Rect(110+h.MaxWind*.402f,197,2,11),Gold);
-            Fill(new Rect(110+h.MaxWind*1.34f,197,2,11),Ivory);
-            if(!riding) Text(39,211,212,h.Mood,14,h.Cared?Ocean:Ivory);
+            const float top=201;
+            Frame(24,top,241,riding?66:88);
+            Text(39,top+6,140,h.name,18,Gold,true);
+            Text(150,top+7,100,"Bond  "+h.bond+" / 5",14,Muted,false,TextAnchor.MiddleRight);
+            Text(39,top+33,76,winded?"WINDED":"BREATH",12,winded?Gold:Muted);
+            Meter(111,top+42,h.wind/100,h.tired?Muted:Ocean);
+            if(winded) Fill(new Rect(110+h.MaxWind*.402f,top+40,2,11),Gold);
+            Fill(new Rect(110+h.MaxWind*1.34f,top+40,2,11),Ivory);
+            if(!riding) Text(39,top+54,212,h.Mood,14,h.Cared?Ocean:Ivory);
         }
     }
 }
