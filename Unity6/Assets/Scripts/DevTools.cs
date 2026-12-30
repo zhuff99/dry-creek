@@ -8,6 +8,7 @@ namespace DryCreek
         RanchState original;
         bool sandbox => original!=null;
         bool devOpen,wasTitle,god,wealth,freeze,instant,freeBuild;
+        bool unlockAll;
         int cashBefore;
         Place returnPlace;
         int returnLot;
@@ -44,19 +45,42 @@ namespace DryCreek
             original=state; wasTitle=title; title=false;
             returnPlace=place; returnLot=visiting; returnPos=pos; returnFace=face; previousMessage=saveMessage;
             oldBarnEntry=barnEntry; oldBarnFace=barnFace; oldWaypoint=waypoint;
-            if(wasTitle) DemoRanch();
+            if(wasTitle) DemoRanch(); // Picks the switches back up itself.
             else
             {
                 LoadWorld(copy,returnPlace,returnPos,returnFace,returnLot);
                 devNote="Testing a temporary copy of your current ranch.";
+                RecallDev();
             }
             devOpen=true;
         }
 
+        // Only clicks in the panel are remembered, never what a check sets directly.
+        (bool,bool,bool,bool,bool,bool,bool,Sky) DevSwitches => (god,wealth,freeBuild,freeze,instant,unlockAll,hudInPictures,state.testSky);
+        void KeepDev()
+        {
+            prefs.dev=new DevChoices { god=god,money=wealth,building=freeBuild,freeze=freeze,instant=instant,unlocked=unlockAll,hud=hudInPictures,weather=state.testSky };
+            SavePrefs();
+        }
+
+        void RecallDev()
+        {
+            var d=prefs.dev;
+            god=d.god; freeBuild=d.building; freeze=d.freeze; instant=d.instant; unlockAll=d.unlocked; hudInPictures=d.hud;
+            cashBefore=state.cash; wealth=d.money;
+            state.testSky=d.weather; state.SoakFields();
+            if(unlockAll) UnlockEverything();
+            if(instant) FinishOrders();
+            ApplyDev();
+            if(god || wealth || freeBuild || freeze || instant || unlockAll || d.weather!=Sky.Auto) devNote+="    Your last switches are back on.";
+        }
+
+        void UnlockEverything() { Unlock(); view.NewDay(state); view.RefreshHouse(); view.Show(place,pos,face); }
+
         void LeaveDev()
         {
             if(!sandbox) return;
-            devOpen=god=wealth=freeze=instant=freeBuild=false;
+            devOpen=god=wealth=freeze=instant=freeBuild=unlockAll=false;
             LoadWorld(original,returnPlace,returnPos,returnFace,returnLot);
             original=null; title=wasTitle;
             barnEntry=oldBarnEntry; barnFace=oldBarnFace; waypoint=oldWaypoint;
@@ -132,7 +156,8 @@ namespace DryCreek
             sample.selected=0;
             LoadWorld(sample,Place.Ranch,marketLane,Vector3.back);
             devNote="Demo ranch loaded. The mill has a finished order. Press F2 to play.";
-            Unlock(); Stock(true); Stock(false); cashBefore=state.cash;
+            Unlock(); Stock(true); Stock(false);
+            RecallDev();
             view.Equip(tool,false);
         }
 
@@ -174,6 +199,13 @@ namespace DryCreek
         int devStop;
         void DevPanel()
         {
+            var switches=DevSwitches;
+            DevControls();
+            if(sandbox && !switches.Equals(DevSwitches)) KeepDev();
+        }
+
+        void DevControls()
+        {
             float x=Width/2-452,y=Height/2-333;
             Fill(new Rect(0,0,Width,Height),new Color(.05f,.03f,.02f,.53f));
             Frame(x,y,904,666);
@@ -197,10 +229,11 @@ namespace DryCreek
             }
             if(Key(0,1,"Freeze clock",Flag(freeze))) freeze=!freeze;
             if(Key(1,1,"Instant production",Flag(instant))) { instant=!instant; if(instant) FinishOrders(); }
-            if(Key(2,1,"Unlock all upgrades","›"))
+            if(Key(2,1,"Unlock all upgrades",Flag(unlockAll)))
             {
-                devNote="Tools, a horse, furniture kits, well, farmhouse and cellar unlocked. All plans available.";
-                Unlock(); view.NewDay(state); view.RefreshHouse(); view.Show(place,pos,face);
+                unlockAll=!unlockAll;
+                devNote=unlockAll?"Tools, a horse, furniture kits, well, farmhouse and cellar unlocked. All plans available.":"Upgrades will be your own the next time you open test mode.";
+                if(unlockAll) UnlockEverything();
             }
             if(Key(0,2,"Advance 1 hour","+1 h")) DevAdvance(60);
             if(Key(1,2,"Advance 6 hours","+6 h")) DevAdvance(360);

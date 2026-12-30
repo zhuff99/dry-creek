@@ -4,15 +4,26 @@ using UnityEngine;
 
 namespace DryCreek
 {
+    // The developer switches, as they were last left.
+    [Serializable]
+    public class DevChoices
+    {
+        public bool god,money,building,freeze,instant,unlocked,hud;
+        public Sky weather;
+    }
+
     // How the game looks, sounds and handles. Kept apart from the ranch saves.
     [Serializable]
     public class Preferences
     {
         public float master=1,music=.7f,effects=1,turn=1,zoom=1,size=1,day=1;
         public bool invert,overhead,fullscreen=true,vsync=true;
+        public DevChoices dev=new();
 
         public void Tidy()
         {
+            dev??=new();
+            if(dev.weather<Sky.Auto || dev.weather>Sky.Snow) dev.weather=Sky.Auto;
             float Fit(float v,float low,float high,float plain) => float.IsNaN(v)?plain:Mathf.Clamp(v,low,high);
             master=Fit(master,0,1,1); music=Fit(music,0,1,.7f); effects=Fit(effects,0,1,1);
             turn=Fit(turn,.25f,2.5f,1); zoom=Fit(zoom,.25f,2.5f,1); size=Fit(size,.8f,1.15f,1); day=Fit(day,1,2,1);
@@ -37,6 +48,7 @@ namespace DryCreek
                 prefs.fullscreen=Screen.fullScreen;
             }
             prefs.Tidy(); ApplyPrefs();
+            hudInPictures=prefs.dev.hud;
         }
 
         void ApplyPrefs()

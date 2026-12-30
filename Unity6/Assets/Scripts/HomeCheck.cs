@@ -400,6 +400,16 @@ namespace DryCreek
                     Debug.Log("Teleported to "+landed+" spots");
                     LeaveDev();
                     Require(!sandbox && !god && !wealth && !freeBuild && state.minutes==600 && place==Place.Barn && state.hay==43,"return to player ranch");
+                    // The panel's switches come back with it, and never reach the real ranch.
+                    int wallet=state.cash; var owned=JsonUtility.ToJson(state);
+                    EnterDev(); Require(!god && !wealth && !unlockAll && state.testSky==Sky.Auto,"developer switches start off");
+                    god=wealth=freeze=unlockAll=true; state.testSky=Sky.Rain; KeepDev(); LeaveDev();
+                    Require(!god && !wealth && !freeze && !unlockAll && JsonUtility.ToJson(state)==owned,"remembered switches stay off the real ranch");
+                    prefs=JsonUtility.FromJson<Preferences>(JsonUtility.ToJson(prefs)); prefs.Tidy();
+                    EnterDev();
+                    Require(god && wealth && freeze && unlockAll && !instant && !freeBuild && state.testSky==Sky.Rain && state.cash==999999 && cashBefore==wallet && state.expanded,"developer switches remembered");
+                    LeaveDev(); prefs.dev=new();
+                    Require(JsonUtility.ToJson(state)==owned && state.cash==wallet,"real ranch untouched by remembered switches");
                     title=true; EnterDev();
                     Require(state.ValidBarn() && state.ValidConstruction() && state.Outside && state.expanded,"working demo ranch");
                     break;
