@@ -5,7 +5,7 @@ namespace DryCreek
 {
     public static class RanchBuildings
     {
-        const int Cream=0xffe4ad,Iron=0x374053,Oak=0xb56a36,Dark=0x593524,Sun=0xffbc3d,Teal=0x317979;
+        const int Cream=0xffe4ad,Iron=0x374053,Oak=0xb56a36,Dark=0x593524,Sun=0xffbc3d,Pane=0xffc35a,Teal=0x317979;
         public static readonly int[] Colors={0xe5ad59,0xb63e30,0x37867c,0x526fa2,0xe1b361};
 
         public static Model Finish(Model m,Plot p)
@@ -23,10 +23,11 @@ namespace DryCreek
                 var plan=Plans.Info(p.piece);
                 for(int i=0;i<m.points.Count;i++)
                 {
-                    var v=m.points[i];
+                    var v=m.points[i]; var n=m.normals[i];
                     m.points[i]=p.turn switch {
                         1=>P(v.Z,v.Y,plan.w-1-v.X),2=>P(plan.w-1-v.X,v.Y,plan.d-1-v.Z),
                         _=>P(plan.d-1-v.Z,v.Y,v.X)};
+                    m.normals[i]=p.turn switch {1=>P(n.Z,n.Y,-n.X),2=>P(-n.X,n.Y,-n.Z),_=>P(-n.Z,n.Y,n.X)};
                 }
             }
             return m;
@@ -138,7 +139,7 @@ namespace DryCreek
                 m.Box(s*.771f,2.436f,-1.133f,1.846f,.132f,.092f,Cream,0,0,-s*29);
                 for(int j=-3;j<=3;j++) m.Box(s*.771f,2.51f,j*.328f,1.807f,.04f,.047f,0x65707a,0,0,-s*29);
                 m.Box(s*1.449f,1.235f,0,.092f,.889f,.928f,Cream);
-                m.Box(s*1.502f,1.235f,0,.033f,.718f,.768f,Sun);
+                m.Box(s*1.502f,1.235f,0,.033f,.718f,.768f,Pane);
                 m.Box(s*1.532f,1.236f,0,.035f,.73f,.062f,Dark);
                 m.Box(s*1.532f,1.236f,0,.035f,.062f,.768f,Dark);
             }
@@ -148,7 +149,7 @@ namespace DryCreek
             m.Box(-.57f,1.41f,-1.15f,.045f,.53f,.031f,Dark);
             m.Rock(-.291f,.81f,-1.14f,.058f,.062f,.05f,Sun);
             m.Box(.67f,1.16f,-1.005f,.908f,.847f,.107f,Cream);
-            m.Box(.67f,1.16f,-1.074f,.787f,.724f,.06f,Sun);
+            m.Box(.67f,1.16f,-1.074f,.787f,.724f,.06f,Pane);
             m.Box(.67f,1.16f,-1.123f,.068f,.737f,.066f,Dark);
             m.Box(.67f,1.16f,-1.123f,.79f,.067f,.066f,Dark);
             m.Box(.67f,.732f,-1.133f,1.063f,.123f,.317f,Oak);

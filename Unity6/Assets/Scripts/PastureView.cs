@@ -57,7 +57,8 @@ namespace DryCreek
                 int green=cut?0x929844:tint>.57f?0x709b47:0x7fa347;
                 m.Box(p.x,.014f,p.z,1.002f,.024f,1.002f,green);
                 if(ranch.Winter) continue;
-                for(int j=0;j<(cut?7:32);j++)
+                m.sway=.2f;
+                for(int j=0;j<(cut?14:46);j++)
                 {
                     float x=p.x+m.Rand(-.5f,.5f),z=p.z+m.Rand(-.5f,.5f);
                     float h=cut?.089f:m.Rand(.13f,.28f);
@@ -66,6 +67,7 @@ namespace DryCreek
                     m.Tri(P(x,.021f,z-.047f),P(x,.021f,z+.047f),P(x+.015f,h*.83f,z-.069f),c);
                     if(j==10 && tint>.42f) m.Rock(x,h,z,.06f,.039f,.061f,tint>.72f?0xffc437:0xfff6d5,4);
                 }
+                m.sway=0;
             }
             Fill(sward.GetComponent<MeshFilter>().sharedMesh,m);
         }

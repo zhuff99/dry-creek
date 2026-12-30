@@ -12,6 +12,7 @@ namespace DryCreek
             catch(Exception e) { Debug.LogException(e); Application.Quit(2); }
         }
 
+        float timer;
         void CheckRoute(int frame)
         {
             void Require(bool ok,string label)
@@ -426,11 +427,76 @@ namespace DryCreek
                     break;
                 case 428: ScreenCapture.CaptureScreenshot("title-new.png"); break;
                 case 430:
+                    title=false; noticeUntil=0;
+                    state.cash=500; state.minutes=600; state.day=9;
+                    Change(Place.Town,new(-20,0,0),Vector3.right);
+                    Use(liveryGate.x,liveryGate.z);
+                    Require(livery && !state.horse.owned,"livery");
+                    coatPick=1; horseName="Dusty"; break;
+                case 445: ScreenCapture.CaptureScreenshot("livery.png"); break;
+                case 446:
+                    float clock=state.minutes;
+                    for(int i=0;i<30;i++) LiveryTick(1f/60);
+                    Require(livery && state.minutes>clock && horseName=="Dusty","time runs at the livery");
+                    horseName="   "; BuyHorse();
+                    Require(!state.horse.owned && state.cash==500,"horse needs a name");
+                    horseName="Dusty"; BuyHorse();
+                    Require(state.horse.owned && state.cash==260 && !livery && HorseHere && !Solid(HorseAt),"buy a horse");
+                    var papers=Decode(JsonUtility.ToJson(state)).horse;
+                    Require(papers.name=="Dusty" && papers.coat==1 && papers.area==Place.Town && papers.hitched,"horse save");
+                    Require(Decode(JsonUtility.ToJson(state).Replace("\"horse\"","\"gone\""))?.horse.owned==false,"saves from before horses");
+                    pos=HorseAt+Vector3.forward*1.2f;
+                    Interact(true); Require(riding,"mount");
+                    pos.z=0; float from=pos.x,breath=state.horse.wind;
+                    for(int i=0;i<60;i++) MoveRancher(Vector3.left,1f/60,true);
+                    Require(from-pos.x>9 && state.horse.wind<breath && HorseAt==pos,"gallop");
+                    pos.x=-2; noticeUntil=0; view.ResetCamera(pos); break;
+                case 454: ScreenCapture.CaptureScreenshot("street-ride.png"); break;
+                case 456:
+                    pos=new(-21.6f,0,0); Interact(false);
+                    Require(place==Place.Ranch && riding && state.horse.area==Place.Ranch,"ride home");
+                    pos=new(RanchState.RailX-.3f,0,1.2f);
+                    Interact(true);
+                    Require(!riding && state.horse.hitched && !Solid(pos) && Mathf.Abs(state.horse.x-RanchState.RailX)<.01f,"hitch at the rail");
+                    state.hay=5; state.horse.fed=state.horse.watered=false;
+                    Groom(); Require(state.horse.Cared && state.hay+state.fiber>0,"feed, water and brush");
+                    pos=new(5.2f,0,.9f); face=new Vector3(.8f,0,.5f).normalized; noticeUntil=0;
+                    view.ResetCamera(pos); view.Closer(11); break;
+                case 470: ScreenCapture.CaptureScreenshot("horse.png"); break;
+                case 471:
+                    state.horse.hitched=false; pos=new(0,0,-3);
+                    Whistle();
+                    for(int i=0;i<240;i++) HorseTick(1f/60);
+                    Require((HorseAt-pos).magnitude<2.2f && !Solid(HorseAt,true),"whistle");
+                    Mount(); state.minutes=1000;
+                    pos=new(-6,0,-17); face=Vector3.left; pace=Vector3.left*13; sprinting=true;
+                    state.horse.x=pos.x; state.horse.z=pos.z; state.horse.heading=-90;
+                    view.ResetCamera(pos); view.Closer(13); break;
+                case 482: ScreenCapture.CaptureScreenshot("gallop.png"); break;
+                case 483:
+                    state.minutes=1290; pos=new(-10,0,-22); pace=Vector3.zero; sprinting=false;
+                    state.horse.x=pos.x; state.horse.z=pos.z;
+                    armed=aiming=true; face=new Vector3(.3f,0,-.95f).normalized; view.Equip(tool,true);
+                    view.ResetCamera(pos); view.Closer(15); break;
+                case 494: ScreenCapture.CaptureScreenshot("night-ride.png"); break;
+                case 495:
+                    int trust=state.horse.bond;
+                    Dawn();
+                    Require(!riding && state.horse.bond==trust+1 && state.horse.hitched && state.horse.area==Place.Ranch,"horse home by morning");
+                    break;
+                case 497:
+                    // A timed stretch of the open range with vertical sync off.
+                    Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36);
+                    QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;
+                case 520: timer=Time.realtimeSinceStartup; break;
+                case 720:
+                    Debug.Log("Average frame "+((Time.realtimeSinceStartup-timer)*5).ToString("0.00")+" ms at "+Screen.width+" x "+Screen.height);
                     Debug.Log("Home route PASSED");
                     Application.Quit(0); break;
             }
-            if(!Panel) Interact(false);
-            view.Draw(state,pos,face,false,false,1f/60);
+            if(!Panel && !livery) Interact(false);
+            if(frame>430) HorseTick(1f/60);
+            view.Draw(state,pos,face,false,riding && aiming,1f/60);
             if(designing) view.Survey(focus,zoom,angle,shelf==3);
         }
     }

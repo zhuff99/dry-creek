@@ -4,45 +4,126 @@ using V = System.Numerics.Vector3;
 
 namespace DryCreek
 {
-    // Flat shaded triangles, batched by place or moving part. Packed RGB is sRGB.
+    // Triangles batched by place or moving part. Packed RGB is sRGB.
+    // Boxes have bevelled edges and rounded shapes carry smooth normals. Rocks and mesas stay faceted.
     public class Model
     {
+        // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Leaf=200;
         public readonly List<V> points = new();
+        // Matches points. A zero normal is worked out from the face.
+        public readonly List<V> normals = new();
         public readonly List<int> colors = new();
+        // One per triangle, like colors.
+        public readonly List<byte> surface = new();
+        public readonly List<ushort> part = new();
         public V offset;
+        public float sway;      // Above 0, everything added is foliage.
+        public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
+        ushort shape;
         public readonly Random rng = new(711);
         public float Rand(float a, float b) => a + (b - a) * (float)rng.NextDouble();
         public static V P(float x, float y, float z) => new(x,y,z);
+
+        public static int Mix(int a,int b,float t)
+        {
+            t=Math.Max(0,Math.Min(1,t));
+            int Channel(int shift) => (int)(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t+.5f)<<shift;
+            return Channel(16)|Channel(8)|Channel(0);
+        }
+
+        static bool Lit(int rgb) => rgb==0xffda82 || rgb==0xfedc73 || rgb==0xffdb52 || rgb==0xffca6d ||
+            rgb==0xffce77 || rgb==0xffc057 || rgb==0xf9c569 || rgb==0xffc35a;
+
+        void Add(V a,V b,V c,V na,V nb,V nc,int rgb,byte kind)
+        {
+            points.Add(a+offset); points.Add(b+offset); points.Add(c+offset);
+            normals.Add(na); normals.Add(nb); normals.Add(nc);
+            colors.Add(rgb);
+            surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):Lit(rgb)?Glow:kind);
+            part.Add(shape);
+        }
+        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:Crafted);
+
         public void Tri(V a, V b, V c, int rgb)
         {
-            points.Add(a + offset); points.Add(b + offset); points.Add(c + offset);
-            colors.Add(rgb);
+            shape++;
+            Add(a,b,c,default,default,default,rgb,Flat);
         }
         public void Quad(V a, V b, V c, V d, int rgb)
         {
-            Tri(a,b,c,rgb); Tri(c,d,a,rgb);
+            Tri(a,b,c,rgb); shape--; Tri(c,d,a,rgb);
         }
+
         public void Box(float x,float y,float z,float w,float h,float d,int color, float pitch=0,float yaw=0,float roll=0)
         {
+            shape++;
             var rot = System.Numerics.Quaternion.CreateFromYawPitchRoll(yaw*0.0174533f,pitch*0.0174533f,roll*0.0174533f);
-            V center = P(x,y,z);
-            V r = V.Transform(P(w/2,0,0),rot), u = V.Transform(P(0,h/2,0),rot), f = V.Transform(P(0,0,d/2),rot);
-            void Side(V n,V a,V b) => Quad(center+n-a-b,center+n+a-b,center+n+a+b,center+n-a+b,color);
-            Side(r,u,f); Side(-r,f,u); Side(u,f,r); Side(-u,r,f); Side(f,r,u); Side(-f,u,r);
+            V center=P(x,y,z), r=V.Transform(V.UnitX,rot), u=V.Transform(V.UnitY,rot), f=V.Transform(V.UnitZ,rot);
+            float thin=Math.Min(w,Math.Min(h,d)), wide=Math.Max(w,Math.Max(h,d));
+            // Slivers, floors and terrain keep square edges.
+            float edge=thin<.05f || wide>13?0:Math.Min(.05f,thin*.2f);
+            V Axis(int k) => k==0?r:k==1?u:f;
+            float Half(int k) => .5f*(k==0?w:k==1?h:d);
+            // A corner of the face that points along one axis, pulled in from its edges.
+            V Corner(int face,int sr,int su,int sf) => center+r*(sr*(Half(0)-(face==0?0:edge)))
+                +u*(su*(Half(1)-(face==1?0:edge)))+f*(sf*(Half(2)-(face==2?0:edge)));
+            V At(int face,int a,int sa,int b,int sb,int sc)
+            {
+                int c=3-a-b;
+                int Sign(int k) => k==a?sa:k==b?sb:sc;
+                return Corner(face,Sign(0),Sign(1),Sign(2));
+            }
+            for(int k=0;k<3;k++)
+            for(int s=-1;s<=1;s+=2)
+            {
+                int a=(k+1)%3;
+                V n=Axis(k)*s;
+                V p0=At(k,k,s,a,-1,-1),p1=At(k,k,s,a,1,-1),p2=At(k,k,s,a,1,1),p3=At(k,k,s,a,-1,1);
+                Curve(p0,p1,p2,n,n,n,color); Curve(p2,p3,p0,n,n,n,color);
+                if(edge<=0) continue;
+                for(int t=-1;t<=1;t+=2)
+                {
+                    V side=Axis(a)*t;
+                    V q0=At(k,k,s,a,t,-1),q1=At(k,k,s,a,t,1),q2=At(a,k,s,a,t,1),q3=At(a,k,s,a,t,-1);
+                    Curve(q0,q1,q2,n,n,side,color); Curve(q2,q3,q0,side,side,n,color);
+                }
+            }
+            if(edge<=0) return;
+            for(int i=0;i<8;i++)
+            {
+                int sr=(i&1)*2-1,su=(i&2)-1,sf=(i&4)/2-1;
+                Curve(Corner(0,sr,su,sf),Corner(1,sr,su,sf),Corner(2,sr,su,sf),r*sr,u*su,f*sf,color);
+            }
         }
+
         public void Rod(V a,V b,float bottom,float top,int color,int sides=8)
         {
+            shape++;
+            float thick=Math.Max(bottom,top);
+            bool smooth=sides>=7 && thick<1.6f;
+            if(smooth && thick>.09f) sides=Math.Max(sides,thick>.3f?18:12);
             V axis = V.Normalize(b-a);
             V x = V.Normalize(V.Cross(axis, Math.Abs(axis.Y) < 0.95f ? V.UnitY : V.UnitZ));
             V z = V.Cross(x,axis);
+            V lean=axis*((bottom-top)/Math.Max(.001f,(b-a).Length()));
             V last = x;
             for(int i=1;i<=sides;i++)
             {
                 float t = 6.283185f*i/sides;
                 V next = (float)Math.Cos(t)*x + (float)Math.Sin(t)*z;
                 V p=a+last*bottom, q=b+last*top, r=b+next*top, s=a+next*bottom;
-                if(top > 0) { Tri(p,q,r,color); Tri(b,r,q,color); }
-                Tri(p,r,s,color); Tri(a,p,s,color);
+                if(smooth)
+                {
+                    V n0=V.Normalize(last+lean), n1=V.Normalize(next+lean);
+                    if(top>0) { Curve(p,q,r,n0,n0,n1,color); Curve(b,r,q,axis,axis,axis,color); }
+                    Curve(p,r,s,n0,n1,n1,color); Curve(a,p,s,-axis,-axis,-axis,color);
+                }
+                else
+                {
+                    if(top>0) { Add(p,q,r,default,default,default,color,Flat); Add(b,r,q,default,default,default,color,Flat); }
+                    Add(p,r,s,default,default,default,color,Flat); Add(a,p,s,default,default,default,color,Flat);
+                }
                 last=next;
             }
         }
@@ -51,19 +132,130 @@ namespace DryCreek
 
         public void Rock(float x,float y,float z,float w,float h,float d,int color,int sides=8)
         {
+            if(round || sides>=10) { Ball(x,y,z,w,h,d,color); return; }
+            shape++;
             V center=P(x,y,z);
             V Ring(int i,float phase,float height,float width)
             {
                 float t = i*6.283185f/sides + phase;
                 return center + P(w*width*(float)Math.Cos(t),height*h,d*width*(float)Math.Sin(t));
             }
+            void Face(V a,V b,V c) => Add(a,b,c,default,default,default,color,Flat);
             for(int i=0;i<sides;i++)
             {
                 V a=Ring(i,0,-0.4f,0.98f),b=Ring(i+1,0,-0.4f,0.98f);
                 V l=Ring(i,0.38f,0.44f,0.89f),r=Ring(i+1,0.38f,0.44f,0.89f);
-                Tri(a,l,b,color); Tri(l,r,b,color);
-                Tri(center+P(-w*0.15f,h,0),r,l,color);
-                Tri(center-P(0,h,0),a,b,color);
+                Face(a,l,b); Face(l,r,b);
+                Face(center+P(-w*0.15f,h,0),r,l);
+                Face(center-P(0,h,0),a,b);
+            }
+        }
+
+        public void Ball(float x,float y,float z,float w,float h,float d,int color)
+        {
+            shape++;
+            float size=Math.Max(w,Math.Max(h,d));
+            int across=size<.1f?8:size<.3f?12:18, down=size<.1f?5:size<.3f?7:10;
+            V center=P(x,y,z);
+            V Unit(int i,int j)
+            {
+                double a=i*2*Math.PI/across, b=j*Math.PI/down;
+                return P((float)(Math.Sin(b)*Math.Cos(a)),(float)Math.Cos(b),(float)(Math.Sin(b)*Math.Sin(a)));
+            }
+            V Place(V n) => center+n*P(w,h,d);
+            V Out(V n) => V.Normalize(n/P(w,h,d));
+            for(int j=0;j<down;j++)
+            for(int i=0;i<across;i++)
+            {
+                V a=Unit(i,j),b=Unit(i+1,j),c=Unit(i+1,j+1),e=Unit(i,j+1);
+                if(j>0) Curve(Place(a),Place(b),Place(c),Out(a),Out(b),Out(c),color);
+                if(j<down-1) Curve(Place(a),Place(c),Place(e),Out(a),Out(c),Out(e),color);
+            }
+        }
+
+        // A smooth skin over oval ribs. The spine runs through the YZ plane, so left and right match.
+        // Each rib is (y, z, half width, half height). From and to leave part of the circle open; 90 is the top.
+        public void Loft(float x,(float y,float z,float w,float h)[] ribs,int color,int sides=14,float from=0,float to=360,int steps=3)
+        {
+            shape++;
+            int n=(ribs.Length-1)*steps+1;
+            var mid=new V[n]; var w=new float[n]; var h=new float[n];
+            float Blend(float a,float b,float c,float d,float t) =>
+                .5f*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+            for(int i=0;i<n;i++)
+            {
+                int k=Math.Min(i/steps,ribs.Length-2);
+                float t=(i-k*steps)/(float)steps;
+                var a=ribs[Math.Max(0,k-1)]; var b=ribs[k]; var c=ribs[k+1]; var d=ribs[Math.Min(ribs.Length-1,k+2)];
+                mid[i]=P(x,Blend(a.y,b.y,c.y,d.y,t),Blend(a.z,b.z,c.z,d.z,t));
+                w[i]=Math.Max(.002f,Blend(a.w,b.w,c.w,d.w,t)); h[i]=Math.Max(.002f,Blend(a.h,b.h,c.h,d.h,t));
+            }
+            V Along(int i) => V.Normalize(mid[Math.Min(n-1,i+1)]-mid[Math.Max(0,i-1)]);
+            (V at,V normal) Skin(int i,int j)
+            {
+                double a=(from+(to-from)*j/sides)*Math.PI/180;
+                float c=(float)Math.Cos(a),s=(float)Math.Sin(a);
+                V along=Along(i), up=V.Cross(along,V.UnitX);
+                int lo=Math.Max(0,i-1),hi=Math.Min(n-1,i+1);
+                float gap=Math.Max(.001f,(mid[hi]-mid[lo]).Length());
+                float slope=(Math.Abs(c)*(w[hi]-w[lo])+Math.Abs(s)*(h[hi]-h[lo]))/gap;
+                V normal=V.Normalize(V.UnitX*(c/w[i])+up*(s/h[i]));
+                return (mid[i]+V.UnitX*(c*w[i])+up*(s*h[i]),V.Normalize(normal-along*Math.Max(-2,Math.Min(2,slope))));
+            }
+            for(int i=0;i<n-1;i++)
+            for(int j=0;j<sides;j++)
+            {
+                var a=Skin(i,j); var b=Skin(i,j+1); var c=Skin(i+1,j+1); var d=Skin(i+1,j);
+                Curve(a.at,b.at,c.at,a.normal,b.normal,c.normal,color);
+                Curve(a.at,c.at,d.at,a.normal,c.normal,d.normal,color);
+            }
+            if(to-from<360) return;
+            for(int j=0;j<sides;j++)
+            {
+                V back=-Along(0),front=Along(n-1);
+                Curve(mid[0],Skin(0,j).at,Skin(0,j+1).at,back,back,back,color);
+                Curve(mid[n-1],Skin(n-1,j).at,Skin(n-1,j+1).at,front,front,front,color);
+            }
+        }
+
+        // A clump of leaves over a dark core. Normals point away from the middle so the clump shades as one soft mass.
+        public void Crown(float x,float y,float z,float r,float tall,int dark,int light,int leaves,float leaf)
+        {
+            shape++;
+            V center=P(x,y,z);
+            const int across=8,down=5;
+            V Unit(int i,int j)
+            {
+                double a=i*2*Math.PI/across,b=j*Math.PI/down;
+                return P((float)(Math.Sin(b)*Math.Cos(a)),(float)Math.Cos(b),(float)(Math.Sin(b)*Math.Sin(a)));
+            }
+            V Core(V n) => center+n*P(r,tall,r)*.86f;
+            for(int j=0;j<down;j++)
+            for(int i=0;i<across;i++)
+            {
+                V a=Unit(i,j),b=Unit(i+1,j),c=Unit(i+1,j+1),d=Unit(i,j+1);
+                int shade=Mix(dark,light,.32f-.09f*j);
+                Curve(Core(a),Core(b),Core(c),a,b,c,shade);
+                Curve(Core(a),Core(c),Core(d),a,c,d,shade);
+            }
+            for(int i=0;i<leaves;i++)
+            {
+                // An even spiral over the ball, loosened a little.
+                float up=1-(i+.5f)*1.72f/leaves, angle=i*2.39996f+Rand(-.3f,.3f);
+                float flat=(float)Math.Sqrt(Math.Max(0,1-up*up));
+                V n=P(flat*(float)Math.Cos(angle),up,flat*(float)Math.Sin(angle));
+                V at=center+n*P(r,tall,r)*Rand(.86f,1.05f);
+                V side=V.Normalize(V.Cross(n,Math.Abs(n.Y)>.9f?V.UnitX:V.UnitY));
+                V hang=V.Cross(side,n);
+                float turn=Rand(-1.1f,1.1f),c=(float)Math.Cos(turn),s=(float)Math.Sin(turn);
+                V across2=side*c+hang*s, along=hang*c-side*s;
+                float size=leaf*Rand(.75f,1.3f);
+                V tip=at+along*size+n*size*Rand(.1f,.5f), stem=at-along*size-n*size*.12f;
+                V left=at-across2*size*.62f, right=at+across2*size*.62f;
+                V soft=V.Normalize(n+P(0,.35f,0));
+                int tint=Mix(dark,light,.38f+.42f*up+Rand(-.16f,.2f));
+                Curve(stem,left,tip,soft,soft,soft,tint);
+                Curve(stem,tip,right,soft,soft,soft,tint);
             }
         }
     }

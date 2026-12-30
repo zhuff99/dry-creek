@@ -82,6 +82,7 @@ namespace DryCreek
                 if(a.watered) continue;
                 a.watered=true; p.stored--; n++;
             }
+            if(horse.owned && !horse.watered && p.stored>0) { horse.watered=true; p.stored--; n++; }
             return n;
         }
         string MorningSupplies()
@@ -101,6 +102,7 @@ namespace DryCreek
                     if(a.fed) continue;
                     a.fed=true; hay--; fed++;
                 }
+            if(silo && horse.owned && !horse.fed && hay>0) { horse.fed=true; hay--; fed++; }
             string msg=fed+drank>0?"   |   Silo fed "+fed+"    /    Trough watered "+drank:"";
             if(orders>0) msg+="   |   Orders ready    "+orders;
             return msg;

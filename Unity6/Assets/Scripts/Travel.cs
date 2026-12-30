@@ -18,9 +18,18 @@ namespace DryCreek
             layingPasture=false;
             ClosePanels();
             place=next; pos=point; face=direction; sprinting=false;
+            if(Rooms.Inside(next)) riding=false;
+            if(riding)
+            {
+                state.horse.area=next; state.horse.x=pos.x; state.horse.z=pos.z;
+                state.horse.heading=Mathf.Atan2(face.x,face.z)*Mathf.Rad2Deg;
+            }
+            else { called=spooked=0; stray=HorseAt; }
+            pace=riding?direction*4:Vector3.zero;
             armed=aiming=false; last=null; target=prompt="";
             fade=capture?0:.24f;
             HideCone();
+            HorseTick(0);
             view.Show(place,pos,face);
             view.Equip(tool,false);
             justDropped.Clear();
@@ -108,6 +117,7 @@ namespace DryCreek
             {
                 if(pos.x< -21.1f && Mathf.Abs(pos.z)<1.65f)
                 { Door(Place.Ranch,new(RanchLand.Edge-1.3f,0,0),Vector3.left); return true; }
+                if(riding) { NearHorse(press); return press; }
                 if(Mathf.Abs(Mathf.Abs(pos.x)-19.43f)<1.48f && Mathf.Abs(pos.z-1.47f)<1.53f)
                 {
                     prompt="E    Read the sign";
@@ -130,6 +140,7 @@ namespace DryCreek
                     }
                     return press;
                 }
+                if(NearHorse(press) || NearLivery(press)) return press;
                 for(int j=0;j<4;j++)
                 {
                     var neighbor=view.Person(j);
@@ -142,6 +153,7 @@ namespace DryCreek
             }
             if(pos.x>RanchLand.Exit && Mathf.Abs(pos.z)<1.65f)
             { Door(Place.Town,new(-20.12f,0,0),Vector3.right); return true; }
+            if(NearHorse(press)) return press;
             if(NearProduction(press)) return press;
             if(NearBarn(press)) return press;
             int px=Mathf.RoundToInt(pos.x),pz=Mathf.RoundToInt(pos.z);

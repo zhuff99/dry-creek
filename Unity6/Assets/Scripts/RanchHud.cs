@@ -35,6 +35,7 @@ namespace DryCreek
             if(icons[(int)Tool.Milk]) Destroy(icons[(int)Tool.Milk]);
             if(icons[(int)Tool.HaySeed]) Destroy(icons[(int)Tool.HaySeed]);
             for(int i=(int)Tool.Cheese;i<icons.Length;i++) if(icons[i]) Destroy(icons[i]);
+            foreach(var photo in photos) if(photo) Destroy(photo);
             if(serif) Destroy(serif);
             if(sans) Destroy(sans);
         }
@@ -157,6 +158,7 @@ namespace DryCreek
             Text(Width-194,29,150,"$"+state.cash,25,Gold,true);
             Text(Width-194,63,150,"Water    "+state.water+" / 20",15,Ocean);
             Text(Width-194,84,155,"Shipping   $"+state.shipment,15,Ivory);
+            if(!Panel && !paused && summaryTime<=0) HorseHud();
             float x=Width/2;
             if(!Panel && !paused && summaryTime<=0)
             {
@@ -219,11 +221,20 @@ namespace DryCreek
                 else if(building) QuickPlans();
                 else Guide();
             }
+            if(livery) LiveryHud();
 #if UNITY_EDITOR
             if(tuning && !paused && !Panel && summaryTime<=0) WeaponTuner();
 #endif
             if(fade>0) Fill(new Rect(0,0,Width,Height),new Color(.066f,.04f,.054f,fade/.24f));
             GUI.matrix=old;
+        }
+
+        // Outlined so it reads over a bright picture.
+        void Quantity(Rect r,int count)
+        {
+            foreach(var d in new[]{Vector2.left,Vector2.right,Vector2.up,Vector2.down,Vector2.one})
+                Text(r.x+2+d.x,r.y+37+d.y,54,count.ToString(),14,Color.black,true,TextAnchor.MiddleRight);
+            Text(r.x+2,r.y+37,54,count.ToString(),14,Ivory,true,TextAnchor.MiddleRight);
         }
 
         void Slots(bool grid,bool sell)
@@ -242,9 +253,9 @@ namespace DryCreek
                 if(i<9) Text(r.x+3,r.y,19,(i+1).ToString(),12,active?Ivory:Muted);
                 if(s.count==0) continue;
                 GUI.color=(sell && s.Value==0 || i==drag)?Muted*.55f:Color.white;
-                GUI.DrawTexture(new Rect(r.x+12,r.y+10,36,36),icons[(int)s.item]);
+                GUI.DrawTexture(new Rect(r.x+6,r.y+5,48,48),icons[(int)s.item]);
                 GUI.color=Color.white;
-                if(RanchState.Max(s.item)>1) Text(r.x+2,r.y+36,54,s.count.ToString(),14,Ivory,true,TextAnchor.MiddleRight);
+                if(RanchState.Max(s.item)>1) Quantity(r,s.count);
             }
             if(hover>=0 && e.type==EventType.MouseDown && e.button==0)
             {
@@ -316,8 +327,8 @@ namespace DryCreek
                 Fill(r,hover?Ivory:deposit && i==state.selected?Gold:new Color(.41f,.306f,.22f));
                 Fill(new Rect(r.x+2,r.y+2,56,56),Ebony);
                 if(s.count==0) continue;
-                GUI.DrawTexture(new Rect(r.x+12,r.y+10,36,36),icons[(int)s.item]);
-                if(s.count>1) Text(r.x+2,r.y+36,54,s.count.ToString(),14,Ivory,true,TextAnchor.MiddleRight);
+                GUI.DrawTexture(new Rect(r.x+6,r.y+5,48,48),icons[(int)s.item]);
+                if(s.count>1) Quantity(r,s.count);
                 if(hover) info=(deposit?"Store   ":"Take   ")+RanchState.Names[(int)s.item];
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none))
                 {
@@ -482,8 +493,8 @@ namespace DryCreek
                 "Barn    18 wood + 6 stone     •     L   Ledger     •     F   Feed     •     R   Water",
                 "B → Ranch → Pasture    •    P at a gate or in the barn toggles grazing",
                 "Hay seeds    •    Water 3 days, cut with scythe    •    Store 7 hay per animal",
-                "E   Refill at the north river, Willow Pond or the repaired well.",
-                "East road   Town     •     E   Doors and counters     •     Q   Holster before trading",
+                "Livery in town    $240    •    E   Ride or hitch    •    Shift   Gallop    •    Z   Whistle",
+                "East road   Town     •     E   Doors, counters and water     •     Q   Holster before trading",
                 "E   Ship a stack at the crate   /   Shift + E   Ship harvest   /   E   Bed after 8 PM",
                 "Hold T to speed time. Coyotes arrive at 10 PM. Pass out at 2 AM.",
                 "Q   Draw     •     Hold right   Aim     •     Left   Fire     •     Hold R   Reload"

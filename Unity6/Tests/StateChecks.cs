@@ -4,6 +4,10 @@ using DryCreek;
 static class StateChecks
 {
     static int count;
+    // Every corner has a finite normal, and every triangle a colour, surface and part.
+    static bool Sound(Model m) => m.points.Count==m.normals.Count && m.points.Count==m.colors.Count*3 &&
+        m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
+        m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
     static void Check(bool condition, string label)
     {
         if (!condition) throw new Exception(label);
@@ -310,6 +314,44 @@ static class StateChecks
         }
         for(Piece k=Piece.Dairy;k<=Piece.Arbor;k++)
             Check(FarmModels.Tile(new Plot{piece=k,turn=1,paint=2}).points.Count>0,"Model "+k);
+        var stable=RanchState.Start();
+        stable.cash=239;
+        Check(!stable.BuyHorse(0,"Copper") && !stable.horse.owned && stable.Mouths==0,"Horse price");
+        stable.cash=300;
+        Check(!stable.BuyHorse(4,"Copper") && !stable.BuyHorse(0,"") && !stable.BuyHorse(0,"<b>Copper") && !stable.BuyHorse(0,"Thirteen chars") && stable.cash==300,"Horse papers");
+        Check(stable.BuyHorse(2," Ash ") && stable.cash==60 && stable.horse.name=="Ash" && !stable.BuyHorse(1,"Dusty"),"One horse per ranch");
+        var steed=stable.horse;
+        Check(steed.hitched && steed.area==Place.Ranch && steed.x==RanchState.RailX && stable.ValidHorse(),"Horse waits at the rail");
+        Check(stable.WinterNeed==RanchState.SeasonLength,"Horse counts toward winter hay");
+        float gallop=0;
+        while(steed.Gallop(.1f) && gallop<60) gallop+=.1f;
+        Check(gallop>4 && gallop<8 && steed.wind==0 && !steed.Gallop(.1f),"Gallop runs out of breath");
+        for(int i=0;i<200;i++) steed.Breathe(.1f);
+        Check(steed.wind==steed.MaxWind,"Horse recovers its breath");
+        stable.TendHorse(); stable.Dawn(false);
+        Check(steed.bond==1 && !steed.tired && !steed.fed && steed.MaxWind==76,"Care builds a bond");
+        stable.hay=0; stable.fiber=0; stable.water=0;
+        Check(stable.TendHorse().Contains("Still needs hay or fiber and water") && steed.petted && !steed.fed,"Tend with what is at hand");
+        stable.Dawn(false);
+        Check(steed.tired && steed.bond==0 && !steed.Gallop(.1f),"Neglected horse won't gallop");
+        stable.hay=2; stable.fiber=0; stable.water=5;
+        stable.TendHorse();
+        Check(steed.Cared && stable.hay==1 && stable.water==4,"Feed and water a horse");
+        Check(stable.At(13,-18)!=null,"Post site"); stable.At(13,-18).obstacle=Obstacle.None; stable.At(13,-19).obstacle=Obstacle.None;
+        stable.At(13,-18).piece=Piece.Hitch;
+        steed.area=Place.Town; steed.x=4; stable.Dawn(false);
+        Check(steed.area==Place.Ranch && steed.hitched && Math.Abs(steed.x-13)<.01f && Math.Abs(steed.z+19.15f)<.01f,"Home to your own hitching post");
+        steed.x=float.NaN; steed.name="";
+        Check(stable.ValidHorse() && steed.x==13 && steed.name=="Ash","Repair a lost horse");
+        steed.bond=9; Check(!stable.ValidHorse(),"Reject a bad horse");
+        town.GrantHorse(0,"Copper"); town.horse.fed=town.horse.watered=false; town.hay=5; town.At(10,-16).stored=9;
+        town.Dawn(false);
+        Check(town.horse.fed && town.horse.watered && town.hay==3 && town.At(10,-16).stored==7,"Silo and trough serve the horse");
+        for(int c=0;c<4;c++)
+            foreach(var part in new[]{HorseModels.Body(c,true),HorseModels.Neck(c,true),HorseModels.Head(c,true),HorseModels.Tail(c),HorseModels.Thigh(c,true),HorseModels.Shin(c,false)})
+                Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
+        for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
+        Check(Sound(Frontier.Landscape()) && Sound(MainStreet.Street()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
         Console.WriteLine(count + " checks passed.");
     }
 }

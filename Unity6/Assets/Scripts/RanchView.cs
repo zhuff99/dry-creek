@@ -38,12 +38,13 @@ namespace DryCreek
             camera=cam;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
-            for(int i=0;i<5;i++)
+            for(int i=0;i<6;i++)
             {
                 var mat=new Material(shader){hideFlags=HideFlags.DontSave};
                 mat.SetFloat("_Mode",i);
                 materials.Add(mat);
             }
+            materials.Add(new Material(Resources.Load<Shader>("Haze")){hideFlags=HideFlags.DontSave});
             root=new GameObject("Dry Creek  /  ranch").transform;
             if(preview) root.gameObject.hideFlags=HideFlags.HideAndDontSave;
             CreatePlaces();
@@ -78,6 +79,7 @@ namespace DryCreek
             Damage(state.damage); Lamps();
             player=new GameObject("Rancher").transform;
             player.SetParent(root,false);
+            CreateAmbience();
             body=Make("Cowboy",FarmModels.Body(),Vector3.zero,player);
             for(int i=0;i<2;i++)
             {
@@ -95,9 +97,7 @@ namespace DryCreek
             }
             for (int i=0;i<smoke.Length;i++)
             {
-                var puff=new Model();
-                puff.Rock(0,0,0,.14f,.14f,.14f,0xe6cbb4,6);
-                smoke[i]=Make("Chimney",puff,Vector3.zero);
+                smoke[i]=Puff("Chimney",0xefe6de);
             }
             for(int i=0;i<highlights.Length;i++)
             {
@@ -128,19 +128,34 @@ namespace DryCreek
             mesh.Clear();
             if(model.points.Count==0) return;
             var v=new Vector3[model.points.Count];
+            var normals=new Vector3[v.Length];
             var colors=new Color32[v.Length];
             var triangles=new int[v.Length];
             for(int i=0;i<v.Length;i++)
             {
                 var p=model.points[i];
-                int rgb=model.colors[i/3];
-                colors[i]=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+                var n=model.normals[i];
                 v[i]=new Vector3(p.X,p.Y,p.Z);
+                normals[i]=new Vector3(n.X,n.Y,n.Z);
                 triangles[i]=i;
             }
+            for(int t=0;t<v.Length/3;t++)
+            {
+                int rgb=model.colors[t],i=t*3;
+                byte kind=model.surface[t];
+                // Boards, stones and shingles each take a slightly different tone.
+                float tone=kind==Model.Glow || kind==Model.Soft?1:.945f+.11f*Mathf.Repeat(model.part[t]*.618034f,1);
+                var ink=new Color32((byte)Mathf.Min(255,((rgb>>16)&255)*tone),(byte)Mathf.Min(255,((rgb>>8)&255)*tone),
+                    (byte)Mathf.Min(255,(rgb&255)*tone),kind);
+                colors[i]=colors[i+1]=colors[i+2]=ink;
+                if(normals[i]!=Vector3.zero) continue;
+                var face=Vector3.Cross(v[i+1]-v[i],v[i+2]-v[i]).normalized;
+                // Blades of grass borrow the light of the ground they stand on.
+                if(kind<=Model.Leaf) face=((face.y<0?-face:face)*.45f+Vector3.up).normalized;
+                normals[i]=normals[i+1]=normals[i+2]=face;
+            }
             mesh.indexFormat=v.Length>65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.vertices=v; mesh.colors32=colors; mesh.triangles=triangles;
-            mesh.RecalculateNormals();
+            mesh.vertices=v; mesh.normals=normals; mesh.colors32=colors; mesh.triangles=triangles;
             mesh.RecalculateBounds();
         }
 
@@ -273,18 +288,19 @@ namespace DryCreek
             }
         }
 
-        public void Equip(Tool t,bool gun) => Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(t,gun));
+        public void Equip(Tool t,bool gun) => 
+            Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gun?Tool.None:t,gun));
         public void Swing() => swipe=.34f;
         public void Shoot(Vector3 pos,Vector3 direction,float reach)
         {
-            Vector3 start=pos+Vector3.up*.98f+direction*.38f;
+            Vector3 start=pos+Vector3.up*(.98f+SaddleLift)+direction*.38f;
             Vector3 path=pos+direction*reach+Vector3.up*.57f-start;
             tracer.SetPositionAndRotation(start,Quaternion.LookRotation(path));
             tracer.localScale=new Vector3(1,1,path.magnitude);
             tracer.gameObject.SetActive(true);
             flash=.11f;
         }
-        public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+Vector3.up*.85f; }
+        public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*.85f; }
         public void Orbit(float spin,float tilt,float zoom)
         {
             if(Rooms.Inside(place)) return;
@@ -301,17 +317,28 @@ namespace DryCreek
             Shader.SetGlobalInt("_PostCount",place==Place.Ranch && light<1?lampCount:0);
             Shader.SetGlobalFloat("_SunUp",light);
             Shader.SetGlobalFloat("_Evening",amber);
-            Shader.SetGlobalVector("_Lamp",pos+Vector3.up);
+            // Nothing is cut away while the camera looks at something other than the rancher.
+            Shader.SetGlobalVector("_Lamp",look==Vector3.zero?pos+Vector3.up*(1+SaddleLift):camera.transform.position+camera.transform.forward);
             Shader.SetGlobalFloat("_Frost",place==Place.Ranch && state.Winter?1:0);
+            Shader.SetGlobalFloat("_Fall",!Rooms.Inside(place) && state.SeasonIndex==2?Mathf.Clamp01(.35f+state.SeasonDay*.13f):0);
             Shader.SetGlobalFloat("_Range",place==Place.Ranch?1:0);
             Shader.SetGlobalFloat("_Room",Rooms.Inside(place) ? (place==Place.Cabin?1:2) : 0);
             if(!preview)
             {
                 sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(25,64,Mathf.Clamp01(1-Mathf.Abs(hour-13)/8)),(13-hour)*10,0);
-                sun.color=Color.Lerp(new Color(1,.98f,.9f),new Color(1,.73f,.48f),amber);
-                sun.intensity=light*1.29f;
+                sun.color=Color.Lerp(new Color(1,.965f,.89f),new Color(1,.66f,.38f),amber);
+                sun.intensity=light*1.5f;
+                float moon=Mathf.Clamp01((hour-20.6f)/1.1f);
+                if(moon>0 && light<.12f)
+                {
+                    // The moon takes over the one lamp once the sun is too low to notice.
+                    sun.transform.rotation=Quaternion.Euler(52,-34,0);
+                    sun.color=new Color(.50f,.66f,1);
+                    sun.intensity=.52f*moon*(1-light/.12f);
+                }
                 camera.backgroundColor=Color.Lerp(new Color(.1f,.16f,.3f),new Color(1,.76f,.53f),light);
-                center=Vector3.Lerp(center,pos+Vector3.up*.85f,dt<=0?1:1-Mathf.Exp(-dt*8));
+                lift=Mathf.MoveTowards(lift,SaddleLift*.6f,dt*2);
+                center=Vector3.Lerp(center,pos+look+Vector3.up*(.85f+lift),dt<=0?1:1-Mathf.Exp(-dt*8));
                 var rot=Quaternion.Euler(pitch,yaw,0);
                 camera.transform.SetPositionAndRotation(center-rot*Vector3.forward*distance,rot);
                 if(Rooms.Inside(place)) RoomCamera();
@@ -338,17 +365,21 @@ namespace DryCreek
                 float angle=i==0?(aiming?84:13+Mathf.Sin(swipe*9.24f)*67):0;
                 arms[i].localRotation=Quaternion.Euler(angle-swing*.69f,0,(2*i-1)*9);
             }
+            DrawHorse(dt);
+            if(riding && mount!=null) Ride(face,aiming);
             held.localRotation=Quaternion.Euler(aiming?-84:0,0,0);
             if(place!=Place.Ranch) return;
             DrawPastures(dt);
             foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*39);
             Scatter(dt);
             rotor.Rotate(0,0,-dt*43);
+            DrawAmbience(light,pos);
             for(int i=0;i<smoke.Length;i++)
             {
                 float t=Mathf.Repeat(Time.time*.31f+i/(float)smoke.Length,1);
                 smoke[i].position=new(-3.03f+t*t*1.42f,4.35f+t*2.13f,5.23f+t*.2f);
-                smoke[i].localScale=Vector3.one*Mathf.Sin(t*Mathf.PI)*1.56f;
+                smoke[i].localScale=Vector3.one*(.42f+t*1.35f);
+                Fade(smoke[i],Mathf.Min(1,t*7)*(1-t)*.72f);
             }
         }
 

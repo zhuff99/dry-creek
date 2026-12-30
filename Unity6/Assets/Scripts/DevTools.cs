@@ -27,6 +27,7 @@ namespace DryCreek
 
         void ResetTestPanels()
         {
+            livery=false;
             mapOpen=paused=confirmNew=designing=layingPasture=false;
             summaryTime=fade=noticeUntil=0;
             lift=confirmRemove=null; last=null; waypoint=null;
@@ -75,6 +76,7 @@ namespace DryCreek
             foreach(var p in state.plots) p.broken=0;
             state.energy=state.limit=100; state.water=RanchState.Capacity;
             Supply(Tool.Bench,3); Supply(Tool.Arbor,3);
+            if(!state.horse.owned) state.GrantHorse(0,Horse.Names[0]);
         }
 
         void Stock(bool materials)
@@ -114,6 +116,8 @@ namespace DryCreek
                 var a=sample.BuyAnimal(i<2);
                 a.caredDays=i==1?1:4; a.ready=a.Adult?2:0;
             }
+            Put(Piece.Hitch,13,-18);
+            sample.GrantHorse(0,Horse.Names[0]);
             sample.ToggleGrazing(); sample.FillTrough(sample.At(5,-13));
             sample.Add(Tool.Bench,1); sample.Add(Tool.Arbor,1);
             Put(Piece.Bench,2,-13); Put(Piece.Arbor,7,-13);
@@ -141,6 +145,7 @@ namespace DryCreek
             {
                 state.health=10; state.energy=state.limit=100;
                 state.loaded=6; state.water=20; reload=0;
+                state.horse.wind=100; state.horse.tired=false;
             }
             if(wealth) state.cash=999999;
             if(instant && station!=null && station.output!=Tool.None) station.finish=state.Now;
@@ -189,7 +194,7 @@ namespace DryCreek
             if(Key(1,1,"Instant production",Flag(instant))) { instant=!instant; if(instant) FinishOrders(); }
             if(Key(2,1,"Unlock all upgrades","›"))
             {
-                devNote="Tools, furniture kits, well, farmhouse and cellar unlocked. All plans available.";
+                devNote="Tools, a horse, furniture kits, well, farmhouse and cellar unlocked. All plans available.";
                 Unlock(); view.NewDay(state); view.RefreshHouse(); view.Show(place,pos,face);
             }
             if(Key(0,2,"Advance 1 hour","+1 h")) DevAdvance(60);

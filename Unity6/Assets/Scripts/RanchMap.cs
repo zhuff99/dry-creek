@@ -129,6 +129,7 @@ namespace DryCreek
                 Fill(new Rect(t.x-8,t.y-8,16,16),Ebony);
                 Fill(new Rect(t.x-5,t.y-5,10,10),color);
             }
+            if(state.horse.owned && state.horse.area==Place.Ranch && !riding) Pin(HorseAt,new Color(.93f,.62f,.2f));
             if(waypoint.HasValue) Pin(waypoint.Value,Color.white);
             Pin(place==Place.Cabin?cabin:pos,new Color(1,.28f,.12f));
             var evt=Event.current;
@@ -165,7 +166,7 @@ namespace DryCreek
                 pasturePin==null?"Find 7 × 6 tiles of bare ground.":clearing==0?"This site is ready to build.":"Obstacles to clear    "+clearing,
                 "Click the site to mark the approach.","Aim at the black gate tile.","23 wood    /    10 energy"};
             for(int i=0;i<lines.Length;i++) Text(side,y+347+30*i,299,lines[i],15,Ivory);
-            Text(r.x,y+538,630,"Red marks your position. Click to mark a destination. Right click to clear it.",16,Ivory);
+            Text(r.x,y+538,630,"Red marks you"+(state.horse.owned?". Gold marks "+state.horse.name:"")+". Click to set a destination. Right click clears it.",16,Ivory);
             Text(side,y+538,285,"M   /   Return to the ranch",16,Gold,true);
         }
 
@@ -175,7 +176,7 @@ namespace DryCreek
             float x=Width-263;
             Fill(new Rect(x,Height-81,238,60),Ebony);
             Text(x+11,Height-79,216,area,16,Ivory,true,TextAnchor.MiddleCenter);
-            string help=sprinting?"Sprinting      •      M   Map":"Shift   Sprint      •      M   Map";
+            string help=riding?(sprinting?"Galloping      •      M   Map":"Shift   Gallop      •      M   Map"):sprinting?"Sprinting      •      M   Map":"Shift   Sprint      •      M   Map";
             if(waypoint.HasValue)
             {
                 Vector3 d=waypoint.Value-pos;

@@ -25,7 +25,7 @@ namespace DryCreek
         public int SeasonDay => (day-1)%SeasonLength+1;
         public string Season => SeasonIndex switch {0=>"Spring",1=>"Summer",2=>"Fall",_=>"Winter"};
         public bool Winter => SeasonIndex==3;
-        public int WinterNeed => herd.Count*(Winter?SeasonLength-SeasonDay:SeasonLength)+(Winter?Hungry:0);
+        public int WinterNeed => Mouths*(Winter?SeasonLength-SeasonDay:SeasonLength)+(Winter?Hungry+(horse.owned && !horse.fed?1:0):0);
         public bool Outside => grazing!=null && turnout && herd.Count>0 && !Winter && minutes<Dusk;
         public int Feed => hay+fiber;
 

@@ -2,10 +2,6 @@ Shader "DryCreek/Frontier"
 {
     Properties
     {
-        _BaseMap ("Base", 2D) = "white" {}
-        _BaseColor ("Color", Color) = (1,1,1,1)
-        _Cutoff ("Cutoff", Float) = 0.5
-        _Cull ("Cull", Float) = 0
         _Mode ("Mode", Float) = 0
         _Hurt ("Hit flash", Float) = 0
         _Tree ("Clearable tree", Float) = 0
@@ -14,138 +10,373 @@ Shader "DryCreek/Frontier"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         Cull Off
+
+        HLSLINCLUDE
+        #pragma target 3.5
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float _Mode, _Hurt, _Tree;
+        CBUFFER_END
+        float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
+        float4 _Lamp;
+
+        // Vertex alpha says what a surface is. See the constants in Model.cs.
+        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
+        bool IsLeaf(float kind) { return kind<.79; }
+        bool IsGlow(float kind) { return abs(kind*255-254)<.5; }
+        bool IsFlat(float kind) { return kind*255>254.5; }
+        bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
+
+        float Hash(float2 uv)
+        {
+            float3 p = frac(uv.xyx * float3(.1431,.1243,.1921));
+            p += dot(p, p.yzx+15.17);
+            return frac((p.x+p.y)*p.z);
+        }
+        float Noise(float2 uv)
+        {
+            float2 cell=floor(uv), f=frac(uv);
+            f=f*f*(3-2*f);
+            return lerp(lerp(Hash(cell),Hash(cell+float2(1,0)),f.x),
+                lerp(Hash(cell+float2(0,1)),Hash(cell+float2(1,1)),f.x),f.y);
+        }
+        float Fbm(float2 uv)
+        {
+            return Noise(uv)*.55+Noise(uv*2.13+17.3)*.29+Noise(uv*4.37+41.7)*.16;
+        }
+
+        // Every pass must bend leaves the same way or their shadows and shading would come loose.
+        float3 Breeze(float3 w,float kind)
+        {
+            if(!IsLeaf(kind)) return w;
+            float t=_Time.y*1.55+dot(w.xz,float2(.42,.31));
+            float gust=.55+.45*sin(_Time.y*.36+dot(w.xz,float2(.07,.05)));
+            float2 push=float2(sin(t)+.42*sin(t*2.3+w.z*1.9),.6*cos(t*.83+w.x*1.3));
+            w.xz+=push*gust*(kind/.784)*.5*saturate(w.y);
+            return w;
+        }
+
+        // Open a sightline through scenery that stands between the camera and the rancher.
+        void CutAway(float3 w,float2 pixel)
+        {
+            float3 sight=normalize(_WorldSpaceCameraPos-_Lamp.xyz);
+            float3 rel=w-_Lamp.xyz;
+            float along=dot(rel,sight);
+            float radius=length(rel-sight*along);
+            if(_Tree>.5)
+            {
+                // Cut away an obstructing crown while leaving its stump visible for targeting.
+                float3 crown=TransformObjectToWorld(float3(0,2.12,0))-_Lamp.xyz;
+                float depth=dot(crown,sight);
+                if(depth>.33 && length(crown-depth*sight)<2.04) clip(.74-w.y);
+            }
+            else if(along>1.15 && w.y>.3 && radius<1.25)
+                clip(Hash(floor(pixel))-1.05*(1-smoothstep(.72,1.25,radius)));
+        }
+        ENDHLSL
+
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma target 3.5
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
-            struct Pixel { float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float3 paint:TEXCOORD2; };
-            float _Mode, _SunUp, _Evening, _Room, _Hurt, _Range, _Tree, _Frost;
-            float4 _Lamp;
             float4 _Posts[16];
             int _PostCount;
+            struct Pixel
+            {
+                float4 pos:SV_POSITION;
+                float3 world:TEXCOORD0;
+                float3 normal:TEXCOORD1;
+                float3 paint:TEXCOORD2;
+                float3 local:TEXCOORD3;
+                nointerpolation float kind:TEXCOORD4;
+            };
             Pixel Vert(Attributes v)
             {
                 Pixel o;
-                o.world = TransformObjectToWorld(v.pos.xyz);
-                o.pos = TransformWorldToHClip(o.world);
-                o.normal = TransformObjectToWorldNormal(v.normal);
-                o.paint = SRGBToLinear(v.color.rgb);
+                o.world=Breeze(TransformObjectToWorld(v.pos.xyz),v.color.a);
+                o.pos=TransformWorldToHClip(o.world);
+                o.normal=TransformObjectToWorldNormal(v.normal);
+                o.paint=SRGBToLinear(v.color.rgb);
+                o.local=v.pos.xyz;
+                o.kind=v.color.a;
                 return o;
             }
-            float glitter(float2 uv)
+
+            // Brushed grain that stays on the object when it moves.
+            float Grain(float3 at,float3 n)
             {
-                float3 p = frac(uv.xyx * float3(.1431,.1243,.1921));
-                p += dot(p, p.yzx+15.17);
-                return frac((p.x+p.y)*p.z);
+                float3 side=pow(abs(n),4);
+                side/=dot(side,1);
+                float3 g=float3(Noise(at.zy*float2(2.6,17)),Noise(at.xz*float2(2.6,17)),Noise(at.xy*float2(2.6,17)));
+                float3 fine=float3(Noise(at.zy*float2(9,43)),Noise(at.xz*float2(9,43)),Noise(at.xy*float2(9,43)));
+                return dot(g*.65+fine*.35,side);
             }
-            half4 Frag(Pixel p, FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
+
+            float Ripple(float2 uv,float2 flow)
             {
-                if (_Mode > 2.5)
+                return Noise(uv*float2(1.1,2.7)-flow)*.55+Noise(uv*float2(3.1,5.6)-flow*2.2+9)*.3+Noise(uv*float2(9,13)-flow*4)*.15;
+            }
+
+            float3 Water(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
+            {
+                float2 uv=w.xz;
+                bool creek=uv.y>0;
+                float2 flow=creek?float2(_Time.y*.62,0):float2(.08,.05)*_Time.y;
+                float h=Ripple(uv,flow);
+                float3 n=normalize(float3(h-Ripple(uv+float2(.07,0),flow),creek?.17:.3,h-Ripple(uv+float2(0,.07),flow)));
+                float edge=creek?abs(uv.y-10.5)/1.62:length((uv-float2(-16,-25))/float2(4.65,3.48));
+                float3 tint=lerp(float3(.010,.105,.150),float3(.060,.360,.320),smoothstep(.25,1.02,edge+(h-.5)*.35));
+                float3 light=sky*.75+sun.color*sun.shadowAttenuation*clouds*.62*saturate(sun.direction.y);
+                float3 color=tint*light*1.25;
+                float grazing=pow(1-saturate(dot(n,toEye)),3);
+                color+=sky*lerp(float3(.9,1.05,1.2),float3(1.5,.85,.5),_Evening)*(.05+.75*grazing);
+                float3 half_=normalize(sun.direction+toEye);
+                color+=sun.color*sun.shadowAttenuation*clouds*pow(saturate(dot(n,half_)),190)*3.2;
+                float lace=Noise(uv*float2(1.7,6)-flow*1.5)*.6+Noise(uv*float2(5,11)-flow*2.6)*.4;
+                float bank=smoothstep(.70,1,edge);
+                float foam=smoothstep(.60,.70,lace+bank*.32-.12)*bank+smoothstep(.76,.82,lace)*.35*(creek?1:0);
+                color=lerp(color,float3(.80,.90,.90)*light*1.15,saturate(foam)*.72);
+                if(_Frost>.5) color=lerp(color,float3(.62,.78,.88)*light,smoothstep(.62,.9,edge+(h-.5)*.3)*.8);
+                return color;
+            }
+
+            half4 Frag(Pixel p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
+            {
+                if(_Mode>4.5)
+                {
+                    // Inventory pictures have their own fixed lamp.
+                    float3 m=normalize(p.normal)*(IsFlat(p.kind)?IS_FRONT_VFACE(side,1,-1):1);
+                    float lit=saturate(dot(m,normalize(float3(-.45,.75,-.6)))*.6+.4);
+                    float glint=pow(saturate(dot(m,normalize(float3(-.35,.6,-.9)))),24)*.22;
+                    return half4(p.paint*(float3(.36,.36,.46)+float3(1.18,1.06,.88)*lit)+glint,1);
+                }
+                if(_Mode>2.5)
                 {
                     // Preserve the façade and roof detail so the entrance is clear while rotating.
                     float3 tint=_Mode<3.5?float3(.04,.81,.44):float3(1,.05,.02);
                     float shade=.57+.31*abs(p.normal.y)+.12*p.normal.x;
                     return half4(lerp(p.paint,tint,_Mode<3.5?.42:.66)*shade,1);
                 }
-                if (_Mode > 1.5) return half4(p.paint*1.35,1);
-                float3 n = normalize(p.normal) * IS_FRONT_VFACE(side,1,-1);
-                float3 w = p.world;
-                // Cut a dithered sightline through scenery between camera and rancher.
-                float3 sight = normalize(_WorldSpaceCameraPos-_Lamp.xyz);
-                float3 rel = w-_Lamp.xyz;
-                float along = dot(rel,sight);
-                float radius = length(rel-sight*along);
-                if (_Tree>.5)
-                {
-                    // Cut away an obstructing crown while leaving its stump visible for targeting.
-                    float3 crown=TransformObjectToWorld(float3(0,2.12,0))-_Lamp.xyz;
-                    float depth=dot(crown,sight);
-                    if(depth>.33 && length(crown-depth*sight)<2.04) clip(.74-w.y);
-                }
-                else if(along>1.15 && w.y>.3 && radius<1.25)
-                    clip(glitter(floor(p.pos.xy)) - 1.05*(1-smoothstep(.72,1.25,radius)));
-                Light sun = GetMainLight(TransformWorldToShadowCoord(w));
-                float key = saturate(dot(n,sun.direction)*.88+.12) * sun.shadowAttenuation;
-                float3 sky = lerp(float3(.14,.18,.33),float3(.46,.48,.54),_SunUp);
-                float3 ambient = sky * (.82+.22*n.y) + float3(.14,.069,.025)*_SunUp*(1-n.y);
-                float3 albedo = p.paint;
-                albedo=lerp(albedo,float3(2,.32,.16),_Hurt);
-                float emission=0;
-                if(_Mode > .5)
-                {
-                    float2 uv = w.xz;
-                    float wave = sin(uv.x*3+uv.y*7+_Time.y*1.7)+sin(uv.y*14-uv.x*1.25+_Time.y);
-                    float edge = uv.y<0 ? length((uv-float2(-16,-25))/float2(4.65,3.48)) : abs(uv.y-10.5)*.63;
-                    albedo = lerp(float3(.013,.18,.26),float3(.052,.55,.47),saturate(edge*edge+wave*.076));
-                    float sparkle = glitter(floor(uv*float2(2,18)-float2(_Time.y,0)));
-                    emission = (smoothstep(1.42,1.98,wave)*.44 + step(.97,sparkle)*.36)*_SunUp;
-                }
-                else if(w.y < .04 && n.y>.9)
+                if(_Mode>1.5) return half4(p.paint*1.35,1);
+                CutAway(p.world,p.pos.xy);
+
+                bool leaf=IsLeaf(p.kind), glow=IsGlow(p.kind), inside=_Room>.5;
+                float3 w=p.world;
+                float3 n=normalize(p.normal);
+                if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
+                float3 toEye=normalize(_WorldSpaceCameraPos-w);
+                float reach=distance(w,_WorldSpaceCameraPos);
+                AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
+                Light sun=GetMainLight(TransformWorldToShadowCoord(w));
+                float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
+
+                // Cool light from above and warm light off the sand.
+                float3 sky=lerp(float3(.105,.150,.300),float3(.46,.545,.70),_SunUp);
+                sky=lerp(sky,float3(.56,.45,.52),_Evening*.55);
+                float3 bounce=lerp(float3(.060,.066,.125),float3(.40,.295,.205),_SunUp);
+                if(_Mode>.5) return half4(Water(w,toEye,sun,sky,clouds),1);
+
+                float3 albedo=lerp(p.paint,float3(2,.32,.16),_Hurt);
+                bool ground=!leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005;
+                if(ground) n=float3(0,1,0);
+                if(ground)
                 {
                     float2 uv=w.xz;
-                    if (_Range>.5 && abs(w.y)<.001 && w.z<8.5)
+                    float broad=Fbm(uv*.21), mid=Noise(uv*4.7), fine=Noise(uv*21);
+                    float road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),abs(uv.y+17))));
+                    // Trails fray into the sand instead of ending on a ruled line.
+                    float edge=_Range>.5?min(max(abs(uv.y)-.95,abs(uv.x)-42),min(uv.y>0?max(abs(uv.x)-.85,uv.y-8.4):max(abs(uv.x)-.48,-36-uv.y),
+                        max(abs(uv.y+17)-.48,abs(uv.x)-30))):abs(uv.y)-1.85;
+                    float ragged=edge+(Noise(uv*2.7+11)-.5)*.34+(fine-.5)*.16;
+                    float3 trail=float3(.846,.509,.198),sand=_Range>.5?float3(.708,.356,.120):float3(.708,.352,.117);
+                    if(abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
+                    // Packed earth, drifted sand and small stones.
+                    albedo*=(.80+.25*broad+.10*mid+.08*fine)*float3(.97,.95,1.02);
+                    albedo=lerp(albedo,albedo*float3(.86,.75,.66),smoothstep(.50,.72,Fbm(uv*.13+7))*.8*road);
+                    albedo=lerp(albedo,albedo*float3(1.10,1.06,.98),smoothstep(.70,.86,Noise(uv*float2(1.1,2.7)+3)));
+                    if(_Range>.5 && abs(w.y)<.001 && w.z<8.5)
                     {
                         float patchiness=sin(uv.x*.52+sin(uv.y*.77))+cos(uv.y*.68+sin(uv.x*.41))+.64*sin(uv.x*2.0+uv.y*1.36);
                         float lush=max(smoothstep(6,17,-uv.x),smoothstep(9,28,-uv.y));
                         lush*=smoothstep(.75,2,abs(uv.y))*smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17));
-                        float grass=smoothstep(-1.45,1.62,patchiness)*.78+.22;
-                        albedo=lerp(albedo,float3(.34,.42,.094),lush*grass);
+                        float turf=lush*(smoothstep(-1.45,1.62,patchiness)*.78+.22);
+                        turf=smoothstep(.20,.62,turf+(mid-.5)*.34+(fine-.5)*.42);
+                        float3 blade=lerp(float3(.235,.300,.070),float3(.420,.430,.120),saturate(fine*.75+broad*.4));
+                        blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
+                        albedo=lerp(albedo,blade,turf*.86);
+                        albedo*=lerp(1,.70,smoothstep(7.2,8.4,uv.y));
                     }
-                    albedo *= .944+.072*glitter(floor(uv*48))+.042*sin(uv.x*1.6+sin(uv.y*2.4));
+                    float gap=.05;
+                    float2 slope=float2(Noise((uv+float2(gap,0))*6.3),Noise((uv+float2(0,gap))*6.3))-Noise(uv*6.3);
+                    n=normalize(n-float3(slope.x,0,slope.y)*.85*saturate(1.3-reach/40));
                 }
-                if(_Frost>.5 && _Mode<.5)
+                else if(!leaf && !IsSoft(p.kind) && !glow)
+                    albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));
+                // Layered sandstone on the distant bluffs.
+                if(!inside && !leaf && w.y>.3 && (abs(w.x)>38 || w.z>22 || w.z<-44))
+                {
+                    float band=w.y*2.1+Noise(w.xz*.4)*1.2;
+                    albedo*=.84+.30*smoothstep(.25,.75,Noise(float2(band,3.7)));
+                }
+                if(leaf)
+                {
+                    // Cottonwoods and grass turn gold in the fall.
+                    float green=saturate((albedo.g-albedo.r*.72)*5);
+                    float turning=saturate(_Fall*(.62+.55*Noise(w.xz*.31)))*green;
+                    float bright=dot(albedo,float3(.35,.55,.1));
+                    albedo=lerp(albedo,lerp(float3(1.9,.62,.06),float3(2.2,1.25,.12),Noise(w.xz*.31+5))*bright*1.35,turning);
+                }
+                if(_Frost>.5)
                 {
                     float drift=sin(w.x*.91+w.z*.63)*.09+cos(w.z*1.79)*.06;
                     float snow=smoothstep(.54,.95,n.y+drift);
                     float path=smoothstep(.32,1.25,min(abs(w.x),min(abs(w.z),abs(w.z+17))));
-                    albedo=lerp(albedo,float3(.77,.88,1),snow*(w.y<.05?.52+.42*path:.65));
+                    // It brushes off people, horses and cattle.
+                    if(!IsSoft(p.kind)) albedo=lerp(albedo,float3(.77,.88,1),snow*(w.y<.05?.52+.42*path:.65));
                 }
-                float3 color = albedo * (ambient+sun.color*key);
-                if (_Room > .5)
+
+                float facing=dot(n,sun.direction);
+                float key=(leaf?saturate(facing*.62+.38):saturate(facing*.92+.08))*sun.shadowAttenuation*ao.directAmbientOcclusion*clouds;
+                if(inside)
                 {
-                    float fire = saturate(1-distance(w,float3(2.96,1,2.48))/5.4);
-                    float candle = saturate(1-distance(w,float3(2.95,1.55,-.1))/2.85);
-                    float windowLight = saturate(1-distance(w,float3(-2.42,2,3.4))/5);
-                    float flicker = .94+.055*sin(_Time.y*11)+.044*cos(_Time.y*17);
-                    float3 glow = float3(1.1,.5,.174)*flicker*(fire*fire*2.1+candle*candle*1.3);
-                    if (_Room>1.5) glow = float3(.58,.39,.23);
-                    else glow += float3(.22,.34,.46)*_SunUp*windowLight;
-                    float day = _Room>1.5 ? 1 : _SunUp;
-                    float3 indirect = lerp(float3(.108,.108,.235),float3(.61,.50,.48),day);
-                    float3 direct = lerp(float3(.094,.102,.216),float3(.70,.56,.41),day);
-                    glow *= 1.85-.85*day;
-                    if (w.z>3.5 && albedo.b>.55 && albedo.r<.35)
+                    float fire=saturate(1-distance(w,float3(2.96,1,2.48))/5.4);
+                    float candle=saturate(1-distance(w,float3(2.95,1.55,-.1))/2.85);
+                    float windowLight=saturate(1-distance(w,float3(-2.42,2,3.4))/5);
+                    float flicker=.94+.055*sin(_Time.y*11)+.044*cos(_Time.y*17);
+                    float3 warm=float3(1.1,.5,.174)*flicker*(fire*fire*2.1+candle*candle*1.3);
+                    if(_Room>1.5) warm=float3(.58,.39,.23);
+                    else warm+=float3(.22,.34,.46)*_SunUp*windowLight;
+                    float day=_Room>1.5?1:_SunUp;
+                    float3 indirect=lerp(float3(.108,.108,.235),float3(.61,.50,.48),day)*(.86+.2*n.y);
+                    float3 direct=lerp(float3(.094,.102,.216),float3(.78,.62,.44),day);
+                    warm*=1.85-.85*day;
+                    if(w.z>3.5 && p.paint.b>.55 && p.paint.r<.35)
                         return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),day),1);
-                    float edge = min(5.02-abs(w.x),3.74-abs(w.z));
-                    float contact = lerp(.68,1,smoothstep(0,.55,max(edge,w.y)));
-                    return half4(albedo*(indirect+glow+direct*key)*contact,1);
+                    float edge=min(5.02-abs(w.x),3.74-abs(w.z));
+                    float contact=lerp(.68,1,smoothstep(0,.55,max(edge,w.y)));
+                    float shine=pow(saturate(dot(n,normalize(sun.direction+toEye))),30)*.12;
+                    float3 lit=albedo*((indirect+warm)*ao.indirectAmbientOcclusion+direct*key)*contact+direct*key*shine;
+                    if(glow) lit+=p.paint*.55;
+                    return half4(lit,1);
                 }
-                float lantern = saturate(1-distance(w,_Lamp.xyz)/3.7);
+
+                float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
+                if(!ground) ambient*=lerp(.72,1,smoothstep(0,.7,w.y));
+                float3 color=albedo*(ambient+sun.color*key);
+                if(leaf)
+                {
+                    float through=pow(saturate(dot(-toEye,sun.direction)*.5+.5),3);
+                    color+=albedo*sun.color*through*.55*lerp(.25,1,sun.shadowAttenuation)*clouds;
+                }
+                else if(!ground)
+                {
+                    color+=sun.color*key*pow(saturate(dot(n,normalize(sun.direction+toEye))),26)*.09;
+                    color+=albedo*sky*pow(1-saturate(dot(n,toEye)),3)*saturate(n.y*.6+.5)*.75;
+                }
+                float dark=1-_SunUp;
+                if(glow)
+                {
+                    // Glass mirrors the sky by day and shows the lamps after sunset.
+                    float streak=smoothstep(.45,.5,frac((w.x+w.y+w.z)*.62))*smoothstep(.75,.7,frac((w.x+w.y+w.z)*.62));
+                    color=lerp(color,color*.62+sky*(.10+.16*streak),_SunUp*.8);
+                    color+=p.paint*(.16+1.9*dark+.5*_Evening);
+                }
+                float lantern=saturate(1-distance(w,_Lamp.xyz)/3.7);
                 [loop] for(int i=0;i<_PostCount;i++)
                     lantern=max(lantern,saturate(1-distance(w,_Posts[i].xyz)/4.8));
-                float porch = saturate(1-distance(w,float3(-4.6,1,2))/4.8);
-                color += (1-_SunUp)*albedo*float3(2.3,1.36,.57)*(lantern*lantern+porch*porch);
-                if(albedo.r>.97 && albedo.g>.61 && albedo.b<.28) color += albedo*.6;
-                color += float3(.78,1,1)*emission;
-                float haze = smoothstep(30,68,distance(w,_WorldSpaceCameraPos))*.84;
-                float3 air=lerp(float3(.057,.066,.18),float3(.88,.66,.45),_SunUp);
-                air=lerp(air,float3(.95,.39,.16),_Evening*.63);
+                float porch=_Range>.5?saturate(1-distance(w,float3(-4.6,1,2))/4.8):0;
+                color+=dark*albedo*float3(2.3,1.30,.50)*(lantern*lantern+porch*porch)*ao.indirectAmbientOcclusion;
+                float haze=smoothstep(32,72,reach)*.80;
+                float3 air=lerp(float3(.050,.066,.165),float3(.84,.70,.56),_SunUp);
+                air=lerp(air,float3(.95,.42,.20),_Evening*.63);
                 air=lerp(air,float3(.62,.79,.94),_Frost*_SunUp);
                 return half4(lerp(color,air,haze),1);
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex Cast
+            #pragma fragment Nothing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float4 Cast(Attributes v):SV_POSITION
+            {
+                float3 w=Breeze(TransformObjectToWorld(v.pos.xyz),v.color.a);
+                float3 n=TransformObjectToWorldNormal(v.normal);
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(w,n,_LightDirection)));
+            }
+            half4 Nothing():SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Deep
+            #pragma fragment Depth
+            struct Point { float4 pos:SV_POSITION; float3 world:TEXCOORD0; };
+            Point Deep(Attributes v)
+            {
+                Point o;
+                o.world=Breeze(TransformObjectToWorld(v.pos.xyz),v.color.a);
+                o.pos=TransformWorldToHClip(o.world);
+                return o;
+            }
+            half Depth(Point p):SV_Target
+            {
+                if(_Mode<1.5) CutAway(p.world,p.pos.xy);
+                return p.pos.z;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex Deep
+            #pragma fragment Normals
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            struct Point { float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; nointerpolation float kind:TEXCOORD2; };
+            Point Deep(Attributes v)
+            {
+                Point o;
+                o.world=Breeze(TransformObjectToWorld(v.pos.xyz),v.color.a);
+                o.pos=TransformWorldToHClip(o.world);
+                o.normal=TransformObjectToWorldNormal(v.normal);
+                o.kind=v.color.a;
+                return o;
+            }
+            half4 Normals(Point p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
+            {
+                if(_Mode<1.5) CutAway(p.world,p.pos.xy);
+                float3 n=normalize(p.normal);
+                if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
+                #else
+                    return half4(n,0);
+                #endif
+            }
+            ENDHLSL
+        }
     }
 }

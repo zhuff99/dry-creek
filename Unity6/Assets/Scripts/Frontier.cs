@@ -44,6 +44,7 @@ namespace DryCreek
                 for(int i=0;i<4;i++) Fence(m,s*(2+i*2),7.4f,s*(4+i*2),7.4f);
             }
             Yard(m);
+            HorseModels.Rail(m,RanchState.RailX,RanchState.RailZ);
             Sign(m,13.42f,1.34f,1);
             Sign(m,-1.21f,4.92f,0);
             Tower(m);
@@ -80,7 +81,9 @@ namespace DryCreek
                 m.Rock(x,.016f,z,w,.012f,w*.67f,i%3==0?0xc99454:0xe6bf71,5);
                 if(Math.Abs(x)<.91f || Math.Abs(z)<1 || Math.Abs(z-RanchLand.Cross)<.82f) continue;
                 // Low ground cover stays below planted soil. Tall growth belongs to clearable cells.
-                if(i%2==0) Grass(m,x,z,m.Rand(.087f,.18f),i%2==0?0x928840:0xad994a);
+                // Lush in the grove and the south pasture, sparse on the open flats.
+                bool meadow=x<-7 || z<-10;
+                if(i%2==0 || meadow) Grass(m,x,z,m.Rand(.24f,meadow?.52f:.38f),i%3==0?0x8f8a3c:meadow?0x6f8234:0xa8954a);
             }
             for(int side=-1;side<=1;side+=2)
             {
@@ -193,28 +196,42 @@ namespace DryCreek
             m.offset=P(0,0,0);
         }
 
+        // A cottonwood: a forked trunk with flared roots under heavy clumps of leaves.
         public static void Tree(Model m,float x,float z,float h)
         {
-            m.Rod(P(x,0,z),P(x+.14f,h*2,z),h*.2f,h*.114f,Dark);
+            float turn=RanchLand.Noise((int)Math.Round(x*3),(int)Math.Round(z*3),21)*6.28f;
+            float hue=RanchLand.Noise((int)Math.Round(x*3),(int)Math.Round(z*3),22);
+            int dark=Mix(0x2f4f2c,0x47602a,hue), light=Mix(0x86a63f,0xa9b547,hue);
+            const int bark=0x6b4a38;
+            m.Rod(P(x,-.02f,z),P(x+.05f*h,h*.42f,z),h*.235f,h*.15f,bark,9);
+            m.Rod(P(x+.05f*h,h*.4f,z),P(x+.12f*h,h*1.9f,z),h*.152f,h*.085f,bark,9);
             for(int i=0;i<5;i++)
             {
-                float a=i*1.257f;
-                float dx=(float)Math.Cos(a)*.7f*h,dz=(float)Math.Sin(a)*.7f*h;
-                m.Rod(P(x,.97f*h,z),P(x+dx,1.94f*h,z+dz),h*.102f,h*.04f,Wood,6);
-                m.Rock(x+dx,2.04f*h,z+dz,.91f*h,h*m.Rand(.7f,1.1f),.91f*h,i%2==0?0x758d44:0x516e43,7);
+                float a=turn+i*1.257f,c=(float)Math.Cos(a),s=(float)Math.Sin(a);
+                m.Rod(P(x+c*.10f*h,.17f*h,z+s*.10f*h),P(x+c*.36f*h,-.03f,z+s*.36f*h),h*.085f,h*.03f,bark,5);
+                float reach=(.62f+.16f*((i*2)%3))*h, up=(1.86f+.17f*((i*3)%5)*.5f)*h;
+                m.Rod(P(x+.07f*h,(.92f+.1f*(i%2))*h,z),P(x+c*reach,up,z+s*reach),h*.095f,h*.035f,0x7a5540,6);
+                m.sway=.075f;
+                m.Crown(x+c*reach,up+.1f*h,z+s*reach,.74f*h,h*m.Rand(.56f,.72f),dark,light,104,.118f*h);
+                m.sway=0;
             }
-            m.Rock(x,2.75f*h,z,1.04f*h,.91f*h,1.04f*h,0x9caa41);
+            m.sway=.085f;
+            m.Crown(x+.1f*h,2.72f*h,z,.86f*h,.72f*h,dark,light,132,.124f*h);
+            m.sway=0;
         }
 
         static void Grass(Model m,float x,float z,float scale,int color)
         {
-            for(int j=-2;j<=2;j++)
+            m.sway=.2f;
+            for(int j=0;j<7;j++)
             {
-                float w=.038f*scale,dx=x+j*w;
-                var tip=P(dx+j*w*1.5f,m.Rand(.14f,.35f)*scale,z+m.Rand(-.13f,.13f));
-                m.Tri(P(dx-w,0,z),tip,P(dx+w,0,z),color);
-                m.Tri(P(dx,.01f,z-w),tip,P(dx,.01f,z+w),color);
+                float a=j*2.4f+x, c=(float)Math.Cos(a),s=(float)Math.Sin(a);
+                float w=.026f*scale,out_=m.Rand(.02f,.09f)*scale;
+                float bx=x+c*out_,bz=z+s*out_;
+                var tip=P(bx+c*m.Rand(.03f,.16f)*scale,m.Rand(.16f,.36f)*scale,bz+s*m.Rand(.03f,.16f)*scale);
+                m.Tri(P(bx-s*w,0,bz+c*w),tip,P(bx+s*w,0,bz-c*w),Mix(color,0xd9c46a,m.Rand(0,.45f)));
             }
+            m.sway=0;
         }
 
         static void Cactus(Model m,float x,float z,float s)

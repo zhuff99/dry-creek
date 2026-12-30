@@ -10,7 +10,7 @@ namespace DryCreek
 
         public static Model Body()
         {
-            var m=new Model();
+            var m=new Model{round=true};
             m.Post(0,0,.51f,.56f,.255f,Shirt,8,1.07f);
             m.Post(0,0,.51f,.135f,.28f,Leather);
             m.Box(0,.59f,-.278f,.145f,.107f,.04f,Brass);
@@ -35,7 +35,7 @@ namespace DryCreek
 
         public static Model Limb(bool arm)
         {
-            var m=new Model();
+            var m=new Model{round=true};
             if(arm)
             {
                 m.Post(0,0,-.32f,.39f,.11f,Shirt,7,1.13f);
@@ -61,34 +61,7 @@ namespace DryCreek
                 m.Box(0,.082f,-.407f,.055f,.047f,.052f,Brass);
                 m.Box(0,0,-.08f,.15f,.16f,.16f,Ink);
             }
-            else if(tool==Tool.None || tool>Tool.Saw && tool!=Tool.HaySeed) return m;
-            else if(tool==Tool.Hammer || tool==Tool.Saw)
-            {
-                m.Box(0,0,-.11f,.084f,.084f,.46f,Leather);
-                if(tool==Tool.Hammer) m.Box(0,0,-.31f,.114f,.362f,.114f,Denim);
-                else
-                {
-                    m.Box(0,0,-.45f,.047f,.18f,.54f,0xb8c3c2);
-                    for(int i=0;i<6;i++) m.Box(0,-.102f,-.245f-i*.082f,.041f,.053f,.053f,Denim,45);
-                }
-            }
-            else if(tool==Tool.Water)
-            {
-                m.Post(0,0,-.25f,.279f,.185f,0x6598a9);
-                m.Rod(P(0,-.18f,-.11f),P(0,.062f,-.45f),.083f,.042f,Denim);
-                m.Rock(0,.06f,-.455f,.086f,.088f,.06f,Brass);
-            }
-            else if(tool==Tool.Corn || tool==Tool.Beans || tool==Tool.HaySeed)
-            {
-                m.Box(0,0,-.06f,.208f,.254f,.12f,Canvas);
-                m.Rock(0,0,-.133f,.075f,.088f,.039f,tool==Tool.HaySeed?0x91ae42:tool==Tool.Corn?Straw:Bandana);
-            }
-            else
-            {
-                m.Box(0,0,-.26f,.062f,.06f,.885f,Leather);
-                m.Box(0,-.06f,-.66f,.086f,tool==Tool.Pick?.58f:.32f,.129f,Denim);
-                m.Box(0,-.207f,-.66f,tool==Tool.Hoe?.34f:.12f,.074f,.15f,0xb8c3c2);
-            }
+            else if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Tool(tool);
             return m;
         }
 
@@ -173,13 +146,14 @@ namespace DryCreek
                     return m;
                 case Obstacle.Brush:
                     float tint=RanchLand.Noise(p.x,p.z,9);
-                    for(int i=0;i<15;i++)
+                    m.sway=.17f;
+                    for(int i=0;i<34;i++)
                     {
                         float x=m.Rand(-.37f,.37f),z=m.Rand(-.33f,.33f),h=m.Rand(.21f,.54f)+tint*.25f;
                         var tip=P(x*1.4f,h,z*1.3f);
                         int c=i%3==0?0x648433:tint<.53f?0x8ca43e:0xc39739;
-                        m.Tri(P(x-.092f,0,z),P(x+.092f,0,z),tip,c);
-                        m.Tri(P(x,0,z-.088f),P(x,0,z+.088f),tip,c);
+                        m.Tri(P(x-.055f,0,z),P(x+.055f,0,z),tip,Mix(c,0xe0c46a,i%5*.09f));
+                        m.Tri(P(x,0,z-.05f),P(x,0,z+.05f),tip,c);
                         if(i<4 && tint>.66f) m.Rock(tip.X,h,tip.Z,.076f,.089f,.063f,tint>.84f?0xf79032:0xffdf81,5);
                     }
                     return m;
@@ -188,6 +162,7 @@ namespace DryCreek
             m.Box(0,.026f,0,.985f,.067f,.985f,p.wet?0x51332c:0x925239);
             for(int j=-1;j<=1;j++) m.Rock(j*.307f,.063f,0,.162f,.063f,.49f,p.wet?0x68412f:0xb86f46,7);
             if(p.plant==Plant.None) return m;
+            m.sway=.13f;
             if(p.growth==0)
             {
                 for(int j=-1;j<=1;j++) m.Rock(j*.25f,.133f,.06f*j,.06f,.043f,.043f,Straw);
@@ -230,6 +205,7 @@ namespace DryCreek
                 }
                 if(p.Ripe && corn) m.Post(0,0,h+.06f,.19f,.038f,Straw,6,.17f);
             }
+            m.sway=0;
             if(p.Thirsty)
             {
                 m.Box(0,1.59f,0,.063f,.216f,.063f,0xff3a1b);
@@ -240,7 +216,7 @@ namespace DryCreek
 
         public static Model Coyote()
         {
-            var m=new Model();
+            var m=new Model{round=true};
             m.Rock(0,.51f,0,.25f,.265f,.568f,0xb36b39);
             m.Rock(0,.725f,-.426f,.24f,.266f,.26f,0xcc893b);
             m.Rock(0,.634f,-.669f,.123f,.113f,.21f,Canvas);

@@ -214,7 +214,7 @@ namespace DryCreek
             if (urgent > 0) news += "   |   Water " + urgent + " today!";
             if (repairs) { news += "   |   Well repaired"; well = true; repairs = false; }
             if(mending) { damage=0; foreach(var p in plots) p.broken=0; mending=false; news+="   |   Ranch mended"; }
-            news+=BarnMorning();
+            news+=BarnMorning()+HorseMorning();
             health = 10;
             energy = limit = 100-5*damage;
             if(damage>0) news+="   |   Drafts -"+(5*damage)+" stamina";

@@ -16,7 +16,7 @@ namespace DryCreek
             for(int i=0;i<3;i++)
             {
                 animals[i]=view.Make("Coyote",FarmModels.Coyote(),Vector3.zero);
-                var snake=new Model();
+                var snake=new Model{round=true};
                 for(int k=0;k<16;k++)
                 {
                     float t=k*.56f;
@@ -113,7 +113,7 @@ namespace DryCreek
                 int hit=Trace(dir,out float range);
                 if(range<=.52f) continue;
                 var guide=guides[i==2 && hit>=0?3:i];
-                Vector3 start=pos+dir*.49f+Vector3.up*.94f;
+                Vector3 start=pos+dir*.49f+Vector3.up*(.94f+view.SaddleLift);
                 Vector3 path=pos+dir*range+Vector3.up*.57f-start;
                 guide.SetPositionAndRotation(start,Quaternion.LookRotation(path));
                 guide.localScale=new Vector3(1,1,path.magnitude);
@@ -149,7 +149,7 @@ namespace DryCreek
         {
             state.loaded--; cooldown=gun.interval; spread=Mathf.Min(gun.snap,spread+gun.recoil); Play("Explosion3");
             int hit=Trace(line,out float reach);
-            view.Shoot(pos,line,reach);
+            view.Shoot(pos,line,reach); Spook();
             if(hit<0) return;
             if(hit<3) anger[hit]=6;
             Play("Hit7");

@@ -1,6 +1,6 @@
-# Dry Creek | Construction, production and testing in Unity 6
+# Dry Creek | Horses, construction and production in Unity 6
 
-Open `Builds/Foundry/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
+Open `Builds/Saddle/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Foundry`, `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
 
 ## Developer tools
 
@@ -10,6 +10,17 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
 - Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
+
+## Keep a horse
+
+Follow the road east to town. The **livery corral** is on the south side of Main Street, across from the saloon and the carpenter, and is open from 8 AM to 8 PM. Press **E** at the gate. Choose a chestnut, buckskin, dapple grey or paint, give it a name and pay **$240**. The saddle and tack are included. Each ranch keeps one horse. Come back to the livery to change its name.
+
+- Press **E** beside the horse to ride and **E** again to dismount. A trot is faster than sprinting on foot. Hold **Shift** to gallop. The **Breath** meter drains during a gallop and refills at a trot or standing still. Riding doesn't use your energy.
+- Ride out of either end of the road to travel between the ranch and town. Get down to work the land, build or go through a door.
+- Get down beside a rail to **hitch** the horse. There is one between the well and the wagon, and two on Main Street. Build your own with **B → Yard → Hitching post**. A loose horse grazes and wanders, and bolts if you fire near it.
+- Press **Z** to whistle. The horse comes to you if it is in the same area. It always walks home overnight, to your first hitching post with room or to the rail by the wagon.
+- Draw with **Q** to shoot from the saddle on the ranch. Aiming slows the horse to a walk.
+- Once a day the horse needs **one hay or fiber, one water and a brushing**. Press **F** beside it to do all three. It drinks by itself when you ride to the creek or the pond. A silo and a trough take care of it at dawn with the herd. Full care raises the bond, and each point adds breath. A horse that misses food or water won't gallop the next day. Count it when storing winter hay.
 
 ## Construction
 
@@ -103,6 +114,7 @@ Walk east along the road to reach Main Street. The general store is open from 6 
 | L in the barn | Open the ledger to buy, name or sell animals. |
 | F, R, G in the barn | Feed, water and gather produce. Click an animal to pet it. |
 | Hammer | Click a damaged piece or press F by the front door. One wood repairs one point. |
+| E, Shift, Z, F with a horse | Ride, dismount or hitch. Gallop. Whistle. Feed, water and brush. |
 | Q, hold right mouse, left mouse, hold R | Draw or holster, aim, fire on the ranch, reload one cartridge at a time |
 | H or Escape | Close a panel or pause and show the field guide |
 
@@ -110,18 +122,20 @@ Time runs while browsing inventory and shops. Water corn four times and beans th
 
 ## Saves
 
-The main slot saves to `frontier-v6.json` and the imported slot saves to `frontier-godot-v6.json`. Each has its own backup. The game checks the previous v5, v4, v3 and v2 slots and the earlier Unity v1 file when no current save is available. Upgrading preserves the old files. Production orders, building layouts, paint, farmhouse upgrades, pasture fences, grass regrowth, grazing preference, hay stocks, barn location, animals, condition, bond and uncollected produce are saved each morning. Windows keeps saves under `%USERPROFILE%/AppData/LocalLow/Dry Creek/Dry Creek Frontier`. Quitting mid-day returns to the last saved morning.
+The main slot saves to `frontier-v6.json` and the imported slot saves to `frontier-godot-v6.json`. Each has its own backup. The game checks the previous v5, v4, v3 and v2 slots and the earlier Unity v1 file when no current save is available. Upgrading preserves the old files. Production orders, building layouts, paint, farmhouse upgrades, pasture fences, grass regrowth, grazing preference, hay stocks, barn location, animals, condition, bond, uncollected produce and your horse are saved each morning. Windows keeps saves under `%USERPROFILE%/AppData/LocalLow/Dry Creek/Dry Creek Frontier`. Quitting mid-day returns to the last saved morning.
 
 On Windows, the Godot option reads `%APPDATA%/Godot/app_userdata/Dry Creek/ranch.json` or its backup until you have saved an imported morning in Unity. Neither original file is changed. Inventory order, selected slot, money, day, water, ammunition, work on the well, cabin condition, health, energy, crops and construction carry over. The maps have different dimensions. The importer fits plots and structures to nearby available cells, approximates cleared land and places loose items near the entrance to the corresponding area. Godot farms with more plots and structures than the original central field can hold cannot be imported. Godot and Unity progress are independent after import.
 
 ## Development and checks
 
-Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the construction build in `Builds/Foundry`.
+Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the player in `Builds/Saddle`.
 
-Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log.
+Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log. The line above it gives the average frame time with the camera pulled back over the ranch.
+
+Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`.
 
 The Unity port uses its own procedural models, walking routes, collision rules and shop UI. Press F3 in Unity Editor Play mode to tune the revolver, reset target bottles, and test resources or time of day. The Save button in this panel updates `Assets/Resources/Revolver.json`. The tuning panel is excluded from release players.
 
 ## Assets
 
-The 3D scenery, characters, crops and shader were built for Dry Creek. Render settings and the base scene originate in the installed Unity URP template. Item icons and sound effects use the project's Ninja Adventure pack, placeholder art and derived field art. The title and world share the original three-track CC0 playlist. Each track plays twice, followed by 15 seconds of quiet. The original river loop grows louder near the bank. See [project credits](../CREDITS.md).
+The 3D scenery, characters, crops and shader were built for Dry Creek. Render settings and the base scene originate in the installed Unity URP template. Item pictures are taken from the 3D models in `ItemModels.cs` when the game starts. The project's Ninja Adventure icons, placeholder art and derived field art remain as a fallback. Sound effects use the Ninja Adventure pack. The hoofbeat and whistle are generated in `HorseGame.cs`. The title and world share the original three-track CC0 playlist. Each track plays twice, followed by 15 seconds of quiet. The original river loop grows louder near the bank. See [project credits](../CREDITS.md).

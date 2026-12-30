@@ -131,7 +131,7 @@ namespace DryCreek
         }
         public static Model Body(int pen)
         {
-            var m=new Model();
+            var m=new Model{round=true};
             int coat=Coat(pen);
             if(pen<3)
             {
@@ -162,7 +162,7 @@ namespace DryCreek
 
         public static Model Head(int pen)
         {
-            var m=new Model();
+            var m=new Model{round=true};
             int coat=Coat(pen);
             if(pen<3)
             {
@@ -192,7 +192,7 @@ namespace DryCreek
 
         public static Model Leg(bool cow)
         {
-            var m=new Model();
+            var m=new Model{round=true};
             if(cow)
             {
                 m.Post(0,0,-.62f,.667f,.125f,Cream,7,1.39f);

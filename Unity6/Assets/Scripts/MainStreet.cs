@@ -20,13 +20,21 @@ namespace DryCreek
         {
             bool Near(float a,float b,float w,float d) => Math.Abs(x-a)<w && Math.Abs(z-b)<d;
             return Math.Abs(x)>21.5f || z>3.71f || z< -11 || Near(-4,-5,1.21f,1.21f)
-                || Near(-15,-4.4f,1.21f,1.21f) || Near(5,-6,2.05f,1.33f)
+                || Near(-15,-4.4f,1.21f,1.21f) || Near(17.2f,-6.4f,2.05f,1.33f)
+                || Near(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f)
+                || Array.Exists(Rails,r=>Near(r,RailZ,.98f,.2f))
                 || Near(12,-8,2.91f,2.49f) || Near(-10,-8,2.91f,2.49f);
         }
+
+        // Public hitching rails on the south side of the street.
+        public static readonly float[] Rails={-9.2f,10.6f};
+        public const float RailZ=-2.7f;
 
         public static Model Street()
         {
             var m=new Model();
+            HorseModels.Livery(m);
+            foreach(float x in Rails) HorseModels.Rail(m,x,RailZ);
             m.Box(0,-.35f,0,96,.7f,84,0xdba060);
             Frontier.Sign(m,-19.43f,1.47f,-1);
             Frontier.Sign(m,19.43f,1.47f,1);
@@ -89,13 +97,15 @@ namespace DryCreek
             for(int j=-1;j<=1;j+=2)
             {
                 m.Box(-15+i*.8f,1.56f,-4.4f+j*.8f,.151f,3.2f,.15f,Timber);
-                m.Rod(P(5+i*1.25f,.58f,-6+j),P(5+i*1.25f,.58f,-6+j*1.2f),.558f,.558f,Dark,12);
+                m.Rod(P(17.2f+i*1.25f,.58f,-6.4f+j),P(17.2f+i*1.25f,.58f,-6.4f+j*1.2f),.558f,.558f,Dark,12);
+                m.Rod(P(17.2f+i*1.25f,.58f,-6.4f+j*1.19f),P(17.2f+i*1.25f,.58f,-6.4f+j*1.22f),.43f,.43f,0x9a5a36,12);
+                m.Rod(P(17.2f+i*1.25f,.58f,-6.4f+j*1.2f),P(17.2f+i*1.25f,.58f,-6.4f+j*1.25f),.13f,.13f,Dark,12);
             }
             m.Post(-15,-4.4f,3.07f,2.45f,1.26f,Timber,16);
             for(int i=0;i<3;i++) m.Post(-15,-4.4f,3.2f+i*1.008f,.112f,1.291f,Dark,16);
             m.Post(-15,-4.4f,5.521f,.72f,1.48f,0x923927,16,0);
-            m.Box(5,.86f,-6,3.68f,.48f,1.98f,Timber);
-            for(int i=-1;i<=1;i++) m.Box(5+i,.0f+1.43f,-6,.964f,.74f,1.467f,0xd49a42);
+            m.Box(17.2f,.86f,-6.4f,3.68f,.48f,1.98f,Timber);
+            for(int i=-1;i<=1;i++) m.Box(17.2f+i,.0f+1.43f,-6.4f,.964f,.74f,1.467f,0xd49a42);
             return m;
         }
 

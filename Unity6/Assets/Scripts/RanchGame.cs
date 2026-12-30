@@ -44,12 +44,14 @@ namespace DryCreek
             gun=Revolver.Read();
             InitHud();
             InitAudio();
+            InitHorse();
             title=!capture;
             CreateWorld();
         }
 
         void CreateWorld()
         {
+            riding=livery=false;
             view=new RanchView(cam,state);
             InitAnimals();
             Change(Place.Ranch,Vector3.zero,Vector3.back);
@@ -149,7 +151,7 @@ namespace DryCreek
                 if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Arbor || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             if(s.version<3) s.ExpandRanch();
-            if(!s.ValidBarn() || !s.ValidConstruction()) return null;
+            if(!s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse()) return null;
             s.version=6;
             s.FindPastures();
             return s;
@@ -186,6 +188,7 @@ namespace DryCreek
 
         void Dawn(bool faint=false)
         {
+            riding=false;
             summary=state.Dawn(faint).Split(new[]{"   |   "},StringSplitOptions.None);
             summaryTime=capture?0:3.6f;
             noticeUntil=0;
@@ -217,6 +220,7 @@ namespace DryCreek
 
         void Update()
         {
+            if(!pictured) PictureItems();
             if(capture) { CaptureCheck(); return; }
             float dt=Mathf.Min(.1f,Time.deltaTime);
             AudioTick(dt);
@@ -224,6 +228,7 @@ namespace DryCreek
             if(Input.GetKeyDown(KeyCode.F2) && naming==null && summaryTime<=0)
             {
                 if(designing) EndBuild();
+                if(livery) LeaveLivery();
                 if(devOpen) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
                 else { ClosePanels(); mapOpen=paused=false; EnterDev(); }
                 return;
@@ -254,9 +259,13 @@ namespace DryCreek
                 else if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SaveName();
                 return;
             }
+            if(livery) { LiveryTick(dt); return; }
             if(designing) { DesignTick(dt); return; }
             if(!paused && !mapOpen && !Panel && place==Place.Ranch && Input.GetKeyDown(KeyCode.B))
-            { BeginBuild(); return; }
+            {
+                if(riding) Tell("Dismount to build."); else BeginBuild();
+                return;
+            }
             if(station!=null)
             {
                 if(Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab)) ClosePanels();
@@ -303,7 +312,8 @@ namespace DryCreek
                 {
                     armed=!armed; view.Equip(tool,armed); Play("Whoosh");
                 }
-                if(place==Place.Ranch && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
+                if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Z)) Whistle();
+                if(place==Place.Ranch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
                 { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
             }
             aiming=place==Place.Ranch && !Panel && armed && Input.GetMouseButton(1);
@@ -333,19 +343,21 @@ namespace DryCreek
                 if(!Panel)
                 {
                     if(armed) Gun(aim,overHud,dt,move.sqrMagnitude>.01f);
+                    else if(riding) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
                     else view.Selection(null);
                 }
                 Wildlife(dt);
             }
             if(shopping && pos.z<-.65f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
-            Parcels();
+            Parcels(); HorseTick(dt);
             view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
         }
 
         bool sprinting;
         void MoveRancher(Vector3 move,float dt,bool fast)
         {
+            if(riding) { Ride(move,dt,fast); return; }
             bool careful=aiming || armed && reload>0;
             sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
             float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1);
@@ -355,8 +367,8 @@ namespace DryCreek
             delta/=n;
             for(int i=0;i<n;i++)
             {
-                if(!Solid(pos+Vector3.right*delta.x)) pos.x+=delta.x;
-                if(!Solid(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
+                if(!Solid(pos+Vector3.right*delta.x) && !Bumps(pos+Vector3.right*delta.x)) pos.x+=delta.x;
+                if(!Solid(pos+Vector3.forward*delta.z) && !Bumps(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
             }
         }
 
@@ -377,6 +389,7 @@ namespace DryCreek
             if(Mathf.Abs(x+9.74f)<1.96f && Mathf.Abs(z-2.1f)<.38f) return true;
             if(Mathf.Abs(x-10.4f)<1.83f && Mathf.Abs(z-2.83f)<1.18f) return true;
             if(Mathf.Abs(x-6)<1.05f && Mathf.Abs(z-4.5f)<1.08f) return true;
+            if(Mathf.Abs(x-RanchState.RailX)<.98f && Mathf.Abs(z-RanchState.RailZ)<.2f) return true;
             if((at-well).sqrMagnitude<1.17f || (at-crate).sqrMagnitude<.84f) return true;
             if(Mathf.Abs(z+6.3f)<.23f && Mathf.Abs(x)>.75f && Mathf.Abs(x)<7.22f) return true;
             if(Mathf.Abs(Mathf.Abs(x)-6.2f)<.24f && z< -2.54f && z> -6.45f) return true;

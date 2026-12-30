@@ -54,9 +54,13 @@ public static class DryCreekBuild
         ClosePreview();
         try
         {
-            Directory.CreateDirectory("Builds/Foundry");
+            // Pass -buildFolder to build beside a copy that is still running.
+            var args=Environment.GetCommandLineArgs();
+            int at=Array.IndexOf(args,"-buildFolder");
+            string folder=at>=0 && at+1<args.Length?args[at+1]:"Builds/Saddle";
+            Directory.CreateDirectory(folder);
             var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                scenes=new[]{Scene},locationPathName="Builds/Foundry/Dry Creek.exe",
+                scenes=new[]{Scene},locationPathName=folder+"/Dry Creek.exe",
                 target=BuildTarget.StandaloneWindows64,options=BuildOptions.None
             });
             if(result.summary.result!=BuildResult.Succeeded)
