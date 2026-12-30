@@ -131,6 +131,7 @@ namespace DryCreek
             if(item<=DryCreek.Tool.Saw || item==DryCreek.Tool.HaySeed) return Tool(item);
             if(item==DryCreek.Tool.Bench) return FarmModels.Tile(new Plot{piece=Piece.Bench});
             if(item==DryCreek.Tool.Arbor) return FarmModels.Tile(new Plot{piece=Piece.Arbor});
+            if(Garment.Of(item)!=null) return Figures.Garment(item);
             if(KitchenRecipe.For(item)!=null) return KitchenModels.Plate(item);
             var m=new Model();
             switch(item)

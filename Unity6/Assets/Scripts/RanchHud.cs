@@ -196,7 +196,7 @@ namespace DryCreek
                         state.Title(tool)+(tool==Tool.Saw?layingPasture?"    /    Pasture    •    M to find a site":"    /    "+state.plan:"");
                     Frame(x-301,Height-127,602,114);
                     Center(Height-123,label,17,Ivory,true);
-                    Slots(false,false);
+                    Slots(false);
                     if(breathShown>.01f)
                     {
                         // How much running is left. The mark is where a winded rancher can run again.
@@ -250,7 +250,7 @@ namespace DryCreek
             Text(r.x+2,r.y+37,54,count.ToString(),14,Ivory,true,TextAnchor.MiddleRight);
         }
 
-        void Slots(bool grid,bool sell)
+        void Slots(bool grid)
         {
             var e=Event.current;
             var mouse=e.mousePosition;
@@ -265,30 +265,19 @@ namespace DryCreek
                 Fill(new Rect(r.x+2,r.y+2,56,56),active?new Color(.44f,.27f,.13f):Ebony);
                 if(i<9) Text(r.x+3,r.y,19,(i+1).ToString(),12,active?Ivory:Muted);
                 if(s.count==0) continue;
-                GUI.color=(sell && s.Value==0 || i==drag)?Muted*.55f:Color.white;
+                GUI.color=(grid && s.Value==0 || i==drag)?Muted*.55f:Color.white;
                 GUI.DrawTexture(new Rect(r.x+6,r.y+5,48,48),Icon(s.item));
                 GUI.color=Color.white;
                 if(RanchState.Max(s.item)>1) Quantity(r,s.count);
             }
-            if(grid && !sell && hover>=0 && drag<0 && e.type==EventType.MouseDown && e.button==1)
-            {
-                EatFromPack(hover);
-                e.Use();
-            }
             if(hover>=0 && e.type==EventType.MouseDown && e.button==0)
             {
                 if(!grid) { Select(hover); drag=hover; quantity=e.shift?(state.bag[hover].count+1)/2:state.bag[hover].count; }
-                else if(sell)
+                else
                 {
                     int total=state.Sell(hover,e.shift);
                     Tell(total>0?"Sold for $"+total:"Choose goods or raw materials.");
                     if(total>0) { Play("Coin2"); view.Equip(tool,armed); }
-                }
-                else
-                {
-                    int n=state.bag[hover].count;
-                    if(n>0) { drag=hover; quantity=e.shift?(n+1)/2:n; }
-                    if(hover<9) Select(hover);
                 }
                 e.Use();
             }
@@ -304,30 +293,14 @@ namespace DryCreek
                     GUI.DrawTexture(new Rect(mouse.x-19,mouse.y-19,38,38),Icon(state.bag[drag].item));
                 return;
             }
-            string info=sell?"Click to sell one    /    Shift + click to sell a stack":"Drag to swap    /    Shift to split    /    Drag outside to drop";
+            string info="Click to sell one    /    Shift + click to sell a stack";
             if(hover>=0 && state.bag[hover].count>0)
             {
                 var s=state.bag[hover];
                 info=state.Title(s.item)+"    × "+s.count+(s.Value>0?"    /    $"+RanchState.Price(s.item)+" each":"");
-                var portion=Serving.From(s.item);
-                if(!sell && (portion.food>0 || portion.drink>0)) info+="    /    Right-click    "+portion.Benefits;
             }
-            if(sell && Time.time<noticeUntil) info=notice;
+            if(Time.time<noticeUntil) info=notice;
             Center(Height/2+118,info,16,Gold);
-            if(drag<0) return;
-            var source=state.bag[drag];
-            if(e.type==EventType.MouseUp)
-            {
-                if(hover>=0) state.Move(drag,hover,quantity);
-                else if(!new Rect(Width/2-320,Height/2-192,640,384).Contains(mouse))
-                    Drop(state.Take(drag,quantity),pos,true);
-                view.Equip(tool,armed); drag=-1; e.Use();
-            }
-            else if(source.count>0)
-            {
-                GUI.DrawTexture(new Rect(mouse.x-19,mouse.y-19,38,38),Icon(source.item));
-                Text(mouse.x+12,mouse.y+5,55,quantity.ToString(),16,Ivory,true);
-            }
         }
 
         void Chest()
@@ -358,17 +331,6 @@ namespace DryCreek
             }
             Center(y+480,Time.time<noticeUntil?notice:info,16,Gold);
             Center(y+520,"E    Close",15,Muted);
-        }
-
-        void Pack()
-        {
-            Frame(Width/2-320,Height/2-192,640,384);
-            Center(Height/2-179,"Backpack",29,Gold,true);
-            Text(Width/2-290,Height/2-170,152,"Food    "+Mathf.RoundToInt(state.Food)+"%",16,FoodColor);
-            Text(Width/2+138,Height/2-170,152,"Water    "+Mathf.RoundToInt(state.Hydration)+"%",16,Ocean,false,TextAnchor.MiddleRight);
-            Center(Height/2-132,"Top row equips to keys 1–9    /    Wood "+state.wood+"    Stone "+state.stone+"    Fiber "+state.fiber,16,Ivory);
-            Center(Height/2+150,Time.time<mealUntil?mealNote:"Right-click food or drink to use one    /    Tab    Close",15,Time.time<mealUntil?Ocean:Muted);
-            Slots(true,false);
         }
 
         bool Button(Rect r,string name,string price="")
@@ -464,13 +426,14 @@ namespace DryCreek
         void Shop()
         {
             if(place==Place.Smithy) { Smithy(); return; }
+            if(place==Place.Indoors) { Tailor(); return; }
             bool store=place==Place.Store;
             float x=Width/2-320,y=Height/2-277;
             Frame(x,y,640,554);
             Center(y+14,store?"Amos' General Store":"Boone Carpentry",28,Gold,true);
             Center(y+60,"$"+state.cash+"    /    "+state.wood+" wood    /    "+state.stone+" stone    /    "+state.fiber+" fiber",16,Ivory);
             if(store && Button(new(x+222,y+99,196,35),selling?"Browse supplies":"Sell from pack","›")) { selling=!selling; noticeUntil=0; }
-            if(selling) Slots(true,true);
+            if(selling) Slots(true);
             else
             {
                 int row=0;

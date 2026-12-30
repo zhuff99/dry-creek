@@ -47,7 +47,7 @@ namespace DryCreek
         {
             gunShown=gunOut;
             Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)));
-            drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut);
+            drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut && ranch.Armed);
         }
 
         public void Equip(Tool t,bool gun)

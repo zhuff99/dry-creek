@@ -6,7 +6,7 @@ namespace DryCreek
     // Photographs each carried item once, so the pack matches the world.
     public partial class RanchGame
     {
-        const int PhotoLayer=31, PhotoSize=144;
+        public const int PhotoLayer=31; const int PhotoSize=144;
         readonly List<Texture2D> photos=new();
         bool pictured;
 
@@ -26,7 +26,7 @@ namespace DryCreek
             {
                 for(int i=1;i<icons.Length;i++)
                 {
-                    var item=(Tool)i;
+                    var item=(Tool)i; if(Garment.Of(item)!=null) continue;
                     // Long tools lie across the frame. Everything else sits at a slight angle.
                     bool tool_=item!=Tool.None && item<=Tool.Saw && item!=Tool.Corn && item!=Tool.Beans && item!=Tool.Water;
                     var turn=item==Tool.Water?Quaternion.Euler(-14,68,0):tool_?Quaternion.Euler(0,0,-44)*Quaternion.Euler(0,item==Tool.Hoe?38:72,0):

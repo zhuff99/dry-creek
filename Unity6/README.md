@@ -67,6 +67,18 @@ Crops, buildings and pastures stay on ranch land. A tree that stands between you
 
 Press **Q** to draw or holster, hold the right mouse button to raise and aim, and left click to fire. The crosshair shows how far a shot can stray. It closes in when you stand still and opens when you move or fire. It turns red on a target, and becomes a cross when something blocks the barrel or you are pointing at a friend. Bullets follow the crosshair uphill and down for 60 tiles, and rocks, trunks, walls and hills stop them. Head shots count double. Pronghorn can be hunted for meat and return the next morning. Nobody can be shot, and the revolver will not fire in town. Press **R** to reload. Firing interrupts it. The cylinder turns with every shot and the barrel kicks and settles.
 
+## Clothes and the backpack
+
+Press **Tab** to open the backpack. The game keeps running and you can keep walking. The rancher stands beside the pack with eight places around them: hat, bandana, shirt, vest or coat, trousers, boots, gun belt and sidearm.
+
+- Drag clothes onto the rancher to put them on. What was there before goes into the pack. Drag them back to the pack, or outside it to leave them on the ground.
+- Right-click puts a piece of clothing on or takes it off. Drag across the rancher to turn them around.
+- The revolver can only be drawn while you wear both it and a gun belt.
+- Li Mei the tailor sells 23 pieces from 8:30 AM to 5:30 PM. Ask to see her clothes. Pointing at one shows it on you, click buys it, and **Shift + click** puts it on. Amos buys clothes back for a third of the price.
+- Clothes are only for looks so far. What you wear is saved, and older saves start in the original outfit.
+
+The clothes and the rules for wearing them are in `Outfit.cs`, their shapes in `Garments.cs`, the figure in `Wardrobe.cs` and the screens in `PackHud.cs`.
+
 ## Construction
 
 With a saw in your backpack, press **B** outdoors on your ranch. Time pauses. **WASD** pans, **Shift** speeds up, **Q / E** orbits, the mouse wheel zooms and **C** centers the camera. Click an item and aim at the middle of the footprint. Press **R** to rotate before placing. Click green previews to build. **B** leaves construction. Right click or Escape cancels an active move or exits.
@@ -167,7 +179,7 @@ The cookbook shows what you have in your backpack. Enable **Use chest for missin
 
 ## The town
 
-Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it, including 16 homes. All but the stable can be entered during opening hours. The general store, carpenter, blacksmith and livery sell supplies and services. Finch's Kitchen and the Lucky Spur Saloon serve food and drinks.
+Dry Creek has 35 buildings on two rows of Main Street and the lanes behind it, including 16 homes. All but the stable can be entered during opening hours. The general store, carpenter, blacksmith and livery sell supplies and services, and the tailor sells clothes. Finch's Kitchen and the Lucky Spur Saloon serve food and drinks.
 
 Thirty-two people and one dog live there. Each has a home, a job and a day of their own in `Townsfolk.cs`: they get up, eat, walk to work, take their dinner, visit, drink, read and go to bed, and on the seventh day of each season most of them go to church. They can be found by the clock at any time, so sleeping or skipping ahead always leaves everyone in the right place.
 
@@ -177,7 +189,7 @@ Press **E** near someone to talk. Pick a reply with **1** to **4** or the mouse,
 - News follows the real forecast, the season, your deliveries, your animals and how much of the country you have found.
 - Anyone who has pinned up an order can give it to you in person, and you can hand goods over by talking inside the right building. Others point you to whoever needs help.
 - Ask where to ride and they can mark the place on your compass.
-- Amos, Elias, Ruth, Ada, Lottie, Hattie and Wes open their shop when you ask, if you are where they sell. At a shop counter **Shift + E** goes straight to business.
+- Amos, Elias, Ruth, Ada, Lottie, Li Mei, Hattie and Wes open their shop when you ask, if you are where they sell. At a shop counter **Shift + E** goes straight to business.
 - Doc Marlow restores your health for $3 a point.
 
 The words and the choices are in `Conversations.cs`, and the screen is in `TalkGame.cs`.
@@ -220,6 +232,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | F5 | Switch outdoor camera views |
 | 1–9, Tab | Equip a slot, open or close the backpack |
 | Right-click food or drink in the backpack | Use one portion |
+| Drag or right-click clothes in the backpack | Put them on or take them off |
 | K in the cabin, E by the hearth | Open or close the cookbook |
 | N inside Finch's Kitchen or the Lucky Spur | Open or close the food and drink menu |
 | Drag, Shift + drag | Move, merge or swap a stack, or split it. Release outside the bag to drop it. Walk away and return to collect it. |

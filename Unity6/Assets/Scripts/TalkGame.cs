@@ -121,6 +121,7 @@ namespace DryCreek
             else
             {
                 if(talk==Keeper && RanchState.Open(place,state.minutes)) { ClosePanels(); shopping=true; Play("Accept4"); return; }
+                if(kind==Kind.Tailor && AtTailor && Town.Lots[lot].Open(state.minutes)) { OpenTailor(); return; }
                 if(AtEatery && visiting==lot && Town.Lots[lot].Open(state.minutes)) { OpenDining(); return; }
                 var step=Town.Lots[lot].Step; talkMark=Street(step.x,step.z);
             }

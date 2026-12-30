@@ -37,7 +37,29 @@ namespace DryCreek
             int had=state.cash; AskFor(Ask.Deliver); Require(state.townChapter==1 && state.cash==had+40,"deliver it by talking");
             AskFor(Ask.Wares); Require(dining && !Talking,"Ada's menu"); ClosePanels();
             state.townChapter=chapter; state.storySigned=signed; state.townDeliveries=sent; state.cash=cash; int spare=beans-state.Count(Tool.Pintos); if(spare>0) state.Add(Tool.Pintos,spare); state.minutes=now;
-            LeaveTownRoom(); visiting=back.visiting; Change(back.place,back.pos,back.face);
+            LeaveTownRoom(); CheckClothes(Require); state.cash=cash; state.minutes=now;
+            visiting=back.visiting; Change(back.place,back.pos,back.face);
+        }
+        // New clothes from Li Mei, then on and off by hand.
+        void CheckClothes(Action<bool,string> Require)
+        {
+            var had=(Stack[])state.bag.Clone(); int drops=state.drops.Count;
+            state.minutes=700; state.cash=200; Visit(Town.Index(Kind.Tailor)); Stroll(); view.Draw(state,pos,face,false,false,0); Require(view.Seen(21).HasValue,"Li Mei in her shop");
+            var at=view.Seen(21).Value; pos=new(at.x,0,at.z-1.2f); OpenTalk(21); AskFor(Ask.Wares); Require(shopping && !Talking && AtTailor && !TradeOver && !LeftCounter,"Li Mei shows her clothes");
+            BuyClothes(Tool.Duster,false); BuyClothes(Tool.Duster,false); BuyClothes(Tool.StrawHat,true); Require(state.cash==72 && state.Own(Tool.Duster) && state.Wearing(Worn.Hat)==Tool.StrawHat && state.Own(Tool.TrailHat),"buy a coat once, and a hat to wear");
+            pos+=Vector3.back*4; Require(LeftCounter,"leaving the tailor"); ClosePanels(); LeaveTownRoom();
+            void Haul(Vector2 from,Vector2 to) { Require(PackMouse(EventType.MouseDown,0,false,from) && PackMouse(EventType.MouseUp,0,false,to) && drag<0 && dragWorn<0,"drag and let go"); }
+            int In(Tool t) => Array.FindIndex(state.bag,s=>s.item==t);
+            backpack=true; Haul(PackSlot(In(Tool.Duster)).center,PackGlass.center); Require(state.Wearing(Worn.Vest)==Tool.Duster && state.Own(Tool.LeatherVest),"drag a coat onto the rancher");
+            Haul(PackSlot(In(Tool.Hoe)).center,PackGlass.center); Require(state.Own(Tool.Hoe),"a hoe is not clothing");
+            armed=true; view.Equip(tool,true); int free=Array.FindLastIndex(state.bag,s=>s.count==0); Haul(WornSlot((int)Worn.Belt).center,PackSlot(free).center);
+            Require(!armed && !state.Armed && state.bag[free].item==Tool.TanBelt && state.GunError!="","no gun without a belt"); PackMouse(EventType.MouseDown,1,false,PackSlot(free).center); Require(state.Armed,"right-click puts the belt back on");
+            Haul(WornSlot((int)Worn.Scarf).center,new Vector2(4,Height/2)); Require(state.Wearing(Worn.Scarf)==Tool.None && state.drops.Count==drops+1 && state.drops[drops].stack.item==Tool.RedScarf,"drop a bandana on the ground");
+            for(int i=0;i<400 && !view.Dressed;i++) { System.Threading.Thread.Sleep(10); view.Draw(state,pos,face,false,false,.01f); } Require(view.Dressed,"new clothes show in the world");
+            Mirror(); Require(view.Reflection,"the rancher beside the pack");
+            var kept=Decode(JsonUtility.ToJson(state)); Require(kept!=null && kept.Wearing(Worn.Vest)==Tool.Duster && kept.Wearing(Worn.Scarf)==Tool.None && kept.Wearing(Worn.Hat)==Tool.StrawHat,"clothes survive a save");
+            var older=System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(state),"\"worn\":\\[[^\\]]*\\],?",""); var plain=Decode(older); Require(older.IndexOf("\"worn\"")<0 && plain!=null && plain.Armed && plain.Wearing(Worn.Hat)==Tool.TrailHat,"older saves start dressed and armed");
+            ClosePanels(); state.worn=Garment.Starting(); state.bag=had; state.drops.RemoveRange(drops,state.drops.Count-drops); view.Equip(tool,false);
         }
         void CheckRoute(int frame)
         {

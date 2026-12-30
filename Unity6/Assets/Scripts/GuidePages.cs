@@ -89,7 +89,8 @@ namespace DryCreek
             Title2("In your pack");
             Keys("Drag","Move or swap things. The bright row is your bar.");
             Keys("Shift + Drag","Split a stack");
-            Point("Drop something outside the pack to leave it on the ground. Walk away and come back to pick it up.");
+            Point("Drag clothes onto yourself to wear them. Drag them off to change.");
+            Point("Drop a thing outside the pack to leave it behind. Come back to pick it up.");
         }
 
         void KeysBuild()
@@ -354,6 +355,7 @@ namespace DryCreek
             Point("Shift + click buys ten at once.");
             Point("Choose <b>Sell</b> to trade your goods for cash on the spot.");
             Point("Holster your gun with <b>Q</b> before you go in.");
+            Point("<b>Li Mei</b>, the tailor, sells hats, coats, boots and gun belts. Point at one to see it on you.");
         }
 
         void TownDoors()

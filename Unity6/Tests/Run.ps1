@@ -18,6 +18,8 @@ $models += "$project/Assets/Scripts/Stones.cs"
 $models += "$project/Assets/Scripts/Foliage.cs"
 $models += "$project/Assets/Scripts/Figures.cs"
 $models += "$project/Assets/Scripts/Conversations.cs"
+$models += "$project/Assets/Scripts/Outfit.cs"
+$models += "$project/Assets/Scripts/Garments.cs"
 & $runtime $compiler /nologo /nostdlib /langversion:9 $refs "/out:$out/StateChecks.exe" $models "$PSScriptRoot/StateChecks.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & "$mono/bin/mono.exe" "$out/StateChecks.exe"

@@ -166,6 +166,7 @@ namespace DryCreek
             foreach(var d in s.drops)
                 if(d==null || d.stack.item<=Tool.None || (int)d.stack.item>=RanchState.Names.Length || d.stack.count<1 ||
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
+            s.TidyClothes();
             if(s.version<3) s.ExpandRanch();
             s.JoinMaps();
             if(!s.ValidNeeds || !s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
@@ -236,13 +237,13 @@ namespace DryCreek
             mealUntil=0; CloseTalk();
             cooking=dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
-            drag=-1;
+            drag=dragWorn=-1; turning=false; trying=Tool.None;
             view.Selection(null);
         }
 
         void Update()
         {
-            if(!pictured) PictureItems();
+            if(!pictured) PictureItems(); else PictureClothes();
             if(capture) { CaptureCheck(); return; }
             float dt=Mathf.Min(.1f,Time.deltaTime);
             AudioTick(dt);
@@ -353,13 +354,14 @@ namespace DryCreek
             if(old<RanchState.Dusk && state.minutes>=RanchState.Dusk && state.turnout && !state.Winter)
                 Tell("Dusk    /    The herd is back in the barn.",4);
             if(old<1440 && state.minutes>=1440 || old<1500 && state.minutes>=1500) Tell("Get home to bed before 2 AM.",5);
-            if(shopping && !RanchState.Open(place,state.minutes)) { ClosePanels(); Tell("Closed for the day."); }
+            if(shopping && TradeOver) { ClosePanels(); Tell("Closed for the day."); }
             if(!Panel)
             {
                 for(int i=0;i<9;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Select(i);
                 if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Q))
                 {
-                    armed=!armed; view.Equip(tool,armed); Play("Whoosh");
+                    if(!armed && !state.Armed) { Tell(state.GunError); Play("Cancel2"); }
+                    else { armed=!armed; view.Equip(tool,armed); Play("Whoosh"); }
                 }
                 if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Z)) Whistle();
                 if(!Jumping && OnRanch && !riding && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
@@ -400,9 +402,10 @@ namespace DryCreek
                 }
                 Wildlife(dt);
             }
-            if(shopping && pos.z<-.65f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
+            if(shopping && LeftCounter || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
             Parcels(); HorseTick(dt);
             view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
+            Mirror();
         }
 
         bool sprinting;

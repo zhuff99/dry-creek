@@ -15,13 +15,13 @@ namespace DryCreek
     {
         public int skin=0xdf9d72,hair=0x5a3524,eyes=0x4a3326,shirt=0xe9e0cc,coat=0x6d5a48,pants=0x4a4038,boots=0x5f3a28,cloth=0xa8382c,apron;
         public Hair style; public Beard beard; public Wear wear; public Throat throat; public Townsfolk.Hat hat; public int brim;
-        public float girth=1,belly,age; public float grain=1; public bool woman,child,rolled,braces,glasses,chain,star,garters,leather,pinafore,puff,flower,holster;
+        public float girth=1,belly,age; public float grain=1; public bool woman,child,rolled,braces,glasses,chain,star,garters,leather,pinafore,puff,flower,holster,tall,sock,drawers; public int belt=0x8a4f2a;
         public bool dress => wear==Wear.Dress;
     }
 
     // People, sculpted. The nose points along -Z and the soles stand on the ground.
     // Joints: head at Neck, arms at ArmX and ArmY, elbow and hand below them, legs at LegX and Hip, then knee and ankle.
-    public static class Figures
+    public static partial class Figures
     {
         public const float Neck=1.055f,ArmY=.918f,Elbow=-.22f,Hand=-.21f,LegX=.112f,Hip=.581f,Knee=-.25f,Ankle=-.21f;
         public static float ArmX(Look k) => k.child?.215f:k.woman?.222f:.250f+(k.girth-1)*.12f;
@@ -378,7 +378,7 @@ namespace DryCreek
             else
             {
                 new Clay().Form(new[]{(.475f,.004f,.110f,.100f),(.520f,.004f,.180f*k.girth,.142f*k.girth),(.575f,.002f,.198f*k.girth,.154f*k.girth),(.622f,0f,.194f*k.girth,.151f*k.girth)}).Eggs(LegX,.545f,.004f,.100f,.080f,.106f,.04f).Cast(m,k.pants,.026f);
-                if(k.wear!=Wear.Tunic && !coat) Belt(k,m,trunk);
+                if(k.wear!=Wear.Tunic && !coat) { if(!k.drawers) Belt(k,m,trunk); if(k.holster) GunBelt(k,m,0); }
             }
             void Buttons(float from,float to,int n,int color,float grow,float at=0,float r=.0085f) { for(int i=0;i<n;i++) { float y=from+(to-from)*i/Math.Max(1,n-1); m.Ball(at,y,Front(trunk,at,y,grow)-.002f,r,r,.006f,color); } }
             if(!k.dress && k.wear!=Wear.Tunic)
@@ -458,6 +458,7 @@ namespace DryCreek
                 m.Sheet(34,4,Dark(c,.22f),(u,v) => { float a=u*6.28318f,o=.006f*Sin(v*3.1416f); return P((.214f*k.girth+o)*Sin(a),.624f+.028f*v,.002f-(.178f*k.girth+.050f*k.belly*Math.Max(0,Cos(a))+o)*Cos(a)); });
                 foreach(int s in new[]{-1,1}) { new Clay().Egg(s*.030f,.640f,.194f*k.girth,.036f,.022f,.013f).Cast(m,Dark(c,.16f),.014f); m.Rod(P(s*.008f,.632f,.192f*k.girth),P(s*.030f,.520f,.204f*k.girth),.010f,.014f,Dark(c,.16f),7); Press(m,trunk,Dark(c,.16f),.018f,3,6,(u,v) => (s*(.098f-.014f*v)+Lerp(-.012f,.012f,u),Lerp(.888f,.978f,v))); }
             }
+            if(coat && k.holster) { GunBelt(k,m,.034f); m.Box(0,.571f,-.150f*k.girth-.062f,.060f,.044f,.012f,Brass); }
             if(k.star) Star(m,-.098f,.862f,Front(trunk,-.098f,.862f,coat?.034f:k.wear==Wear.Vest?.018f:.006f)-.004f,.034f);
             return m;
         }
@@ -472,11 +473,19 @@ namespace DryCreek
             Ring(.592f,.040f,.004f,hide); float front=-.150f*g-.030f*b-.018f;
             new Clay().Slab(0,.612f,front,.062f,.046f,.014f,.006f).Slab(0,.612f,front-.004f,.036f,.022f,.030f,.004f,-.003f).Cast(m,Brass,.0095f); m.Rod(P(-.004f,.612f,front-.004f),P(.024f,.612f,front-.006f),.0042f,.0036f,Brass,6);
             if(k.wear!=Wear.Vest) foreach(int s in new[]{-1,1}) { m.Box(s*.108f*g,.612f,-.132f*g-.012f,.015f,.052f,.012f,Dark(k.pants,.15f),0,s*-33); m.Box(s*.100f*g,.612f,.140f*g+.010f,.015f,.052f,.012f,Dark(k.pants,.15f),0,s*30); }
-            if(!k.holster) return;
-            // A gun belt slung low on the right, with loops of cartridges behind.
-            const int tan=0x8a4f2a; Ring(.553f,.036f,.018f,tan,.020f);
-            for(int i=0;i<9;i++) { float a=2.28f+i*.20f; m.Rod(P((.194f*g+.030f)*Sin(a),.558f+.020f*Sin(a),.001f-(.150f*g+.030f)*Cos(a)),P((.194f*g+.030f)*Sin(a),.590f+.020f*Sin(a),.001f-(.150f*g+.030f)*Cos(a)),.0072f,.0072f,Brass,6); }
-            float hx=-.226f*g; new Clay().Form(new[]{(.350f,-.034f,.027f,.032f),(.420f,-.026f,.032f,.042f),(.500f,-.012f,.037f,.055f),(.578f,.004f,.041f,.070f)},0,2.6f).Egg(0,.598f,-.004f,.024f,.052f,.046f,-.012f).Cast(Shift(m,hx),tan,.0155f); m.offset=default;
+        }
+        // Slung low on the right, with loops of cartridges behind. Out is how far it stands off, over a coat.
+        static float HolsterX(Look k) => -.226f*k.girth-(k.wear is Wear.Sack or Wear.Frock?.030f:0);
+        static void GunBelt(Look k,Model m,float out_)
+        {
+            float g=k.girth; int tan=k.belt;
+            void Ring(float y,float tall,float grow,int color,float tilt=0) => m.Sheet(36,6,color,(u,v) =>
+            {
+                float a=u*6.28318f,o=.009f*Sin(v*3.1416f)+grow+out_; return P((.194f*g+o)*Sin(a),y+tall*v+tilt*Sin(a),.001f-(.150f*g+o)*Cos(a));
+            });
+            Ring(.553f,.036f,.018f,tan,.020f);
+            for(int i=0;i<9;i++) { float a=2.28f+i*.20f; m.Rod(P((.194f*g+.030f+out_)*Sin(a),.558f+.020f*Sin(a),.001f-(.150f*g+.030f+out_)*Cos(a)),P((.194f*g+.030f+out_)*Sin(a),.590f+.020f*Sin(a),.001f-(.150f*g+.030f+out_)*Cos(a)),.0072f,.0072f,Brass,6); }
+            float hx=HolsterX(k); new Clay().Form(new[]{(.350f,-.034f,.027f,.032f),(.420f,-.026f,.032f,.042f),(.500f,-.012f,.037f,.055f),(.578f,.004f,.041f,.070f)},0,2.6f).Egg(0,.598f,-.004f,.024f,.052f,.046f,-.012f).Cast(Shift(m,hx),tan,.0155f); m.offset=default;
             m.Box(hx-.003f,.515f,-.010f,.086f,.018f,.122f,Dark(tan,.35f)); m.Ball(hx-.046f,.515f,-.008f,.006f,.010f,.010f,Brass);
         }
         static Model Shift(Model m,float x) { m.offset=P(x,0,0); return m; }
@@ -484,7 +493,7 @@ namespace DryCreek
         // The butt of the revolver, standing out of the holster while it is put away.
         public static Model Grip(Look k)
         {
-            var m=New(k); const int walnut=0x5a3322; float x=-.226f*k.girth;
+            var m=New(k); const int walnut=0x5a3322; float x=HolsterX(k);
             new Clay().Bone(P(x,.590f,-.010f),P(x,.632f,.010f),.019f,.0165f).Bone(P(x,.632f,.010f),P(x,.664f,.052f),.0185f,.0225f,.01f).Cast(m,walnut,.0125f);
             new Clay().Slab(x,.606f,-.020f,.030f,.050f,.052f,.008f).Cast(m,Steel,.0125f); m.Rod(P(x,.634f,-.014f),P(x,.658f,-.004f),.0065f,.0050f,Steel,7); m.Ball(x-.019f,.640f,.024f,.004f,.006f,.006f,Brass);
             return m;
@@ -645,7 +654,7 @@ namespace DryCreek
         // part 1 is the thigh, 2 from the knee down to the ankle, 3 the foot. 0 is the whole leg and 4 is 2 and 3 together.
         public static Model Leg(Look k,int side,int part=0)
         {
-            var m=New(k); int c=k.dress?Mix(k.coat,Ink,.55f):k.pants; float g=(k.woman?.92f:1)*(1+(k.girth-1)*.5f); bool tucked=k.hat is Townsfolk.Hat.Rancher or Townsfolk.Hat.Star && !k.dress || k.holster;
+            var m=New(k); int c=k.dress?Mix(k.coat,Ink,.55f):k.pants; float g=(k.woman?.92f:1)*(1+(k.girth-1)*.5f); bool tucked=k.hat is Townsfolk.Hat.Rancher or Townsfolk.Hat.Star && !k.dress && !k.sock || k.tall;
             void Drop(int from,float y) { for(int i=from;i<m.points.Count;i++) m.points[i]+=P(0,y,0); }
             if(k.dress && part is 0 or 1) new Clay().Bone(P(0,-.080f,0),P(0,-.245f,0),.064f,.070f).Cast(m,c,.030f);
             else if(part is 0 or 1) new Clay().Bone(P(0,.010f,.002f),P(0,-.245f,0),.101f*g,.078f*g).Egg(0,-.232f,-.014f,.070f*g,.028f,.070f*g,.03f).Cast(m,c,.026f);
@@ -669,9 +678,14 @@ namespace DryCreek
             }
             if(part==2) return m;
             int foot=m.points.Count;
-            Boot(m,k.boots,tucked,k.holster); if(part!=3) Drop(foot,Ankle);
+            if(k.sock) Sock(m,k.boots); else Boot(m,k.boots,tucked,k.tall); if(part!=3) Drop(foot,Ankle);
             if(part==0) Drop(first,Knee);
             return m;
+        }
+        static void Sock(Model m,int color)
+        {
+            new Clay().Bone(P(0,.050f,.008f),P(0,-.050f,.014f),.056f,.050f).Bone(P(0,-.066f,.030f),P(0,-.070f,-.060f),.044f,.044f,.045f).Bone(P(0,-.070f,-.060f),P(0,-.078f,-.128f),.044f,.034f,.030f).Slice(P(0,-.108f,0),P(0,-1,0),.010f).Cast(m,color,.0205f);
+            m.Sheet(20,3,Dark(color,.25f),(u,v) => { float a=u*6.28318f; return P(.062f*Sin(a),.030f+.012f*v,.008f+.062f*Cos(a)); });
         }
         static void Boot(Model m,int color,bool riding,bool spur)
         {
@@ -744,7 +758,7 @@ namespace DryCreek
         public static readonly Look Rancher=new()
         {
             skin=0xd8955f,hair=0x4a2c20,eyes=0x3f6a5a,shirt=0x2f7f86,coat=0x7d4a2b,pants=0x384a68,boots=0x7c4428,cloth=0xc9402a,
-            style=Hair.Shaggy,beard=Beard.Stubble,wear=Wear.Vest,throat=Throat.Bandana,hat=Townsfolk.Hat.Rancher,brim=0xcf9c58,holster=true
+            style=Hair.Shaggy,beard=Beard.Stubble,wear=Wear.Vest,throat=Throat.Bandana,hat=Townsfolk.Hat.Rancher,brim=0xcf9c58,holster=true,tall=true
         };
     }
 }

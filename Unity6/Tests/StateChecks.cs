@@ -33,6 +33,24 @@ static class StateChecks
         m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
         m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
     // Everybody has something to say, whatever the day brings, and it fits on the screen.
+    static void Clothes()
+    {
+        var kinds=new HashSet<string>();
+        for(int i=0;i<Garment.All.Length;i++) { var g=Garment.All[i]; if(g.item!=Tool.TrailHat+i || Garment.Of(g.item)!=g || RanchState.Max(g.item)!=1 || !kinds.Add(RanchState.Names[(int)g.item])) Check(false,"Garment "+i); }
+        Check(RanchState.Names.Length==(int)Tool.Revolver+1 && Garment.Of(Tool.Hoe)==null && Garment.Of(Tool.Hotcakes)==null,"A name for all "+kinds.Count+" pieces of clothing");
+        foreach(var g in Garment.All) if(!Sound(Figures.Garment(g.item))) Check(false,"Shape of "+g.item);
+        var s=RanchState.Start(); Check(s.Armed && s.GunError=="" && s.worn.Length==Garment.Slots,"Start dressed and armed");
+        s.cash=1000; Check(s.BuyGarment(Tool.BlackHat) && s.cash==940 && !s.BuyGarment(Tool.BlackHat) && !s.BuyGarment(Tool.TrailHat) && !s.BuyGarment(Tool.Revolver) && s.cash==940,"Buy a hat once");
+        int at=Array.FindIndex(s.bag,b=>b.item==Tool.BlackHat); Check(at>=9 && s.PutOn(at) && s.Wearing(Worn.Hat)==Tool.BlackHat && s.bag[at].item==Tool.TrailHat && s.bag[at].count==1,"Hats change places");
+        Check(!s.PutOn(0) && s.bag[0].item==Tool.Hoe,"Nobody wears a hoe");
+        Check(s.TakeOff(Worn.Hat,at) && s.Wearing(Worn.Hat)==Tool.TrailHat && s.bag[at].item==Tool.BlackHat,"Taking one off over another swaps them");
+        Check(s.TakeOff(Worn.Boots,0) && s.bag[0].item==Tool.Hoe && s.Own(Tool.BrownBoots) && !s.TakeOff(Worn.Boots),"Boots go to a free place");
+        Check(s.TakeOff(Worn.Sidearm) && !s.Armed && s.GunError!="","No revolver, no gunfire"); 
+        for(int i=0;i<s.bag.Length;i++) if(s.bag[i].count==0) s.bag[i]=new Stack(Tool.Wood,99);
+        Check(!s.TakeOff(Worn.Belt) && s.Wearing(Worn.Belt)==Tool.TanBelt && !s.BuyGarment(Tool.Duster),"A full pack loses nothing");
+        s.worn=null; s.TidyClothes(); Check(s.Armed,"Saves from before clothes"); s.worn[0]=Tool.Hoe; s.worn[1]=Tool.BlackHat; s.worn[2]=(Tool)900; s.TidyClothes(); Check(s.worn[0]==Tool.None && s.worn[1]==Tool.None && s.worn[2]==Tool.None && s.worn[3]==Tool.LeatherVest,"Clothes in the wrong place come off");
+    }
+
     static void Talk()
     {
         void Fits(string words,string who) { if(string.IsNullOrEmpty(words) || words.Length>Conversations.Longest) Check(false,who+" says too much or nothing: "+words); }
@@ -201,7 +219,7 @@ static class StateChecks
             if(!p.dog && p.name!="Percival Lane" && p.name!="Adeline Frost" && !(eats && sleeps)) Check(false,p.name+" eats and sleeps");
         }
         Check(walks>300,Townsfolk.All.Length+" people and "+walks+" walks, all open");
-        Talk();
+        Clothes(); Talk();
         int least=99; bool clear=true; V last=default;
         for(int day=0;day<2;day++) for(int i=0;i<Townsfolk.All.Length;i++) for(float t=360;t<1560;t+=.25f)
         {

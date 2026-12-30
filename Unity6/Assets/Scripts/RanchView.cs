@@ -21,7 +21,8 @@ namespace DryCreek
         readonly Transform well, tracer, scratches;
         readonly Transform[] ghost=new Transform[6];
         readonly MaterialPropertyBlock hurt=new();
-        readonly MeshRenderer[] avatar;
+        readonly Renderer[] avatar;
+        readonly Figure cowboy;
         float pulse;
         readonly RanchState ranch;
         readonly Vector4[] lanterns=new Vector4[16];
@@ -83,25 +84,12 @@ namespace DryCreek
             player=new GameObject("Rancher").transform;
             player.SetParent(root,false);
             CreateAmbience();
-            var look=Figures.Rancher;
-            Transform Part(string name,Func<Model> build,Vector3 at,Transform parent) => Stand(name,Stock("Rancher "+name,build),parent,at);
-            body=Part("Cowboy",()=>Figures.Body(look),Vector3.zero,player);
-            head=Part("Head",()=>Figures.Head(look),Vector3.up*Figures.Neck,body);
-            Part("Hat",()=>Figures.Hat(look),Vector3.zero,head);
-            lids=Part("Eyelids",()=>Figures.Lids(look),Vector3.zero,head); lids.gameObject.SetActive(false);
-            sheathed=Part("Holstered revolver",()=>Figures.Grip(look),Vector3.zero,body);
-            for(int i=0;i<2;i++)
-            {
-                int s=2*i-1;
-                arms[i]=Part("Sleeve "+i,()=>Figures.Arm(look,s,1),new(s*Figures.ArmX(look),Figures.ArmY,0),body);
-                elbows[i]=Part("Forearm "+i,()=>Figures.Arm(look,s,2),new(0,Figures.Elbow,0),arms[i]);
-                legs[i]=Part("Thigh "+i,()=>Figures.Leg(look,s,1),new(s*Figures.LegX,Figures.Hip,0),player);
-                knees[i]=Part("Shin "+i,()=>Figures.Leg(look,s,2),new(0,Figures.Knee,0),legs[i]);
-                boots[i]=Part("Boot "+i,()=>Figures.Leg(look,s,3),new(0,Figures.Ankle,0),knees[i]);
-            }
+            cowboy=Assemble(player,state.worn);
+            body=cowboy.part[Trunk]; head=cowboy.part[Face]; lids=cowboy.part[Lashes]; sheathed=cowboy.part[Sheath];
+            for(int i=0;i<2;i++) { arms[i]=cowboy.part[Sleeve+i]; elbows[i]=cowboy.part[Forearm+i]; legs[i]=cowboy.part[Thigh+i]; knees[i]=cowboy.part[Shin+i]; boots[i]=cowboy.part[Foot+i]; }
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.21f,0),elbows[0]);
             CreateSidearm();
-            avatar=player.GetComponentsInChildren<MeshRenderer>(true);
+            avatar=player.GetComponentsInChildren<Renderer>(true);
             for(int i=0;i<ghost.Length;i++)
             {
                 if(i+1==(int)Piece.Foundation) continue;
@@ -425,6 +413,7 @@ namespace DryCreek
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);
+            DressRancher();
             if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
             if(!outdoors) return;
             DrawCountry(light,pos,dt);
@@ -452,7 +441,7 @@ namespace DryCreek
                 if(Application.isPlaying) UnityEngine.Object.Destroy(obj);
                 else UnityEngine.Object.DestroyImmediate(obj);
             }
-            if(root) Release(root.gameObject);
+            DropMirror(); if(root) Release(root.gameObject);
             foreach(var mesh in meshes) Release(mesh);
             foreach(var mat in materials) Release(mat);
         }

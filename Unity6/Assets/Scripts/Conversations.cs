@@ -46,7 +46,7 @@ namespace DryCreek
     public static class Conversations
     {
         public const int Gus=33, Count=34, Longest=236, Widest=44, Most=4;
-        const int Ada=0,Wes=1,Amos=4,Elias=5,Ruth=6,Clara=7,Lottie=10,Doc=12,Walter=19,Hattie=22,Biscuit=32,Percival=30;
+        const int Ada=0,Wes=1,Amos=4,Elias=5,Ruth=6,Clara=7,Lottie=10,Doc=12,Walter=19,Mei=21,Hattie=22,Biscuit=32,Percival=30;
         public static string Name(int who) => who==Gus?"Gus":Townsfolk.All[who].name;
         public static string Job(int who) => who==Gus?"Prospector":Townsfolk.All[who].job;
 
@@ -451,12 +451,13 @@ namespace DryCreek
         }
 
         // Where somebody trades, and what you would ask them.
-        public static Kind? Shop(int who) => who switch {Ada=>Kind.Cafe,Lottie=>Kind.Saloon,Amos or Clara=>Kind.Store,Elias=>Kind.Carpenter,Ruth=>Kind.Smithy,Wes or Hattie=>Kind.Stable,_=>(Kind?)null};
-        static string Wares(int who) => who switch {Ada=>"What's cooking?",Lottie=>"What are you pouring?",Elias=>"I need some building done.",Ruth=>"Can you put an edge on my tools?",Wes or Hattie=>"Let me see your horses.",_=>"Let me take a look at your wares."};
+        public static Kind? Shop(int who) => who switch {Ada=>Kind.Cafe,Lottie=>Kind.Saloon,Amos or Clara=>Kind.Store,Elias=>Kind.Carpenter,Ruth=>Kind.Smithy,Wes or Hattie=>Kind.Stable,Mei=>Kind.Tailor,_=>(Kind?)null};
+        static string Wares(int who) => who switch {Ada=>"What's cooking?",Lottie=>"What are you pouring?",Elias=>"I need some building done.",Ruth=>"Can you put an edge on my tools?",Wes or Hattie=>"Let me see your horses.",Mei=>"I could use some new clothes.",_=>"Let me take a look at your wares."};
         public static string ShopHours(int who) => who switch {
             Ada=>"Kitchen's open from six until half past eight. Come and sit down.",Lottie=>"I open the Spur at eleven and close when they fall over. Come by the bar.",
             Amos=>"Come by the store. I open at six and close at eight.",Clara=>"Amos is at the counter from six until eight. He'll see to you.",
             Elias=>"I do business at the shop. Eight in the morning until six.",Ruth=>"I don't carry the anvil about with me. Come to the forge, eight to six.",
+            Mei=>"Come by the shop between half past eight and half past five. I have a looking glass there.",
             _=>"Come to the livery gate between eight in the morning and eight at night, and I'll walk them out for you."};
 
         // The four things worth asking just now.
