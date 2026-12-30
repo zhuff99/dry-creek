@@ -352,6 +352,17 @@ static class StateChecks
                 Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
         for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
         Check(Sound(Frontier.Landscape()) && Sound(MainStreet.Street()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
+        foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
+        Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
+        Check(Sound(Outskirts.Land()) && Outskirts.Land().points.TrueForAll(p=>p.Y<=0 || Math.Abs(p.X)>31 || p.Z<-37 || p.Z>12),"Hills stay off the ranch");
+        for(int side=0;side<4;side++)
+        {
+            var scenery=Outskirts.Growth(side);
+            Check(Sound(scenery) && scenery.points.Count>9000,"Scenery "+Outskirts.Sides[side]);
+            // Only a leaf or a branch may hang over the fence.
+            Check(scenery.points.TrueForAll(p=>p.Y>1.1f || Math.Abs(p.X)>30.6f || p.Z<-36.6f || p.Z>11.4f),"Scenery stays outside "+Outskirts.Sides[side]);
+            Check(scenery.points.TrueForAll(p=>p.Y>1.6f || Math.Abs(p.Z)>1f || Math.Abs(p.X)>64),"Road stays open "+Outskirts.Sides[side]);
+        }
         Console.WriteLine(count + " checks passed.");
     }
 }

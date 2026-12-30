@@ -9,7 +9,7 @@ namespace DryCreek
     public class Model
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
-        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Leaf=200;
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Leaf=200;
         public readonly List<V> points = new();
         // Matches points. A zero normal is worked out from the face.
         public readonly List<V> normals = new();
@@ -44,6 +44,9 @@ namespace DryCreek
             part.Add(shape);
         }
         void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:Crafted);
+
+        // Rolling ground, shaded like the level ground around it.
+        public void Land(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,Earth);
 
         public void Tri(V a, V b, V c, int rgb)
         {

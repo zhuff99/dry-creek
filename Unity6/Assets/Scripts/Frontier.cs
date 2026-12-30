@@ -12,11 +12,11 @@ namespace DryCreek
         {
             var m = new Model();
             // The banks have a walkable flat lip and a bevel down to the water.
-            m.Box(0,-0.6f,-27.5f,128,1.2f,72,0xdba161);
-            m.Box(0,-0.6f,38,128,1.2f,51,0xe5ac66);
+            m.Box(0,-0.6f,-45.5f,190,1.2f,108,0xdba161);
+            m.Box(0,-0.6f,56,190,1.2f,87,0xe5ac66);
             for (int side=-1; side<=1; side+=2)
             {
-                m.Box(0,-0.24f,10.5f+side*1.85f,128,0.44f,0.85f,0xbd7946,side*-23);
+                m.Box(0,-0.24f,10.5f+side*1.85f,190,0.44f,0.85f,0xbd7946,side*-23);
                 for (int i=0;i<100;i++)
                 {
                     float x=m.Rand(-32,32), z=10.5f+side*m.Rand(1.78f,2.25f);
@@ -25,7 +25,7 @@ namespace DryCreek
                 }
             }
             // Wagon trail and dusty tracks.
-            m.Box(0,.006f,0,84,.018f,1.9f,0xedbd7b);
+            m.Box(0,.006f,0,190,.018f,1.9f,0xedbd7b);
             m.Box(0,.012f,3.8f,1.7f,.014f,9.2f,0xedbd7b);
             for (int i=0;i<148;i++)
             {
@@ -33,7 +33,6 @@ namespace DryCreek
                     m.Rand(.15f,1.3f),.01f,m.Rand(.027f,.095f),0xd7a069);
             }
             BackForty(m);
-            for(int i=0;i<12;i++) Tree(m,-17+i*3,14+(i%2)*1.5f,m.Rand(.86f,1.6f));
             Tree(m,-9,5.5f,1.45f); Tree(m,3.6f,6.7f,1.12f);
             Cactus(m,-7.7f,1.7f,1.1f); Cactus(m,8,-1.6f,.83f); Cactus(m,1.9f,5.8f,.91f);
             for (int s=-1;s<=1;s+=2)
@@ -88,27 +87,8 @@ namespace DryCreek
             for(int side=-1;side<=1;side+=2)
             {
                 for(int i=south;i<8;i+=2)
-                {
-                    if(side<0 || i>=2 || i< -2) Fence(m,side*30.64f,i,side*30.64f,i+2);
-                    if(i%4==0) Tree(m,side*m.Rand(32,34),i,1.22f);
-                    else Cactus(m,side*32,i,.97f);
-                }
-                for(int i=0;i<16;i++)
-                {
-                    float x=m.Rand(41,51)*side,z=m.Rand(-47,5),r=m.Rand(2,5);
-                    float h=m.Rand(4,9);
-                    m.Post(x,z,0,h,r,0xc06e46,8,.76f);
-                    m.Post(x,z,h,.38f,r*.78f,0xe2a159,8);
-                }
-                for(int i=0;i<15;i++) Fence(m,i*2*side,-36.64f,(i+1)*2*side,-36.64f);
-            }
-            for(int i=0;i<42;i++)
-            {
-                float x=m.Rand(-36,36);
-                if(i%2==0) Tree(m,x,15+m.Rand(0,6),m.Rand(.87f,1.57f));
-                else Cactus(m,x,m.Rand(-41,-38),m.Rand(.78f,1.25f));
-                m.Post(x,m.Rand(-53,-48),-.4f,m.Rand(3,8),m.Rand(3,6),0xb86540,7,.65f);
-                m.Post(x,m.Rand(23,31),-.4f,m.Rand(3,11),m.Rand(3,6),0xb86540,7,.65f);
+                    if(side<0 || i>=2 || i< -2) RangeFence(m,side*30.64f,i,side*30.64f,i+2);
+                for(int i=0;i<15;i++) RangeFence(m,i*2*side,-36.64f,(i+1)*2*side,-36.64f);
             }
             // A low bank of sandstone, reeds, flowering pads and a small plank landing.
             m.offset=P(RanchLand.PondX,0,RanchLand.PondZ);
@@ -197,7 +177,7 @@ namespace DryCreek
         }
 
         // A cottonwood: a forked trunk with flared roots under heavy clumps of leaves.
-        public static void Tree(Model m,float x,float z,float h)
+        public static void Tree(Model m,float x,float z,float h,float detail=1)
         {
             float turn=RanchLand.Noise((int)Math.Round(x*3),(int)Math.Round(z*3),21)*6.28f;
             float hue=RanchLand.Noise((int)Math.Round(x*3),(int)Math.Round(z*3),22);
@@ -212,15 +192,15 @@ namespace DryCreek
                 float reach=(.62f+.16f*((i*2)%3))*h, up=(1.86f+.17f*((i*3)%5)*.5f)*h;
                 m.Rod(P(x+.07f*h,(.92f+.1f*(i%2))*h,z),P(x+c*reach,up,z+s*reach),h*.095f,h*.035f,0x7a5540,6);
                 m.sway=.075f;
-                m.Crown(x+c*reach,up+.1f*h,z+s*reach,.74f*h,h*m.Rand(.56f,.72f),dark,light,104,.118f*h);
+                m.Crown(x+c*reach,up+.1f*h,z+s*reach,.74f*h,h*m.Rand(.56f,.72f),dark,light,(int)(104*detail),.118f*h/(float)Math.Sqrt(detail));
                 m.sway=0;
             }
             m.sway=.085f;
-            m.Crown(x+.1f*h,2.72f*h,z,.86f*h,.72f*h,dark,light,132,.124f*h);
+            m.Crown(x+.1f*h,2.72f*h,z,.86f*h,.72f*h,dark,light,(int)(132*detail),.124f*h/(float)Math.Sqrt(detail));
             m.sway=0;
         }
 
-        static void Grass(Model m,float x,float z,float scale,int color)
+        public static void Grass(Model m,float x,float z,float scale,int color)
         {
             m.sway=.2f;
             for(int j=0;j<7;j++)
@@ -234,7 +214,7 @@ namespace DryCreek
             m.sway=0;
         }
 
-        static void Cactus(Model m,float x,float z,float s)
+        public static void Cactus(Model m,float x,float z,float s)
         {
             const int green=0x3b8062;
             m.Post(x,z,0,s*1.75f,.16f*s,green,9,.9f);
@@ -245,6 +225,26 @@ namespace DryCreek
                 m.Rod(P(x,y,z),P(x+i*.46f*s,y+.07f*s,z),s*.124f,s*.113f,green);
                 m.Post(x+i*.46f*s,z,y,s*.52f,s*.116f,0x50976a);
                 m.Rock(x+i*.46f*s,y+s*.54f,z,.1f*s,.09f*s,.1f*s,0xe35442);
+            }
+        }
+
+        // The boundary fence: hand-split rails on posts that have settled every which way.
+        static void RangeFence(Model m,float x,float z,float x2,float z2)
+        {
+            float Off(float a,float b,int seed) => RanchLand.Noise((int)Math.Round(a*2),(int)Math.Round(b*2),seed)-.5f;
+            void Upright(float a,float b)
+            {
+                float h=.98f+Off(a,b,41)*.26f;
+                m.Rod(P(a,-.05f,b),P(a+Off(a,b,42)*.16f,h,b+Off(a,b,43)*.16f),.085f+Off(a,b,44)*.03f,.07f,Wood,8);
+                if(Off(a,b,45)>.02f) for(int i=0;i<3;i++) Grass(m,a+m.Rand(-.25f,.25f),b+m.Rand(-.25f,.25f),m.Rand(.8f,1.5f),0x8a8a3f);
+            }
+            Upright(x,z); Upright(x2,z2);
+            for(int i=0;i<2;i++)
+            {
+                float y=.36f+i*.38f;
+                bool down=i==1 && Off(x+x2,z+z2,46)>.44f;
+                float dip=down?-y+.08f:Off(x2,z2,47+i)*.13f;
+                m.Rod(P(x,y+Off(x,z,47+i)*.13f,z),P(x2,y+dip,z2),.056f,.047f,Mix(Pine,Wood,.25f+Off(x,z2,49)*.7f),7);
             }
         }
 

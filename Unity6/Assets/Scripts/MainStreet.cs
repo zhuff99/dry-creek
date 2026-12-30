@@ -77,11 +77,14 @@ namespace DryCreek
                 }
             }
             m.offset=default;
-            for(int i=0;i<29;i++)
+            // Bluffs and a broken line of trees behind the street.
+            var far=new (float x,float z,float r,float h)[]{(-36,27,6,8),(-22,33,8,12),(-9,24,2.2f,8.5f),(3,34,7,9),(17,28,4,13),(27,35,9,10),(38,25,4,6)};
+            for(int i=0;i<far.Length;i++) Outskirts.Butte(m,far[i].x,far[i].z,far[i].r,far[i].h,i+40);
+            for(int i=0;i<34;i++)
             {
-                float x=-40+i*3;
-                m.Post(x,17,-.2f,m.Rand(3,11),5,i%2==0?0xb86340:0xe28a4d,7,.71f);
-                Frontier.Tree(m,x,11,m.Rand(1.3f,2.5f));
+                float x=-40+i*2.4f+m.Rand(-1,1),z=m.Rand(11,17),h=m.Rand(.9f,2.1f);
+                if(RanchLand.Noise(i/3,5,81)<.34f) continue;
+                if(i%4==1) Outskirts.Pine(m,x,z,h,.7f); else Frontier.Tree(m,x,z,h,.8f);
             }
             foreach(int x in new[]{-10,12})
             {

@@ -25,7 +25,7 @@ namespace DryCreek
         readonly Vector4[] lanterns=new Vector4[16];
         int lampCount;
         public Transform World => root;
-        float flash;
+        float flash,shot;
         float yaw, pitch = 37, distance = 19, phase, swipe;
         Vector3 center;
         public Vector3 Forward => Quaternion.Euler(0,yaw,0)*Vector3.forward;
@@ -51,10 +51,12 @@ namespace DryCreek
             ranch.FindPastures();
             CreatePastureView();
             Make("High desert",Frontier.Landscape(),Vector3.zero);
+            Make("Open range",Outskirts.Land(),Vector3.zero);
+            for(int i=0;i<4;i++) Make(Outskirts.Sides[i],Outskirts.Growth(i),Vector3.zero);
             house=Make("Farmhouse",Frontier.House(state.housePaint,state.expanded),Vector3.zero);
             CreateChips();
             var water=new Model();
-            water.Box(0,-.23f,10.5f,128,.08f,5.1f,0x359999);
+            water.Box(0,-.23f,10.5f,190,.08f,5.1f,0x359999);
             for(int i=0;i<48;i++)
             {
                 Vector3 Shore(int step)
@@ -87,7 +89,8 @@ namespace DryCreek
                 legs[i]=Make("Boot",FarmModels.Limb(false),new((2*i-1)*.124f,.581f,0),player);
             }
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.43f,0),arms[0]);
-            avatar=player.GetComponentsInChildren<MeshRenderer>();
+            CreateSidearm();
+            avatar=player.GetComponentsInChildren<MeshRenderer>(true);
             for(int i=0;i<ghost.Length;i++)
             {
                 if(i+1==(int)Piece.Foundation) continue;
@@ -144,7 +147,7 @@ namespace DryCreek
                 int rgb=model.colors[t],i=t*3;
                 byte kind=model.surface[t];
                 // Boards, stones and shingles each take a slightly different tone.
-                float tone=kind==Model.Glow || kind==Model.Soft?1:.945f+.11f*Mathf.Repeat(model.part[t]*.618034f,1);
+                float tone=kind==Model.Glow || kind==Model.Soft || kind==Model.Earth?1:.945f+.11f*Mathf.Repeat(model.part[t]*.618034f,1);
                 var ink=new Color32((byte)Mathf.Min(255,((rgb>>16)&255)*tone),(byte)Mathf.Min(255,((rgb>>8)&255)*tone),
                     (byte)Mathf.Min(255,(rgb&255)*tone),kind);
                 colors[i]=colors[i+1]=colors[i+2]=ink;
@@ -288,17 +291,17 @@ namespace DryCreek
             }
         }
 
-        public void Equip(Tool t,bool gun) => 
-            Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gun?Tool.None:t,gun));
         public void Swing() => swipe=.34f;
         public void Shoot(Vector3 pos,Vector3 direction,float reach)
         {
-            Vector3 start=pos+Vector3.up*(.98f+SaddleLift)+direction*.38f;
+            Vector3 start=muzzle.position;
+            Fire();
             Vector3 path=pos+direction*reach+Vector3.up*.57f-start;
             tracer.SetPositionAndRotation(start,Quaternion.LookRotation(path));
-            tracer.localScale=new Vector3(1,1,path.magnitude);
+            shot=path.magnitude;
+            tracer.localScale=new Vector3(1,1,shot);
             tracer.gameObject.SetActive(true);
-            flash=.11f;
+            flash=.09f;
         }
         public void ResetCamera(Vector3 pos) { yaw=-9; pitch=34; distance=21.5f; center=pos+look+Vector3.up*.85f; }
         public void Orbit(float spin,float tilt,float zoom)
@@ -325,7 +328,9 @@ namespace DryCreek
             Shader.SetGlobalFloat("_Room",Rooms.Inside(place) ? (place==Place.Cabin?1:2) : 0);
             if(!preview)
             {
-                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(25,64,Mathf.Clamp01(1-Mathf.Abs(hour-13)/8)),(13-hour)*10,0);
+                // Move the sun every two minutes. Turning it every frame makes shadow edges crawl.
+                float track=Mathf.Round(hour*30)/30;
+                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(25,64,Mathf.Clamp01(1-Mathf.Abs(track-13)/8)),(13-track)*10,0);
                 sun.color=Color.Lerp(new Color(1,.965f,.89f),new Color(1,.66f,.38f),amber);
                 sun.intensity=light*1.5f;
                 float moon=Mathf.Clamp01((hour-20.6f)/1.1f);
@@ -350,24 +355,19 @@ namespace DryCreek
                 hurt.SetFloat("_Hurt",pulse/.31f);
                 foreach(var part in avatar) part.SetPropertyBlock(hurt);
             }
-            if(tracer.gameObject.activeSelf && (flash-=dt)<=0) tracer.gameObject.SetActive(false);
-            if(face.sqrMagnitude>.001f)
-                player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(-face),aiming?1:1-Mathf.Exp(-dt*20));
-            phase=moving?phase+dt*(running?16.8f:11):0;
-            float step=Mathf.Sin(phase)*(running?46:32);
-            body.localRotation=Quaternion.Euler(running && moving?-8:0,0,0);
-            body.localPosition=Vector3.up*(Mathf.Abs(step)*.0018f);
-            swipe=Mathf.Max(swipe-dt,0);
-            for(int i=0;i<2;i++)
+            if(tracer.gameObject.activeSelf)
             {
-                float swing=(2*i-1)*step;
-                legs[i].localRotation=Quaternion.Euler(swing,0,0);
-                float angle=i==0?(aiming?84:13+Mathf.Sin(swipe*9.24f)*67):0;
-                arms[i].localRotation=Quaternion.Euler(angle-swing*.69f,0,(2*i-1)*9);
+                // The streak thins out as it fades.
+                flash-=dt;
+                float thin=Mathf.Clamp01(flash/.09f);
+                tracer.localScale=new Vector3(thin,thin,shot);
+                if(flash<=0) tracer.gameObject.SetActive(false);
             }
+            if(face.sqrMagnitude>.001f)
+                player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(-face),1-Mathf.Exp(-dt*(aiming?34:16)));
+            Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
-            if(riding && mount!=null) Ride(face,aiming);
-            held.localRotation=Quaternion.Euler(aiming?-84:0,0,0);
+            if(riding && mount!=null) Ride(face);
             if(place!=Place.Ranch) return;
             DrawPastures(dt);
             foreach(var sail in sails.Values) sail.Rotate(0,0,-dt*39);

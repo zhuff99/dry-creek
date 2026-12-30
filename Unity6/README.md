@@ -22,6 +22,14 @@ Follow the road east to town. The **livery corral** is on the south side of Main
 - Draw with **Q** to shoot from the saddle on the ranch. Aiming slows the horse to a walk.
 - Once a day the horse needs **one hay or fiber, one water and a brushing**. Press **F** beside it to do all three. It drinks by itself when you ride to the creek or the pond. A silo and a trough take care of it at dawn with the herd. Full care raises the bond, and each point adds breath. A horse that misses food or water won't gallop the next day. Count it when storing winter hay.
 
+## The land around you
+
+Woods and pines rise to the west, red rock country with a closed mine and a stone arch lies east, open grass rolls away to the south, and groves line the far bank of the creek. It is scenery, so the fence still marks the edge of the ranch. A tree that stands between you and the camera keeps its whole shape and turns see-through only over the rancher.
+
+## The revolver
+
+Press **Q** to draw or holster, hold the right mouse button to raise and aim, and left click to fire. Hold **R** to load a round at a time. The cylinder turns with every shot and the barrel kicks and settles.
+
 ## Construction
 
 With a saw in your backpack, press **B** outdoors on your ranch. Time pauses. **WASD** pans, **Shift** speeds up, **Q / E** orbits, the mouse wheel zooms and **C** centers the camera. Click an item and aim at the middle of the footprint. Press **R** to rotate before placing. Click green previews to build. **B** leaves construction. Right click or Escape cancels an active move or exits.
@@ -132,7 +140,7 @@ Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Cho
 
 Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log. The line above it gives the average frame time with the camera pulled back over the ranch.
 
-Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`.
+Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`. The sun moves every two game minutes on purpose, because turning it every frame makes shadow edges crawl. `Outskirts.cs` draws everything beyond the fences, `Sidearm.cs` the revolver and `RancherPose.cs` every pose. Pass `-buildFolder` with `-executeMethod DryCreekBuild.Windows` to build beside a copy that is still running.
 
 The Unity port uses its own procedural models, walking routes, collision rules and shop UI. Press F3 in Unity Editor Play mode to tune the revolver, reset target bottles, and test resources or time of day. The Save button in this panel updates `Assets/Resources/Revolver.json`. The tuning panel is excluded from release players.
 

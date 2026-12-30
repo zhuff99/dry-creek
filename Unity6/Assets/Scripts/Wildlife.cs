@@ -91,7 +91,7 @@ namespace DryCreek
             spread=aiming?Mathf.MoveTowards(spread,walking?gun.moving:gun.steady,dt*Mathf.Abs(gun.snap-gun.steady)/gun.settle):gun.snap;
             if(Input.GetKey(KeyCode.R) && state.loaded<6 && state.reserve>0 && reload<=0)
             {
-                state.loaded++; state.reserve--; reload=gun.load; Play("Menu8");
+                state.loaded++; state.reserve--; reload=gun.load; view.Reload(gun.load); Play("Menu8");
             }
             if(aiming) AimCone();
             if(!aiming || blocked || !Input.GetMouseButtonDown(0) || cooldown>0) return;

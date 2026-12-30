@@ -55,13 +55,8 @@ namespace DryCreek
         public static Model Held(Tool tool, bool gun)
         {
             var m=new Model();
-            if(gun)
-            {
-                m.Box(0,0,-.188f,.09f,.142f,.548f,Denim);
-                m.Box(0,.082f,-.407f,.055f,.047f,.052f,Brass);
-                m.Box(0,0,-.08f,.15f,.16f,.16f,Ink);
-            }
-            else if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Tool(tool);
+            if(gun) return Sidearm.Frame();
+            if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Tool(tool);
             return m;
         }
 

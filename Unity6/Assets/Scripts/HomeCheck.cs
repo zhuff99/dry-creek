@@ -478,25 +478,36 @@ namespace DryCreek
                     state.horse.x=pos.x; state.horse.z=pos.z;
                     armed=aiming=true; face=new Vector3(.3f,0,-.95f).normalized; view.Equip(tool,true);
                     view.ResetCamera(pos); view.Closer(15); break;
-                case 494: ScreenCapture.CaptureScreenshot("night-ride.png"); break;
-                case 495:
+                case 514: Require(view.GunLevel>.98f,"revolver raised in the saddle"); ScreenCapture.CaptureScreenshot("night-ride.png"); break;
+                case 515:
                     int trust=state.horse.bond;
                     Dawn();
                     Require(!riding && state.horse.bond==trust+1 && state.horse.hitched && state.horse.area==Place.Ranch,"horse home by morning");
                     break;
-                case 497:
+                case 517:
+                    Change(Place.Ranch,new(3,0,-9),new Vector3(-.75f,0,-.66f));
+                    armed=aiming=true; view.Equip(tool,true); view.Closer(5.2f); break;
+                case 550:
+                    Require(view.GunLevel>.98f,"revolver raised");
+                    view.Shoot(pos,face,gun.reach); break;
+                case 553: Require(view.GunLevel>1.02f,"recoil"); ScreenCapture.CaptureScreenshot("revolver.png"); break;
+                case 580:
+                    Require(Mathf.Abs(view.GunLevel-1)<.02f,"recoil settles");
+                    armed=aiming=false; view.Equip(tool,false); break;
+                case 610: Require(view.GunLevel==0,"holstered"); break;
+                case 612:
                     // A timed stretch of the open range with vertical sync off.
                     Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36);
                     QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;
-                case 520: timer=Time.realtimeSinceStartup; break;
-                case 720:
+                case 635: timer=Time.realtimeSinceStartup; break;
+                case 835:
                     Debug.Log("Average frame "+((Time.realtimeSinceStartup-timer)*5).ToString("0.00")+" ms at "+Screen.width+" x "+Screen.height);
                     Debug.Log("Home route PASSED");
                     Application.Quit(0); break;
             }
             if(!Panel && !livery) Interact(false);
             if(frame>430) HorseTick(1f/60);
-            view.Draw(state,pos,face,false,riding && aiming,1f/60);
+            view.Draw(state,pos,face,false,aiming,1f/60);
             if(designing) view.Survey(focus,zoom,angle,shelf==3);
         }
     }

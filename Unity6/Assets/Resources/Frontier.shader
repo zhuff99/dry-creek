@@ -26,6 +26,7 @@ Shader "DryCreek/Frontier"
         bool IsLeaf(float kind) { return kind<.79; }
         bool IsGlow(float kind) { return abs(kind*255-254)<.5; }
         bool IsFlat(float kind) { return kind*255>254.5; }
+        bool IsEarth(float kind) { return abs(kind*255-251)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
 
         float Hash(float2 uv)
@@ -57,28 +58,29 @@ Shader "DryCreek/Frontier"
             return w;
         }
 
-        // Open a sightline through scenery that stands between the camera and the rancher.
-        void CutAway(float3 w,float2 pixel)
+        // How much of a surface to draw where it stands between the camera and the rancher.
+        // Walls open completely. A tree keeps its whole shape and only turns see-through over the rancher.
+        float Showing(float3 w,float kind)
         {
             float3 sight=normalize(_WorldSpaceCameraPos-_Lamp.xyz);
             float3 rel=w-_Lamp.xyz;
             float along=dot(rel,sight);
             float radius=length(rel-sight*along);
-            if(_Tree>.5)
-            {
-                // Cut away an obstructing crown while leaving its stump visible for targeting.
-                float3 crown=TransformObjectToWorld(float3(0,2.12,0))-_Lamp.xyz;
-                float depth=dot(crown,sight);
-                if(depth>.33 && length(crown-depth*sight)<2.04) clip(.74-w.y);
-            }
-            else if(along>1.15 && w.y>.3 && radius<1.25)
-                clip(Hash(floor(pixel))-1.05*(1-smoothstep(.72,1.25,radius)));
+            if(_Tree>.5 || IsLeaf(kind))
+                return lerp(1,lerp(.42,1,smoothstep(.55,1.5,radius)),smoothstep(.35,1.1,along)*smoothstep(.3,.8,w.y));
+            if(along<1.15 || w.y<.3) return 1;
+            return smoothstep(.72,1.25,radius);
         }
+        // A fixed, even pattern. It never changes from one frame to the next.
+        float Stipple(float2 pixel) { return frac(52.9829189*frac(dot(floor(pixel),float2(.06711056,.00583715)))); }
+        void CutAway(float3 w,float kind,float2 pixel) { clip(Showing(w,kind)-Stipple(pixel)*.98-.01); }
         ENDHLSL
 
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
+            // Edge smoothing also blends the see-through parts.
+            AlphaToMask On
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -165,7 +167,9 @@ Shader "DryCreek/Frontier"
                     return half4(lerp(p.paint,tint,_Mode<3.5?.42:.66)*shade,1);
                 }
                 if(_Mode>1.5) return half4(p.paint*1.35,1);
-                CutAway(p.world,p.pos.xy);
+                float solid=Showing(p.world,p.kind);
+                if(solid<.999) solid=saturate(solid+(Stipple(p.pos.xy)-.5)*.3);
+                clip(solid-.02);
 
                 bool leaf=IsLeaf(p.kind), glow=IsGlow(p.kind), inside=_Room>.5;
                 float3 w=p.world;
@@ -174,44 +178,54 @@ Shader "DryCreek/Frontier"
                 float3 toEye=normalize(_WorldSpaceCameraPos-w);
                 float reach=distance(w,_WorldSpaceCameraPos);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
-                Light sun=GetMainLight(TransformWorldToShadowCoord(w));
+                // Leaves and grass take shadows from what stands over them, not from each other.
+                // The ground is sampled just above itself, or the thin edges of trails would draw lines.
+                bool earth=IsEarth(p.kind);
+                bool ground=earth || !leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005;
+                Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
+                if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
 
                 // Cool light from above and warm light off the sand.
                 float3 sky=lerp(float3(.105,.150,.300),float3(.46,.545,.70),_SunUp);
                 sky=lerp(sky,float3(.56,.45,.52),_Evening*.55);
                 float3 bounce=lerp(float3(.060,.066,.125),float3(.40,.295,.205),_SunUp);
-                if(_Mode>.5) return half4(Water(w,toEye,sun,sky,clouds),1);
+                if(_Mode>.5) return half4(Water(w,toEye,sun,sky,clouds),solid);
 
                 float3 albedo=lerp(p.paint,float3(2,.32,.16),_Hurt);
-                bool ground=!leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005;
-                if(ground) n=float3(0,1,0);
+                if(ground && !earth) n=float3(0,1,0);
                 if(ground)
                 {
                     float2 uv=w.xz;
                     float broad=Fbm(uv*.21), mid=Noise(uv*4.7), fine=Noise(uv*21);
                     float road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),abs(uv.y+17))));
                     // Trails fray into the sand instead of ending on a ruled line.
-                    float edge=_Range>.5?min(max(abs(uv.y)-.95,abs(uv.x)-42),min(uv.y>0?max(abs(uv.x)-.85,uv.y-8.4):max(abs(uv.x)-.48,-36-uv.y),
+                    float edge=_Range>.5?min(abs(uv.y)-.95,min(uv.y>0?max(abs(uv.x)-.85,uv.y-8.4):max(abs(uv.x)-.48,-36-uv.y),
                         max(abs(uv.y+17)-.48,abs(uv.x)-30))):abs(uv.y)-1.85;
                     float ragged=edge+(Noise(uv*2.7+11)-.5)*.34+(fine-.5)*.16;
                     float3 trail=float3(.846,.509,.198),sand=_Range>.5?float3(.708,.356,.120):float3(.708,.352,.117);
-                    if(abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
+                    if(!earth && abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
                     // Packed earth, drifted sand and small stones.
                     albedo*=(.80+.25*broad+.10*mid+.08*fine)*float3(.97,.95,1.02);
                     albedo=lerp(albedo,albedo*float3(.86,.75,.66),smoothstep(.50,.72,Fbm(uv*.13+7))*.8*road);
                     albedo=lerp(albedo,albedo*float3(1.10,1.06,.98),smoothstep(.70,.86,Noise(uv*float2(1.1,2.7)+3)));
-                    if(_Range>.5 && abs(w.y)<.001 && w.z<8.5)
+                    if(_Range>.5 && (earth || abs(w.y)<.001 && (w.z<8.5 || w.z>12.6)))
                     {
                         float patchiness=sin(uv.x*.52+sin(uv.y*.77))+cos(uv.y*.68+sin(uv.x*.41))+.64*sin(uv.x*2.0+uv.y*1.36);
                         float lush=max(smoothstep(6,17,-uv.x),smoothstep(9,28,-uv.y));
-                        lush*=smoothstep(.75,2,abs(uv.y))*smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17));
+                        lush=max(lush,smoothstep(12.6,16,uv.y)*.8);
+                        // The tracks stop at the fence. Grass thins out toward the red rock.
+                        float past=max(smoothstep(30,31.5,abs(uv.x)),max(smoothstep(36,37.5,-uv.y),smoothstep(12,13,uv.y)));
+                        lush*=smoothstep(.75,2,abs(uv.y))*max(past,smoothstep(.42,1,abs(uv.x))*smoothstep(.41,1,abs(uv.y+17)));
+                        float dry=smoothstep(29,44,uv.x+(broad-.5)*18);
+                        lush*=1-.85*dry;
+                        albedo=lerp(albedo,albedo*float3(1.04,.68,.55),dry*.8);
                         float turf=lush*(smoothstep(-1.45,1.62,patchiness)*.78+.22);
                         turf=smoothstep(.20,.62,turf+(mid-.5)*.34+(fine-.5)*.42);
                         float3 blade=lerp(float3(.235,.300,.070),float3(.420,.430,.120),saturate(fine*.75+broad*.4));
                         blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
                         albedo=lerp(albedo,blade,turf*.86);
-                        albedo*=lerp(1,.70,smoothstep(7.2,8.4,uv.y));
+                        albedo*=lerp(1,.70,smoothstep(7.2,8.4,uv.y)*(1-smoothstep(12.6,13.8,uv.y)));
                     }
                     float gap=.05;
                     float2 slope=float2(Noise((uv+float2(gap,0))*6.3),Noise((uv+float2(0,gap))*6.3))-Noise(uv*6.3);
@@ -220,7 +234,7 @@ Shader "DryCreek/Frontier"
                 else if(!leaf && !IsSoft(p.kind) && !glow)
                     albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));
                 // Layered sandstone on the distant bluffs.
-                if(!inside && !leaf && w.y>.3 && (abs(w.x)>38 || w.z>22 || w.z<-44))
+                if(!inside && !leaf && !earth && w.y>.3 && (abs(w.x)>38 || w.z>22 || w.z<-44))
                 {
                     float band=w.y*2.1+Noise(w.xz*.4)*1.2;
                     albedo*=.84+.30*smoothstep(.25,.75,Noise(float2(band,3.7)));
@@ -228,7 +242,7 @@ Shader "DryCreek/Frontier"
                 if(leaf)
                 {
                     // Cottonwoods and grass turn gold in the fall.
-                    float green=saturate((albedo.g-albedo.r*.72)*5);
+                    float green=saturate((albedo.g-albedo.r*.72)*5)*step(albedo.b,albedo.r*1.25); // Not the evergreens.
                     float turning=saturate(_Fall*(.62+.55*Noise(w.xz*.31)))*green;
                     float bright=dot(albedo,float3(.35,.55,.1));
                     albedo=lerp(albedo,lerp(float3(1.9,.62,.06),float3(2.2,1.25,.12),Noise(w.xz*.31+5))*bright*1.35,turning);
@@ -258,13 +272,13 @@ Shader "DryCreek/Frontier"
                     float3 direct=lerp(float3(.094,.102,.216),float3(.78,.62,.44),day);
                     warm*=1.85-.85*day;
                     if(w.z>3.5 && p.paint.b>.55 && p.paint.r<.35)
-                        return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),day),1);
+                        return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),day),solid);
                     float edge=min(5.02-abs(w.x),3.74-abs(w.z));
                     float contact=lerp(.68,1,smoothstep(0,.55,max(edge,w.y)));
                     float shine=pow(saturate(dot(n,normalize(sun.direction+toEye))),30)*.12;
                     float3 lit=albedo*((indirect+warm)*ao.indirectAmbientOcclusion+direct*key)*contact+direct*key*shine;
                     if(glow) lit+=p.paint*.55;
-                    return half4(lit,1);
+                    return half4(lit,solid);
                 }
 
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
@@ -297,7 +311,7 @@ Shader "DryCreek/Frontier"
                 float3 air=lerp(float3(.050,.066,.165),float3(.84,.70,.56),_SunUp);
                 air=lerp(air,float3(.95,.42,.20),_Evening*.63);
                 air=lerp(air,float3(.62,.79,.94),_Frost*_SunUp);
-                return half4(lerp(color,air,haze),1);
+                return half4(lerp(color,air,haze),solid);
             }
             ENDHLSL
         }
@@ -330,17 +344,18 @@ Shader "DryCreek/Frontier"
             HLSLPROGRAM
             #pragma vertex Deep
             #pragma fragment Depth
-            struct Point { float4 pos:SV_POSITION; float3 world:TEXCOORD0; };
+            struct Point { float4 pos:SV_POSITION; float3 world:TEXCOORD0; nointerpolation float kind:TEXCOORD1; };
             Point Deep(Attributes v)
             {
                 Point o;
                 o.world=Breeze(TransformObjectToWorld(v.pos.xyz),v.color.a);
                 o.pos=TransformWorldToHClip(o.world);
+                o.kind=v.color.a;
                 return o;
             }
             half Depth(Point p):SV_Target
             {
-                if(_Mode<1.5) CutAway(p.world,p.pos.xy);
+                if(_Mode<1.5) CutAway(p.world,p.kind,p.pos.xy);
                 return p.pos.z;
             }
             ENDHLSL
@@ -367,9 +382,11 @@ Shader "DryCreek/Frontier"
             }
             half4 Normals(Point p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
-                if(_Mode<1.5) CutAway(p.world,p.pos.xy);
+                if(_Mode<1.5) CutAway(p.world,p.kind,p.pos.xy);
                 float3 n=normalize(p.normal);
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
+                // Trails and pebbles lie flat, so their thin sides must not collect shade.
+                if(_Room<.5 && !IsLeaf(p.kind) && !IsSoft(p.kind) && !IsEarth(p.kind) && p.world.y<.04 && p.world.y>-.005) n=float3(0,1,0);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
                 #else

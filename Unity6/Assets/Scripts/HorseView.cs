@@ -154,21 +154,21 @@ namespace DryCreek
         }
 
         // Rider's seat, legs around the barrel, hands on the reins or one on the revolver.
-        void Ride(Vector3 face,bool aiming)
+        void Ride(Vector3 face)
         {
             var seat=mount.root.rotation;
             player.position+=Vector3.up*(.96f+mount.Bob);
             player.rotation=seat;
             float twist=0;
-            if(aiming) twist=Mathf.Clamp(Mathf.DeltaAngle(seat.eulerAngles.y,Quaternion.LookRotation(-face).eulerAngles.y),-125,125);
+            if(aimed>0) twist=Smooth(aimed)*Mathf.Clamp(Mathf.DeltaAngle(seat.eulerAngles.y,Quaternion.LookRotation(-face).eulerAngles.y),-125,125);
             body.localPosition=Vector3.zero;
-            body.localRotation=Quaternion.Euler(galloping?-13:-2,twist,0);
+            body.localRotation=Quaternion.Euler((galloping?-13:-2)+kick*.16f,twist,0);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;
                 legs[i].localRotation=Quaternion.Euler(20,0,s*31);
-                bool shooting=aiming && i==0;
-                arms[i].localRotation=Quaternion.Euler(shooting?84:47+mount.Bob*120,0,shooting?0:-s*9);
+                var reins=Quaternion.Euler(47+mount.Bob*120,0,-s*9);
+                arms[i].localRotation=GunArm(i,reins,Smooth(aimed)*Smooth(reach),Smooth(loading)*Smooth(reach),Smooth(reach),0);
             }
         }
 
