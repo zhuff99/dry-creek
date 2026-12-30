@@ -1,0 +1,19 @@
+param([string]$Editor = "C:/Program Files/Unity/Hub/Editor/6000.4.4f1/Editor")
+$ErrorActionPreference = 'Stop'
+$project = Split-Path -Parent $PSScriptRoot
+$mono = "$Editor/Data/MonoBleedingEdge"
+$compiler = "$Editor/Data/DotNetSdkRoslyn/csc.dll"
+$runtime = "$Editor/Data/NetCoreRuntime/dotnet.exe"
+$refs = @('mscorlib','System','System.Core','System.Xml','System.Xml.Linq','System.Runtime.Serialization','System.Numerics','System.Numerics.Vectors') | ForEach-Object { "/reference:$mono/lib/mono/4.8-api/$_.dll" }
+$refs += "/reference:$mono/lib/mono/4.8-api/Facades/netstandard.dll"
+$out = (New-Item -ItemType Directory -Force "$project/Logs").FullName
+$models = 'Model','FarmModels','Frontier','RanchState','Inventory','Rooms','MainStreet','GodotRanch','RanchLand','Livestock','BarnModels','Pasture','Construction','Production','RanchBuildings' | ForEach-Object { "$project/Assets/Scripts/$_.cs" }
+& $runtime $compiler /nologo /nostdlib /langversion:9 $refs "/out:$out/StateChecks.exe" $models "$PSScriptRoot/StateChecks.cs"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+& "$mono/bin/mono.exe" "$out/StateChecks.exe"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$refs += Get-ChildItem "$Editor/Data/Managed/UnityEngine" -Filter "UnityEngine.*Module.dll" | ForEach-Object { "/reference:$($_.FullName)" }
+$refs += "/reference:$Editor/Data/Managed/UnityEngine/UnityEditor.CoreModule.dll"
+$sources = Get-ChildItem "$project/Assets" -Filter "*.cs" -Recurse | ForEach-Object { $_.FullName }
+& $runtime $compiler /nologo /nostdlib /langversion:9 /define:UNITY_EDITOR /target:library $refs "/out:$out/CompileCheck.dll" $sources
+exit $LASTEXITCODE

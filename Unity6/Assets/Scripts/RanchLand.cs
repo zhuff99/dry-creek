@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+
+namespace DryCreek
+{
+    // Grid coordinates are permanent save keys. Keep the original porch and fields at the origin.
+    public static class RanchLand
+    {
+        public const int Edge=30, South=-36, North=8, Cross=-17;
+        public const int Width=Edge*2+1, Height=North-South+1;
+        public const float Exit=Edge-.34f;
+        public const int PondX=-16,PondZ=-25;
+        public static float Shore(float x,float z)
+        {
+            float a=(x-PondX)/4.65f,b=(z-PondZ)/3.48f;
+            return a*a+b*b;
+        }
+        public static bool AtWater(float x,float z) => z>7.48f || Shore(x,z)<2.17f;
+        public static bool Field(int x,int z)
+        {
+            if(Math.Abs(x)>=Edge || z<=South || z>=7 || Math.Abs(z)<2 || x==0 || z==Cross) return false;
+            if(z>0) return Math.Abs(x)>=15;
+            if(Math.Abs(x)==6 && z>=-6 || z==-6 && Math.Abs(x)<=7) return false;
+            if(z==-2 && (Math.Abs(x)==7 || x==8)) return false;
+            return Shore(x,z)>1.61f;
+        }
+
+        public static string Area(float x,float z)
+        {
+            if(z>1 && Math.Abs(x)<15 || z>=-7 && Math.Abs(x)<8) return "Homestead";
+            if(z<Cross && x<0) return "Willow Pond";
+            if(z<Cross) return "South Pasture";
+            return x<0?"Cottonwood Grove":"Red Rock Flats";
+        }
+
+        // Coordinate-based scatter makes untouched ground identical across sessions and migrations.
+        public static float Noise(int x,int z,int seed)
+        {
+            unchecked
+            {
+                uint v=(uint)(x*73856093 ^ z*19349663 ^ seed*83492791);
+                v^=v>>16; v*=0x7feb352d; v^=v>>15; v*=0x846ca68b; v^=v>>16;
+                return (v&65535)/65536f;
+            }
+        }
+
+        public static Obstacle Cover(int x,int z)
+        {
+            // Allow a broad walk down the center and across the middle of the property.
+            if(Math.Abs(x)<=1 || Math.Abs(z-Cross)<=1 || z==-2 || z==2 || z==-35 ||
+               Math.Abs(x)>=29 || Math.Abs(x)==14 || z==-10 || z==-31) return Obstacle.None;
+            bool grove=x<0 && z>Cross, quarry=x>0 && z>Cross;
+            double patch=Math.Sin(x*.47+z*.26)+Math.Cos(z*.58-x*.31);
+            double density=(grove?.44:quarry?.38:.33)+patch*.13;
+            if(Noise(x,z,1)>density) return Obstacle.None;
+            float kind=Noise(x,z,2);
+            if(kind<(grove?.48f:quarry?.11f:.18f) && (x+z)%2==0) return Obstacle.Oak;
+            if(kind>(quarry?.48f:grove?.89f:.84f)) return Obstacle.Stone;
+            return Obstacle.Brush;
+        }
+    }
+
+    public partial class RanchState
+    {
+        public void ExpandRanch()
+        {
+            var existing=new HashSet<(int,int)>();
+            foreach(var p in plots) existing.Add((p.x,p.z));
+            for(int z=RanchLand.South;z<=RanchLand.North;z++)
+            for(int x=-RanchLand.Edge;x<=RanchLand.Edge;x++)
+            {
+                if(!RanchLand.Field(x,z) || existing.Contains((x,z))) continue;
+                plots.Add(new Plot{x=x,z=z,obstacle=RanchLand.Cover(x,z)});
+            }
+            grid=null;
+            foreach(var t in new[]{Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Saw})
+            {
+                if(Own(t) || Array.Exists(chest,s=>s.item==t) || drops.Exists(d=>d.stack.item==t)) continue;
+                if(Add(t,1)) continue;
+                int i=Array.FindIndex(chest,s=>s.count==0);
+                if(i>=0) chest[i]=new Stack(t,1);
+                else drops.Add(new Loose{area=Place.Cabin,x=0,z=-1,stack=new Stack(t,1)});
+            }
+            version=6;
+        }
+
+        // Future buildings can use the same contiguous footprint check as today's single-tile plans.
+        public bool OpenGround(int x,int z,int width=1,int depth=1)
+        {
+            if(width<1 || depth<1) return false;
+            for(int dz=0;dz<depth;dz++)
+            for(int dx=0;dx<width;dx++)
+            {
+                var tile=At(x+dx,z+dz);
+                if(tile==null || tile.tilled || tile.obstacle!=Obstacle.None || tile.piece!=Piece.None) return false;
+            }
+            return true;
+        }
+
+        public bool Reclaim(Plot p)
+        {
+            if(p==null || !Own(Tool.Hoe) || !p.tilled || p.plant!=Plant.None || energy<1) return false;
+            p.tilled=p.wet=false; Exert(1); FindPastures();
+            return true;
+        }
+    }
+}

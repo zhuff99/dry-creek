@@ -1,0 +1,437 @@
+using System;
+using UnityEngine;
+
+namespace DryCreek
+{
+    public partial class RanchGame
+    {
+        // Run with -homeCheck. No disk saves are loaded or written during this route.
+        void CaptureCheck()
+        {
+            try { CheckRoute(++captureFrame); }
+            catch(Exception e) { Debug.LogException(e); Application.Quit(2); }
+        }
+
+        void CheckRoute(int frame)
+        {
+            void Require(bool ok,string label)
+            {
+                if(!ok) throw new InvalidOperationException("Home check failed at "+label);
+                Debug.Log("Verified "+label);
+            }
+            void Use(float x,float z)
+            {
+                pos=new(x,0,z);
+                Require(!Solid(pos),"walkable approach "+place+" "+pos);
+                Interact(true);
+            }
+            switch(frame)
+            {
+                case 2:
+                    noticeUntil=0; state.minutes=570;
+                    var old=Decode("{\"version\":1,\"day\":3,\"plots\":[{\"x\":4,\"z\":-4}],\"axe\":true,\"reserve\":11,\"cornSeed\":7,\"beans\":4}");
+                    Require(old!=null && old.Own(Tool.Axe) && old.cornSeed==7 && old.reserve==11 && old.beans==4 && old.version==6,"prototype save import");
+                    for(int i=1;i<icons.Length;i++) Require(icons[i]!=null,"icon "+i);
+                    break;
+                case 7:
+                    foreach(var song in trackNames) Require(Resources.Load<AudioClip>("Music/"+song)!=null,"playlist "+song);
+                    Require(river.clip!=null,"river audio");
+                    imported=GodotRanch.Read("{\"version\":1,\"day\":5,\"state\":{\"money\":99,\"inventory\":[{\"item\":\"watering_can\",\"charge\":5},{\"item\":\"hoe\"}],\"farm\":{}}}");
+                    title=hasSave=true; break;
+                case 10: ScreenCapture.CaptureScreenshot("title.png"); break;
+                case 12: title=hasSave=false; break;
+                case 15: ScreenCapture.CaptureScreenshot("homestead.png"); break;
+                case 18:
+                    Use(-4.6f,.42f);
+                    Require(place==Place.Cabin && !Solid(pos),"front door");
+                    Use(-1.79f,1.23f);
+                    Require(state.day==1,"morning sleep rejected");
+                    noticeUntil=0;
+                    break;
+                case 33: ScreenCapture.CaptureScreenshot("cabin.png"); break;
+                case 34:
+                    Use(-1.59f,1.94f);
+                    Require(storing && state.Transfer(3,true,false),"cabin chest");
+                    Require(Decode(JsonUtility.ToJson(state)).chest[0].count==12,"stored goods persist");
+                    break;
+                case 36:
+                    Require(state.Transfer(0,false,false),"withdraw");
+                    ClosePanels();
+                    state.minutes=1270; pos=new(-.42f,0,-.66f); face=Vector3.back;
+                    break;
+                case 50: ScreenCapture.CaptureScreenshot("hearth.png"); break;
+                case 53:
+                    state.shipment=40; Use(-1.79f,1.23f);
+                    Require(state.day==2 && state.cash==190 && state.minutes==360 && place==Place.Cabin && pos==Bedside,"overnight payout and wake");
+                    Use(0,-2.8f); Require(place==Place.Ranch && !Solid(pos),"porch return");
+                    state.minutes=630; Use(30,0); Require(place==Place.Town,"Main Street");
+                    pos=new(-2,0,-2); view.ResetCamera(pos);
+                    break;
+                case 70: ScreenCapture.CaptureScreenshot("street.png"); break;
+                case 74:
+                    Use(-7.6f,2.85f); Require(place==Place.Store,"store entry");
+                    pos=new(0,0,-.77f);
+                    break;
+                case 87: ScreenCapture.CaptureScreenshot("store.png"); break;
+                case 89:
+                    Use(0,0);
+                    Require(shopping && state.Buy(0) && state.cornSeed==13,"store purchase"); break;
+                case 100: ScreenCapture.CaptureScreenshot("trading.png"); break;
+                case 102:
+                    ClosePanels(); Use(0,-2.7f); Require(place==Place.Town && !Solid(pos),"store return");
+                    Use(7.6f,2.85f); Require(place==Place.Workshop,"carpenter entry");
+                    Use(0,0); state.damage=3;
+                    Require(shopping && state.Buy(9),"book repair");
+                    ClosePanels(); break;
+                case 113: ScreenCapture.CaptureScreenshot("workshop.png"); break;
+                case 115:
+                    Use(0,-2.7f); Use(-21.27f,0); Require(place==Place.Ranch && !Solid(pos),"west road");
+                    Drop(state.Take(2,4),pos,true); Parcels();
+                    Require(state.cornSeed==9 && state.drops.Count==1,"drop");
+                    var saved=Decode(JsonUtility.ToJson(state));
+                    Require(saved.cornSeed==9 && saved.drops[0].stack.count==4 && saved.mending,"save round trip");
+                    pos.x-=2; Parcels(); pos.x+=2; Parcels();
+                    Require(state.cornSeed==13 && state.drops.Count==0,"pickup");
+                    backpack=true; break;
+                case 119:
+                    ClosePanels(); state.wood=12;
+                    pos=new(1,0,-3.2f); view.ResetCamera(pos);
+                    var site=state.At(1,-5);
+                    state.plan=Piece.Fence;
+                    Require(state.Construct(site) && Solid(RanchView.Spot(site)),"fence collision");
+                    view.Structure(site);
+                    state.plan=Piece.Gate; var gate=state.At(2,-5);
+                    Require(state.Construct(gate) && !Solid(RanchView.Spot(gate)) && Solid(RanchView.Spot(gate),true),"gate access");
+                    view.Structure(gate);
+                    state.plan=Piece.Lantern; var lamp=state.At(3,-5);
+                    Require(state.Construct(lamp),"lantern placement");
+                    view.Structure(lamp); view.Preview(state.At(4,-5),true);
+                    state.minutes=1300; noticeUntil=0;
+                    break;
+                case 122: ScreenCapture.CaptureScreenshot("lantern.png"); break;
+                case 123: view.Selection(null); building=true; break;
+                case 124: ScreenCapture.CaptureScreenshot("plans.png"); break;
+                case 125: building=false; backpack=true; break;
+                case 126: ScreenCapture.CaptureScreenshot("pack.png"); break;
+                case 128:
+                    ClosePanels();
+                    Require(life[3]>0 && (animals[3].position-cabin).magnitude>=12,"safe snake spawn");
+                    animals[3].position=new(13,0,-3);
+                    pos=new(13,0,-1.7f);
+                    Wildlife(.1f); Wildlife(.8f); Require(state.health==8,"snake bite");
+                    Shoot(Vector3.back); Require(state.Count(Tool.Meat)==1,"snake loot");
+                    state.minutes=1320; pos=Vector3.zero; Wildlife(.05f);
+                    Require(attacked && animals[0].gameObject.activeSelf,"night attack");
+                    pos=new(0,0,6);
+                    int plants=state.plots.FindAll(p=>p.plant!=Plant.None).Count;
+                    for(int step=0;step<270;step++) Wildlife(.05f);
+                    Require(state.damage>3,"coyote path to cabin");
+                    Require(state.plots.FindAll(p=>p.plant!=Plant.None).Count<plants,"coyote path to crops");
+                    pos=new(-9.74f,0,-1);
+                    face=Vector3.forward;
+                    AimCone();
+                    Require(Trace(face,out _)==7,"bottle aim");
+                    Shoot(face); Require(life[7]==0,"practice rail");
+                    Dawn(true); Require(state.day==3 && state.damage==0 && place==Place.Cabin,"pass out and repair");
+                    break;
+                case 133:
+                    StartDay(true);
+                    Require(place==Place.Cabin && pos==Bedside,"Continue starts at home");
+                    break;
+                case 136:
+                    hasSave=true; StartDay(false);
+                    Require(state.day==1 && place==Place.Ranch && state.drops.Count==0,"New Game resets the world");
+                    break;
+                case 139:
+                    StartDay(true,true);
+                    Require(state.day==5 && state.Own(Tool.Hoe) && place==Place.Cabin && SaveFile==ImportedFile,"independent Godot slot");
+                    break;
+                case 141:
+                    var oldFarm=RanchState.Start(false);
+                    var upgraded=Decode(JsonUtility.ToJson(oldFarm));
+                    Require(upgraded.version==6 && upgraded.plots.Count==1956 && upgraded.Own(Tool.Saw),"Homestead save expansion");
+                    Change(Place.Ranch,Vector3.zero,Vector3.back);
+                    noticeUntil=0; state.minutes=620;
+                    float energy=state.energy;
+                    MoveRancher(Vector3.right,.1f,false); float walk=pos.x;
+                    pos=Vector3.zero; MoveRancher(Vector3.right,.1f,true);
+                    Require(pos.x>walk*1.7f && state.energy==energy,"sprint speed and energy");
+                    pos=new(3,0,-5.7f);
+                    MoveRancher(Vector3.back,.1f,true);
+                    Require(pos.z> -6.3f,"sprint respects narrow fence");
+                    pos=new(0,0,-1);
+                    for(int n=0;n<38;n++) MoveRancher(Vector3.back,.1f,true);
+                    Require(pos.z< -31,"sprint to south pasture");
+                    pos=new(-11,0,-25); state.water=0;
+                    Interact(true); Require(state.water==RanchState.Capacity,"Willow Pond refill");
+                    MoveRancher(Vector3.left,.1f,true);
+                    Require(pos.x> -11.4f,"pond collision");
+                    sprinting=false; pos=new(-12,0,-22); view.ResetCamera(pos); noticeUntil=0;
+                    break;
+                case 153: ScreenCapture.CaptureScreenshot("pond.png"); break;
+                case 155:
+                    var field=state.plots.Find(p=>p.obstacle==Obstacle.Oak && p.z< -17);
+                    for(int n=0;n<3;n++) state.Work(field,Tool.Axe);
+                    view.Refresh(field);
+                    var roundTrip=Decode(JsonUtility.ToJson(state));
+                    Require(roundTrip.wood==3 && roundTrip.At(field.x,field.z).obstacle==Obstacle.None,"cleared acreage persists");
+                    pos=new(-14,0,-10); view.ResetCamera(pos);
+                    break;
+                case 167: ScreenCapture.CaptureScreenshot("grove.png"); break;
+                case 169: mapOpen=true; DrawMap(); break;
+                case 173: ScreenCapture.CaptureScreenshot("ranch-map.png"); break;
+                case 177: mapOpen=false; pos=new(14,0,-10); view.ResetCamera(pos); break;
+                case 185: ScreenCapture.CaptureScreenshot("quarry.png"); break;
+                case 187:
+                    state.wood=12; state.plan=Piece.Shed;
+                    var site2=state.At(2,-12);
+                    for(int x=2;x<4;x++)
+                    for(int z=-12;z< -10;z++)
+                    {
+                        var tile=state.At(x,z);
+                        while(tile.obstacle!=Obstacle.None)
+                        {
+                            var t=tile.obstacle==Obstacle.Oak?Tool.Axe:tile.obstacle==Obstacle.Stone?Tool.Pick:Tool.Scythe;
+                            Require(state.Work(tile,t),"shed site preparation");
+                        }
+                        view.Refresh(tile);
+                    }
+                    Require(state.Construct(site2) && Solid(new(3,0,-11)),"field shed footprint");
+                    view.Structure(site2);
+                    pos=new(2.5f,0,-13.36f); view.ResetCamera(pos);
+                    break;
+                case 196: ScreenCapture.CaptureScreenshot("shed.png"); break;
+                case 198:
+                    Use(2.5f,-13.36f); Require(storing,"shed storage access"); ClosePanels();
+                    var restore=Decode(JsonUtility.ToJson(state));
+                    Require(restore.Anchor(restore.At(3,-11)).piece==Piece.Shed && restore.Dismantle(restore.At(3,-11))
+                        && restore.OpenGround(2,-12,2,2),"shed save and removal");
+                    break;
+                case 201:
+                    Require(state.herd.Count==0,"empty herd on old slot");
+                    for(int x=2;x<7;x++)
+                    for(int z=-16;z< -12;z++)
+                    {
+                        var plot=state.At(x,z);
+                        plot.obstacle=Obstacle.None; view.Refresh(plot);
+                    }
+                    state.wood=18; state.stone=6; state.plan=Piece.Barn;
+                    state.fiber=30; state.water=20;
+                    state.cash=400; state.minutes=570;
+                    pos=new(4,0,-17.35f); view.ResetCamera(pos);
+                    Require(state.CanBuild(state.At(2,-16)),"barn site");
+                    cooldown=0; SiteBarn(4,-16,false);
+                    break;
+                case 207: ScreenCapture.CaptureScreenshot("barn-preview.png"); break;
+                case 209:
+                    SiteBarn(4,-16,true);
+                    Require(state.Barn!=null && Solid(new(6,0,-13)),"barn construction");
+                    noticeUntil=0; target="";
+                    break;
+                case 222: ScreenCapture.CaptureScreenshot("barn.png"); break;
+                case 225:
+                    Use(4,-17.35f); Require(place==Place.Barn && !Solid(pos),"enter barn from ranch");
+                    OpenLedger(); Purchase(true); Purchase(false);
+                    Require(state.herd.Count==2 && state.cash==310,"buy calf and chick");
+                    naming=state.InPen(0); animalName="Rosie"; SaveName();
+                    ClosePanels(); noticeUntil=0;
+                    break;
+                case 239: ScreenCapture.CaptureScreenshot("young.png"); break;
+                case 241:
+                    Use(-1,3.1f); Use(1,3.1f);
+                    Require(state.herd.TrueForAll(a=>a.petted),"pet both animals");
+                    TendHerd(true); TendHerd(false);
+                    Require(state.Hungry==0 && state.Thirsty==0,"fill both troughs");
+                    Use(0,-4.26f); Require(place==Place.Ranch && !Solid(pos),"exit barn");
+                    for(int d=0;d<3;d++)
+                    {
+                        if(d>0)
+                        {
+                            state.Tend(true); state.Tend(false);
+                            foreach(var a in state.herd) state.Pet(a);
+                        }
+                        Dawn();
+                    }
+                    var savedHerd=Decode(JsonUtility.ToJson(state));
+                    Require(savedHerd!=null && savedHerd.herd.Count==2 && savedHerd.Ready(Tool.Milk)==2 &&
+                        savedHerd.Ready(Tool.Egg)==3 && savedHerd.InPen(0).name=="Rosie" && savedHerd.ValidBarn(),"named mature herd and uncollected goods persist");
+                    Use(0,-2.82f); Use(4,-17.35f);
+                    Require(place==Place.Barn,"revisit after three mornings");
+                    Purchase(true); Purchase(false); Purchase(false);
+                    TendHerd(true); TendHerd(false); noticeUntil=0;
+                    pos=new(0,0,-.55f);
+                    break;
+                case 260: ScreenCapture.CaptureScreenshot("herd.png"); break;
+                case 262: OpenLedger(); break;
+                case 267: ScreenCapture.CaptureScreenshot("ledger.png"); break;
+                case 270:
+                    Gather(); Gather();
+                    Require(state.Count(Tool.Milk)==2 && state.Count(Tool.Egg)==3,"collect goods once");
+                    ClosePanels(); Use(0,-4.26f);
+                    int proceeds=state.Ship(),beforeSale=state.cash;
+                    Dawn();
+                    Require(proceeds==78 && state.cash==beforeSale+78,"barn shipment settled");
+                    break;
+                case 275:
+                    state.day=18; state.wood=23; state.energy=90;
+                    for(int x=7;x<=17;x++)
+                    for(int z=-16;z<=-11;z++)
+                    {
+                        var p=state.At(x,z); p.obstacle=Obstacle.None; view.Refresh(p);
+                    }
+                    Change(Place.Ranch,new(10,0,-17.35f),Vector3.forward);
+                    Select(Array.FindIndex(state.bag,s=>s.item==Tool.Saw));
+                    cooldown=0; layingPasture=true; SitePasture(10,-16,false);
+                    Require(Decode(JsonUtility.ToJson(state).Replace("\"version\":6","\"version\":4")).herd.Count==5,"stockyard save upgrade");
+                    break;
+                case 277:
+                    mapOpen=true; DrawMap();
+                    Require(pasturePin!=null && clearing==0,"pasture recommendation");
+                    break;
+                case 278: ScreenCapture.CaptureScreenshot("pasture-map.png"); break;
+                case 280: mapOpen=false; break;
+                case 281: ScreenCapture.CaptureScreenshot("pasture-plan.png"); break;
+                case 283:
+                    SitePasture(10,-16,true);
+                    Require(state.wood==0 && state.pastures.Count==1 && !Solid(new(10,0,-16)) && Solid(new(9,0,-16)),"pasture gate and fence collision");
+                    TurnOut(NearbyGate());
+                    Require(state.Outside && state.Hungry==0 && state.Thirsty==5,"grazing without free water");
+                    state.Add(Tool.HaySeed,13);
+                    for(int x=14;x<=16;x++)
+                    for(int z=-16;z<=-13;z++)
+                    {
+                        var p=state.At(x,z);
+                        Require(state.Work(p,Tool.Hoe) && state.Work(p,Tool.HaySeed),"sow hay");
+                    }
+                    for(int d=0;d<3;d++)
+                    {
+                        state.water=20;
+                        for(int x=14;x<=16;x++)
+                        for(int z=-16;z<=-13;z++) state.Work(state.At(x,z),Tool.Water);
+                        state.Tend(false); Dawn();
+                    }
+                    state.minutes=585;
+                    Change(Place.Ranch,new(10,0,-17.25f),Vector3.back);
+                    view.Orbit(0,6,3);
+                    var outdoor=Decode(JsonUtility.ToJson(state));
+                    Require(outdoor.Outside && outdoor.grazing.Fresh(outdoor.day)==10 && outdoor.At(15,-15).Ripe && outdoor.Own(Tool.HaySeed),"grazing, regrowth and hay save");
+                    break;
+                case 319: ScreenCapture.CaptureScreenshot("pasture.png"); break;
+                case 320:
+                    pos=new(14,0,-17.15f); view.ResetCamera(pos); view.Orbit(0,6,6);
+                    Select(Array.FindIndex(state.bag,s=>s.item==Tool.Scythe));
+                    break;
+                case 348: ScreenCapture.CaptureScreenshot("hay.png"); break;
+                case 350:
+                    foreach(var a in state.herd)
+                    {
+                        var spot=view.PenPosition(a.pen);
+                        Require(spot.x>=8 && spot.x<=12 && spot.z>=-15 && spot.z<=-12,"animal stays on pasture");
+                    }
+                    for(int z=-16;z<=-13;z++)
+                        foreach(var p in state.Plan(state.At(15,z),Tool.Scythe,true,true)) { state.Work(p,Tool.Scythe); view.Refresh(p); }
+                    Require(state.hay==48,"harvest four hay rows");
+                    state.minutes=1080; Use(4,-17.35f);
+                    Require(!state.Outside && place==Place.Barn,"herd returns at dusk");
+                    state.water=20; TendHerd(false); Dawn();
+                    Require(state.Winter && !state.Outside && state.WinterNeed==35 && Decode(JsonUtility.ToJson(state)).hay==48,"winter hayloft save");
+                    Change(Place.Ranch,new(10,0,-17.35f),Vector3.back);
+                    state.minutes=600;
+                    break;
+                case 365: ScreenCapture.CaptureScreenshot("winter.png"); break;
+                case 366:
+                    Use(4,-17.35f); OpenLedger(); TendHerd(true); TendHerd(false);
+                    Require(state.hay==43 && state.WinterNeed==30 && state.Hungry==0,"loft feeds herd through winter");
+                    barnUntil=0;
+                    break;
+                case 373: ScreenCapture.CaptureScreenshot("winter-ledger.png"); break;
+                case 375:
+                    ClosePanels();
+                    var v5=Decode(JsonUtility.ToJson(state).Replace("\"version\":6","\"version\":5"));
+                    Require(v5!=null && v5.version==6 && v5.hay==43 && v5.herd.Count==5,"pastures migration");
+                    EnterDev();
+                    Require(sandbox && !Save() && state!=original && state.hay==43,"dev copy cannot save");
+                    god=wealth=freeBuild=true; state.health=2; state.water=0; ApplyDev();
+                    Require(state.health==10 && state.water==20 && state.freedom && state.cash==999999,"dev overrides");
+                    DevAdvance(60);
+                    Require(state.minutes==660 && original.minutes==600,"time isolation");
+                    state.wood=state.stone=0;
+                    var freePlot=state.plots.Find(p=>state.OpenGround(p.x,p.z));
+                    Require(state.PlacePiece(Piece.Bench,freePlot.x,freePlot.z,0) && state.Dismantle(freePlot) && !state.Own(Tool.Bench),"dev unlimited construction");
+                    LeaveDev();
+                    Require(!sandbox && !god && !wealth && !freeBuild && state.minutes==600 && place==Place.Barn && state.hay==43,"return to player ranch");
+                    title=true; EnterDev();
+                    Require(state.ValidBarn() && state.ValidConstruction() && state.Outside && state.expanded,"working demo ranch");
+                    break;
+                case 381: ScreenCapture.CaptureScreenshot("developer.png"); break;
+                case 383:
+                    devOpen=false;
+                    Select(0);
+                    break;
+                case 393: ScreenCapture.CaptureScreenshot("production.png"); break;
+                case 395:
+                    Use(7,-17.06f);
+                    Require(station?.piece==Piece.Mill && state.Collect(station),"collect mill order");
+                    ClosePanels(); Use(3,-17.04f);
+                    Require(station?.piece==Piece.Dairy && state.Remaining(station)==240,"dairy station");
+                    break;
+                case 399: ScreenCapture.CaptureScreenshot("order.png"); break;
+                case 400:
+                    FinishOrders(); state.Collect(station); noticeUntil=0;
+                    break;
+                case 401:
+                    ScreenCapture.CaptureScreenshot("recipes.png"); break;
+                case 402:
+                    state.StartOrder(station,Tool.Cheese,1);
+                    ClosePanels();
+                    BeginBuild();
+                    focus=new(8,0,-15); zoom=24;
+                    ChoosePlan(Piece.Workshop);
+                    DesignAt(9,-20,false);
+                    break;
+                case 407: ScreenCapture.CaptureScreenshot("construction.png"); break;
+                case 409:
+                    var hit=view.StructureUnder(cam.ScreenPointToRay(cam.WorldToScreenPoint(new Vector3(3,1.5f,-15.5f))));
+                    Require(hit==state.At(2,-16),"select a building under the pointer");
+                    DesignAt(9,-20,true);
+                    Require(state.At(8,-20).piece==Piece.Workshop,"construction placement");
+                    action=BuildAction.Move;
+                    DesignAt(3,-16,true); turn=1; DesignAt(4,-21,true);
+                    var relocated=state.At(4,-22);
+                    Require(relocated.piece==Piece.Dairy && relocated.turn==1 && state.At(2,-16).piece==Piece.None,"move and rotate dairy");
+                    action=BuildAction.Paint; swatch=3; DesignAt(4,-22,true);
+                    var afterMove=Decode(JsonUtility.ToJson(state));
+                    Require(afterMove!=null && afterMove.At(4,-22).paint==3 && afterMove.Remaining(afterMove.At(4,-22))==240,"order and paint save");
+                    ChoosePlan(Piece.Boards); DesignAt(6,-22,true);
+                    Require(!Solid(new(6,0,-22)) && Solid(new(4,0,-21)),"walk on paths and collide with buildings");
+                    action=BuildAction.Reclaim; DesignAt(6,-22,true);
+                    Require(state.At(6,-22).piece==Piece.None,"reclaim path");
+                    HomeView(); view.HidePlan(); break;
+                case 414: ScreenCapture.CaptureScreenshot("homestead.png"); break;
+                case 416:
+                    EndBuild(); FinishOrders();
+                    Require(state.Collect(state.At(4,-22)),"dev finish all");
+                    Change(Place.Cabin,Bedside,Vector3.back);
+                    Use(-1.63f,-.39f); Require(place==Place.Cellar,"cellar hatch");
+                    Use(0,0);
+                    Require(station==state.cellar && state.StartOrder(station,Tool.Aged,1),"cellar order");
+                    ClosePanels(); break;
+                case 422: ScreenCapture.CaptureScreenshot("cellar.png"); break;
+                case 424:
+                    Use(0,-2.82f); Require(place==Place.Cabin,"exit cellar");
+                    DevAdvance(1440);
+                    Require(state.Ready(state.cellar) && state.Collect(state.cellar),"next day dev tool");
+                    LeaveDev();
+                    Require(title && !sandbox && state.hay==43,"leave sample ranch");
+                    break;
+                case 428: ScreenCapture.CaptureScreenshot("title-new.png"); break;
+                case 430:
+                    Debug.Log("Home route PASSED");
+                    Application.Quit(0); break;
+            }
+            if(!Panel) Interact(false);
+            view.Draw(state,pos,face,false,false,1f/60);
+            if(designing) view.Survey(focus,zoom,angle,shelf==3);
+        }
+    }
+}

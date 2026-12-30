@@ -1,0 +1,127 @@
+# Dry Creek | Construction, production and testing in Unity 6
+
+Open `Builds/Foundry/Dry Creek.exe` on Windows. Keep the data folder and libraries beside it. Previous builds remain in `Builds/Pastures`, `Builds/Stockyard`, `Builds/Range`, `Builds/Homestead` and `Builds/Windows`. The Godot project is one directory above this folder.
+
+## Developer tools
+
+Press **F2** on the title screen to try a fully stocked ranch with animals, a working dairy and a finished order in the mill. During play, **F2** creates a temporary copy of your current ranch. Close the panel with **F2** or **Escape** to play in test mode. Open it again and choose **Discard test** to return. Disk saving is disabled in test mode, including at dawn. Exit test mode before quitting if you want to finish a normal day and save.
+
+- **God mode** prevents bites and restores health, stamina, water and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
+- **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
+- Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
+- Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
+
+## Construction
+
+With a saw in your backpack, press **B** outdoors on your ranch. Time pauses. **WASD** pans, **Shift** speeds up, **Q / E** orbits, the mouse wheel zooms and **C** centers the camera. Click an item and aim at the middle of the footprint. Press **R** to rotate before placing. Click green previews to build. **B** leaves construction. Right click or Escape cancels an active move or exits.
+
+- **Ranch** has fences, gates, the pasture, barn, shed, silo and water trough. Silos automatically feed hungry animals from stored hay after grazing at dawn. Press **E** at a trough with a filled watering can. The trough waters thirsty animals now and at dawn, holding up to 20 units.
+- **Trade** has production buildings. **Yard** includes walkable dirt, stone and plank paths, flower beds, lamps, hitching posts and workshop furniture. Hold and drag to place paths, flowers or fences.
+- **Move** selects a structure at its base. Rotate or place it for free. Orders, damage, paint, stored water and barn animals move with it. **Paint** changes colors. **Reclaim** returns usable materials. Collect orders first, empty occupied barns and make room for the contents of a trough in the can.
+- **Home** changes the roof color. Spend 14 wood and 8 stone for porch rails, planters, a dormer and a cheese cellar. Stand on the hatch near the bed and press **E**. Use **E** at the counter to age cheese and at the stairs to return.
+
+## Production
+
+Press **E** beside a building. Click a recipe to start a batch or Shift + click to order up to five items. Close the station to let time run. Each building handles one order at a time. Work continues while you are away and through the night. Collect finished goods with **E** and the collection button. Sell at the store or ship at the crate. Shift + E ships food and animal products while leaving furniture in your pack.
+
+| Building | Ingredients per item | Output | Hours | Sale |
+| --- | --- | --- | --- | --- |
+| Dairy | 2 milk | Cheese | 4 | $84 |
+| Dairy | 1 milk | Butter | 2 | $36 |
+| Corn mill | 1 corn | Cornmeal | 2 | $48 |
+| Smokehouse | 1 meat and 1 wood | Smoked meat | 3 | $36 |
+| Preserving shed | 2 beans | Bean preserves | 3 | $38 |
+| Preserving shed | 2 eggs | Pickled eggs | 3 | $35 |
+| Workshop | 3 wood and 1 stone | Garden bench | 2 | $32 |
+| Workshop | 4 wood and 3 fiber | Rose arbor | 4 | $55 |
+| Farmhouse cellar | 1 cheese | Aged cheese | 24 | $140 |
+
+## Set up a pasture
+
+1. Clear **7 × 6** bare tiles anywhere on the ranch. With the saw equipped, right-click and choose **Fencing → Pasture**. Press **M** while placing it to see a suggested site outlined in cyan. Click the outline to mark the approach, then close the map. If you switch tools to clear the site, select the plan again. Stand outside the footprint and aim at the gate on the south edge. The fence extends three tiles either side and five north. Click the green preview to spend **23 wood and 10 energy**. Press **Esc** to cancel.
+2. For a custom shape, use individual fences and at least one gate. Fill every corner. Leave at least four connected tiles inside, with one per animal. Clear obstacles, crops and structures, then use the hoe's right click on empty tilled dirt. The map shows grass in green and gates in gold. The bundled fence returns one wood per post and two for the gate before damage.
+3. With livestock in the barn, press **P** at a gate or in the barn to start daily grazing. The whole herd uses one pasture at a time. Press **P** at another gate to move it, or at the active gate to bring it inside and turn off daily grazing. A broken enclosure brings everyone inside. Repair the gap and press **P** to restart.
+4. Each hungry animal eats one patch of grass. It regrows after two mornings. Provide water from the barn and top up feed if grass runs out. Click nearby animals outdoors to pet them. The herd returns at **6 PM** and heads back out at dawn when grazing is enabled.
+
+## Grow winter hay
+
+Spring, summer, fall and winter each last seven days. Winter starts on day 22 and repeats every 28 days. Buy **hay seeds for $4** at the general store or in the barn ledger. Put the seeds in a hotbar slot, till soil outside the pasture, sow, then water for three days. **Cut the golden crop with the scythe** for four portions per tile. Shift + click works a row of three. Hay goes straight to the ranch hayloft, even before building a barn.
+
+Winter suspends grazing and pauses immature hay until spring. Ripe hay can still be cut. Save **seven portions per animal** for a full winter. Eleven tiles yield 44 portions, enough for six animals. The ledger shows stored hay and the remaining winter requirement. Use **F** in the barn or **Feed all** in the ledger. Winter feeding uses hay first, then fiber. Other seasons use fiber first. Give water as usual.
+
+## Build your barn
+
+1. Gather **18 wood and 6 stone** from six trees and three rocks. Keep the materials in your pack.
+2. Press **M** and click the cyan site to mark a suggested location, or clear a **5 × 4** rectangle of bare ground. Use the hoe's right click on empty tilled soil. Roads and the water's edge stay protected.
+3. Equip the saw, right-click, choose **Barn**, then click the livestock barn card. Aim at the center of the front doorway. The barn extends two tiles to either side and three tiles north. Stand outside the site and click when the preview turns green.
+4. Press **E** beside the barn to enter, **L** to open the ledger. Buy calves for $65 or chicks for $25. The barn holds three of each. Click a name in the ledger to change it. Walk down the center aisle to the front steps and press **E** to leave.
+
+## Raise livestock
+
+Each animal needs **one feed portion and one unit of water per day**. Cut brush with the scythe or buy five fiber for $10 from the ledger. Refill your watering can outside. In the barn, press **F** to feed, **R** to water and **G** to gather milk and eggs. You can also do these chores in the ledger, which pauses time. Click an animal in the barn or walk to its rail and press **E** to pet it.
+
+Chicks mature after two days of care and calves after three. Healthy adults produce at dawn, including the morning they mature. Missing food or water lowers condition, pauses growth and prevents production that night. Care restores condition. At three or more bond points a petted, well-cared-for adult produces twice as much. Uncollected products wait in the barn, even if your pack is full. Ship them with **Shift + E** at the crate or sell them immediately at the general store. Milk is worth $24 and eggs $10.
+
+You can sell animals through the ledger after collecting their produce. Sales require confirmation. One barn is available per ranch. Empty the barn before reclaiming it with the saw. Animals remain sheltered inside during raids.
+
+## Reclaim your land
+
+The ranch has 1,956 workable tiles. Head west to Cottonwood Grove, east into Red Rock Flats, or follow the center lane south to the pasture and Willow Pond. Press **M** for a live survey of the property. Click the map to place a marker and follow the direction and distance in the lower right corner. Right click the map to clear it.
+
+The starting kit includes an axe, pickaxe, scythe and saw. Existing ranches receive any missing tools once, in free pack slots or the cabin chest. Hold the left mouse button to chop trees, break rocks or cut brush. Keep the wood for construction. Cleared land stays clear after saving. The center trail, cross trail, creek, pond and dooryard stay protected.
+
+To build a **field shed**, clear a 2 × 2 patch, collect 12 wood, press **B** and choose **Ranch → Field shed**. Move outside the footprint and click when the preview turns green. Press **E** beside the shed to access your cabin chest. With the saw, point at any corner and press **X** to remove the shed. The contents stay in your cabin.
+
+## Start at home
+
+Choose **Continue Unity** to wake beside the bed on your Unity ranch. **Godot ranch** opens a separate copy of your original game. **New Game** starts outside with a small inherited planting. If a Unity save exists, the game asks before starting over. The first night on a new ranch replaces your current Unity morning. Your imported ranch has its own slot.
+
+Use **E** at the porch to enter the cabin, by the chest under the window to store supplies, and at the front steps to go outside. The dresser opens your backpack. From 8 PM, use **E** beside the bed to sleep, collect shipments, finish repairs and save. Hold **T** to speed up the day. Passing out at 2 AM or losing all health costs a tenth of the cash you are carrying.
+
+Walk east along the road to reach Main Street. The general store is open from 6 AM to 8 PM. The carpenter is open from 8 AM to 6 PM. Approach the counter and press **E**. Walk back along the west end of the street to return home. The other storefronts and the badlands road are closed in this version.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| WASD | Walk relative to the camera |
+| Hold Shift while moving | Sprint outdoors at 1.82× speed without spending energy. Using a tool, aiming or reloading slows you down. |
+| M | Open or close the ranch map at home or on the ranch. Time pauses while viewing it. |
+| Right click with hoe | Return empty tilled soil to bare ground for construction |
+| Middle drag, wheel, C | Orbit, zoom, reset outdoors. With a saw equipped, middle click removes a piece. |
+| 1–9, Tab | Equip a slot, open or close the backpack |
+| Drag, Shift + drag | Move, merge or swap a stack, or split it. Release outside the bag to drop it. Walk away and return to collect it. |
+| Click in chest, Shift + click | Move a stack between storage and backpack, or move one item |
+| Left mouse, Shift + left mouse | Work a plot or a row. Hold to repeat. Pick corn and beans with any tool. Use the scythe for hay. |
+| E, Shift + E at crate | Ship the selected stack, or all crops, pelts and meat |
+| E at river, pond or repaired well | Refill the watering can |
+| Click, Shift + click at store | Buy one or up to ten supplies. In Sell mode, sell one or the stack. |
+| F2 | Developer tools in an isolated test ranch. |
+| B | Enter or exit construction mode. |
+| Right click with saw | Choose a fence, gate, pasture, lantern, shed or barn. Click to build on bare ground. X removes the piece under the pointer. |
+| P near a gate or in the barn | Start or stop daily grazing. |
+| L in the barn | Open the ledger to buy, name or sell animals. |
+| F, R, G in the barn | Feed, water and gather produce. Click an animal to pet it. |
+| Hammer | Click a damaged piece or press F by the front door. One wood repairs one point. |
+| Q, hold right mouse, left mouse, hold R | Draw or holster, aim, fire on the ranch, reload one cartridge at a time |
+| H or Escape | Close a panel or pause and show the field guide |
+
+Time runs while browsing inventory and shops. Water corn four times and beans three times. Beans regrow after two more waterings. Two dry nights trigger a warning and a third kills the plant. Ripe produce can wait. Coyotes start raiding at 10 PM when you are outside on the ranch. Each point of cabin damage reduces the next morning's energy by five. A gate admits the rancher and blocks coyotes. Hire the carpenter for overnight repairs or mend individual pieces with a hammer.
+
+## Saves
+
+The main slot saves to `frontier-v6.json` and the imported slot saves to `frontier-godot-v6.json`. Each has its own backup. The game checks the previous v5, v4, v3 and v2 slots and the earlier Unity v1 file when no current save is available. Upgrading preserves the old files. Production orders, building layouts, paint, farmhouse upgrades, pasture fences, grass regrowth, grazing preference, hay stocks, barn location, animals, condition, bond and uncollected produce are saved each morning. Windows keeps saves under `%USERPROFILE%/AppData/LocalLow/Dry Creek/Dry Creek Frontier`. Quitting mid-day returns to the last saved morning.
+
+On Windows, the Godot option reads `%APPDATA%/Godot/app_userdata/Dry Creek/ranch.json` or its backup until you have saved an imported morning in Unity. Neither original file is changed. Inventory order, selected slot, money, day, water, ammunition, work on the well, cabin condition, health, energy, crops and construction carry over. The maps have different dimensions. The importer fits plots and structures to nearby available cells, approximates cleared land and places loose items near the entrance to the corresponding area. Godot farms with more plots and structures than the original central field can hold cannot be imported. Godot and Unity progress are independent after import.
+
+## Development and checks
+
+Open this folder in Unity **6000.4.4f1** with the Universal Render Pipeline. Choose **Dry Creek → Open ranch**, then Play. The editor generates a disposable ranch preview. The scene contains the controller, sun, camera and volume. Geometry is built by the C# scripts in `Assets/Scripts`. **Dry Creek → Build Windows player** creates the construction build in `Builds/Foundry`.
+
+Run `./Tests/Run.ps1` in this folder to check gameplay, geometry and C# compilation against the installed editor. Supply `-Editor` with another Editor directory if needed. Run the Windows player in a visible window with `-homeCheck` to test an isolated ranch. This runs scripted interactions, captures PNGs in the player's data folder and exits. It skips the user's saves. Look for `Home route PASSED` in the player log.
+
+The Unity port uses its own procedural models, walking routes, collision rules and shop UI. Press F3 in Unity Editor Play mode to tune the revolver, reset target bottles, and test resources or time of day. The Save button in this panel updates `Assets/Resources/Revolver.json`. The tuning panel is excluded from release players.
+
+## Assets
+
+The 3D scenery, characters, crops and shader were built for Dry Creek. Render settings and the base scene originate in the installed Unity URP template. Item icons and sound effects use the project's Ninja Adventure pack, placeholder art and derived field art. The title and world share the original three-track CC0 playlist. Each track plays twice, followed by 15 seconds of quiet. The original river loop grows louder near the bank. See [project credits](../CREDITS.md).

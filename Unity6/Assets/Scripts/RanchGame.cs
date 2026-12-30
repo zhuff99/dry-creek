@@ -1,0 +1,496 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace DryCreek
+{
+    [RequireComponent(typeof(Camera))]
+    public partial class RanchGame : MonoBehaviour
+    {
+        RanchState state, imported;
+        bool legacySlot;
+        string ImportedFile => Path.Combine(Application.persistentDataPath,"frontier-godot-v6.json");
+        RanchView view;
+        Camera cam;
+        AudioSource sound;
+        Tool tool => state.bag[state.selected].item;
+        Place place;
+        bool backpack, selling, building, storing;
+        float fade, summaryTime;
+        string[] summary;
+        bool Panel => backpack || shopping || building || ledger || station!=null;
+        bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        Vector3 pos, face = Vector3.back;
+        bool armed, aiming, shopping, paused, attacked;
+        float cooldown, reload, grace, noticeUntil;
+        string prompt="", notice="", target="";
+        Plot last;
+        readonly Vector3 cabin = new(-4.6f,0,1.06f), crate = new(-2.2f,0,1.72f),
+            well = new(3.45f,0,2.23f), wagon = new(10.4f,0,2.83f);
+        bool capture, title, confirmNew, hasSave;
+        string saveMessage="";
+        int captureFrame;
+        string SaveFile => legacySlot ? ImportedFile : Path.Combine(Application.persistentDataPath,"frontier-v6.json");
+
+        void Awake()
+        {
+            capture = Array.IndexOf(Environment.GetCommandLineArgs(),"-homeCheck")>=0;
+            state = capture ? RanchState.Start() : LoadState();
+            if(!capture) imported=LoadImported();
+            cam=GetComponent<Camera>();
+            sound=gameObject.AddComponent<AudioSource>();
+            sound.playOnAwake=false;
+            gun=Revolver.Read();
+            InitHud();
+            InitAudio();
+            title=!capture;
+            CreateWorld();
+        }
+
+        void CreateWorld()
+        {
+            view=new RanchView(cam,state);
+            InitAnimals();
+            Change(Place.Ranch,Vector3.zero,Vector3.back);
+        }
+
+        void StartDay(bool resume,bool fromGodot=false)
+        {
+            title=confirmNew=false;
+            legacySlot=fromGodot;
+            if(fromGodot || !resume && hasSave)
+            {
+                view.Dispose();
+                pickups.Clear();
+                state=fromGodot?imported:RanchState.Start();
+                CreateWorld();
+            }
+            if(resume) Change(Place.Cabin,Bedside,Vector3.back);
+            else Change(Place.Ranch,Vector3.zero,Vector3.back);
+            Tell(resume?"E at the steps to go outside    /    Shift to sprint    /    M for ranch map":
+                "B   Construction    /    H   Field guide    /    F2   Dev tools",6);
+            Play("Accept4");
+        }
+
+        void OnDestroy()
+        {
+            view?.Dispose();
+            DisposeHud();
+            if(chart) Destroy(chart);
+        }
+
+        RanchState LoadImported()
+        {
+            string source=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "Godot","app_userdata","Dry Creek","ranch.json");
+            var pasture=Path.Combine(Application.persistentDataPath,"frontier-godot-v5.json");
+            var barn=Path.Combine(Application.persistentDataPath,"frontier-godot-v4.json");
+            var range=Path.Combine(Application.persistentDataPath,"frontier-godot-v3.json");
+            var prior=Path.Combine(Application.persistentDataPath,"frontier-godot-v2.json");
+            foreach(string path in new[]{ImportedFile,ImportedFile+".bak",pasture,pasture+".bak",barn,barn+".bak",range,range+".bak",prior,prior+".bak",source,source+".bak"})
+            {
+                if(!File.Exists(path)) continue;
+                try
+                {
+                    string text=File.ReadAllText(path);
+                    var game=path.StartsWith(source)?GodotRanch.Read(text):Decode(text);
+                    if(game==null) continue;
+                    Debug.Log("Separate Godot ranch ready, day "+game.day+" ("+Path.GetFileName(path)+")");
+                    return game;
+                }
+                catch(Exception ex) { Debug.LogWarning("Cannot import "+Path.GetFileName(path)+" / "+ex.Message); }
+            }
+            return null;
+        }
+
+        RanchState LoadState()
+        {
+            var legacy=Path.Combine(Application.persistentDataPath,"frontier-v1.json");
+            var pasture=Path.Combine(Application.persistentDataPath,"frontier-v5.json");
+            var barn=Path.Combine(Application.persistentDataPath,"frontier-v4.json");
+            var range=Path.Combine(Application.persistentDataPath,"frontier-v3.json");
+            var prior=Path.Combine(Application.persistentDataPath,"frontier-v2.json");
+            foreach(var path in new[]{SaveFile,SaveFile+".bak",pasture,pasture+".bak",barn,barn+".bak",range,range+".bak",prior,prior+".bak",legacy,legacy+".bak"})
+            {
+                if(!File.Exists(path)) continue;
+                try
+                {
+                    var loaded=Decode(File.ReadAllText(path));
+                    if(loaded==null) continue;
+                    hasSave=true;
+                    Debug.Log("Ranch ready for Continue, day "+loaded.day+" ("+Path.GetFileName(path)+")");
+                    if(path.StartsWith(legacy)) saveMessage="The original Unity save will stay intact.";
+                    else if(path.EndsWith(".bak")) saveMessage="Recovered the previous morning.";
+                    return loaded;
+                }
+                catch(Exception error) { Debug.LogWarning(error.Message); }
+            }
+            if(File.Exists(SaveFile) || File.Exists(legacy)) saveMessage="Could not read the saved ranch.";
+            return RanchState.Start();
+        }
+
+        static RanchState Decode(string json)
+        {
+            var s=JsonUtility.FromJson<RanchState>(json);
+            if(s==null || s.plots==null || s.plots.Count==0 || s.day<1 || s.version<1 || s.version>6 || s.hay<0) return null;
+            if(s.version==1) s.ImportBag(JsonUtility.FromJson<LegacyInventory>(json));
+            if(s.bag?.Length!=27 || s.selected<0 || s.selected>=9) return null;
+            foreach(var array in new[]{s.bag,s.chest??Array.Empty<Stack>()})
+            foreach(var stack in array)
+                if(stack.item<Tool.None || stack.item>Tool.Arbor || stack.count<0 || stack.count>RanchState.Max(stack.item)) return null;
+            s.drops??=new();
+            if(s.chest==null || s.chest.Length==0) s.chest=new Stack[18];
+            if(s.chest.Length!=18) return null;
+            if(s.plan<Piece.Fence || s.plan>Piece.Barn || s.plan==Piece.Foundation) s.plan=Piece.Fence;
+            foreach(var p in s.plots)
+                if(p==null || p.piece<Piece.None || p.piece>Piece.Arbor || p.plant<Plant.None || p.plant>Plant.Hay || s.At(p.x,p.z)!=p) return null;
+            foreach(var d in s.drops)
+                if(d==null || d.stack.item<=Tool.None || d.stack.item>Tool.Arbor || d.stack.count<1 ||
+                   d.stack.count>RanchState.Max(d.stack.item)) return null;
+            if(s.version<3) s.ExpandRanch();
+            if(!s.ValidBarn() || !s.ValidConstruction()) return null;
+            s.version=6;
+            s.FindPastures();
+            return s;
+        }
+
+        bool Save()
+        {
+            if(sandbox) return false;
+            if(capture) return true;
+            try
+            {
+                Directory.CreateDirectory(Application.persistentDataPath);
+                File.WriteAllText(SaveFile+".new",JsonUtility.ToJson(state,true));
+                if(Decode(File.ReadAllText(SaveFile+".new"))==null) throw new InvalidDataException("Save validation failed");
+                if(File.Exists(SaveFile))
+                {
+                    bool valid;
+                    try { valid=Decode(File.ReadAllText(SaveFile))!=null; }
+                    catch(ArgumentException) { valid=false; }
+                    File.Replace(SaveFile+".new",SaveFile,valid?SaveFile+".bak":null);
+                }
+                else File.Move(SaveFile+".new",SaveFile);
+                return true;
+            }
+            catch(Exception error) { Debug.LogException(error); Tell("Save failed. Check the player log.",10); return false; }
+        }
+
+        void Tell(string text,float seconds=2.5f) { notice=text; noticeUntil=Time.time+seconds; }
+        void Play(string clip)
+        {
+            var fx=Resources.Load<AudioClip>("Sounds/"+clip);
+            if(fx) sound.PlayOneShot(fx,.39f);
+        }
+
+        void Dawn(bool faint=false)
+        {
+            summary=state.Dawn(faint).Split(new[]{"   |   "},StringSplitOptions.None);
+            summaryTime=capture?0:3.6f;
+            noticeUntil=0;
+            ResetAnimals();
+            view.NewDay(state);
+            Change(Place.Cabin,Bedside,Vector3.back);
+            saveMessage=sandbox?"Test ranch    /    Saving off":Save()?"Saved":"Save failed";
+            Play(faint?"Hit2":"Success4");
+            WakeAudio();
+        }
+
+        void Select(int next)
+        {
+            layingPasture=false;
+            state.selected=next;
+            armed=aiming=false;
+            last=null;
+            view.Equip(tool,false);
+            Play("Move1");
+        }
+
+        void ClosePanels()
+        {
+            shopping=backpack=building=selling=storing=ledger=false;
+            salePen=-1; naming=null; station=null;
+            drag=-1;
+            view.Selection(null);
+        }
+
+        void Update()
+        {
+            if(capture) { CaptureCheck(); return; }
+            float dt=Mathf.Min(.1f,Time.deltaTime);
+            AudioTick(dt);
+            if(sandbox) ApplyDev();
+            if(Input.GetKeyDown(KeyCode.F2) && naming==null && summaryTime<=0)
+            {
+                if(designing) EndBuild();
+                if(devOpen) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
+                else { ClosePanels(); mapOpen=paused=false; EnterDev(); }
+                return;
+            }
+            if(devOpen)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape)) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
+                return;
+            }
+            if(title)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape)) confirmNew=false;
+                if(Input.GetKeyDown(KeyCode.Return) && !confirmNew) StartDay(hasSave);
+                else view.Draw(state,pos,face,false,false,dt);
+                return;
+            }
+            if(summaryTime>0)
+            {
+                summaryTime-=dt;
+                if(Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)) summaryTime=0;
+                return;
+            }
+            fade-=dt;
+            if(fade>0) return;
+            if(naming!=null)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape)) naming=null;
+                else if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SaveName();
+                return;
+            }
+            if(designing) { DesignTick(dt); return; }
+            if(!paused && !mapOpen && !Panel && place==Place.Ranch && Input.GetKeyDown(KeyCode.B))
+            { BeginBuild(); return; }
+            if(station!=null)
+            {
+                if(Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab)) ClosePanels();
+                return;
+            }
+            if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.H))
+            {
+                if(layingPasture && !Panel && !mapOpen && !paused) layingPasture=false;
+                else if(mapOpen) mapOpen=false; else if(Panel) ClosePanels(); else paused=!paused;
+                view.Selection(null);
+                return;
+            }
+            if(Input.GetKeyDown(KeyCode.M) && (place==Place.Ranch || place==Place.Cabin))
+            {
+                ClosePanels(); paused=false; mapOpen=!mapOpen;
+                if(mapOpen) DrawMap();
+                return;
+            }
+            if(paused || mapOpen) return;
+#if UNITY_EDITOR
+            if(Input.GetKeyDown(KeyCode.F3)) tuning=!tuning;
+#endif
+            if(place==Place.Barn && (ledger || !Panel) && BarnKeys()) return;
+            if(Input.GetKeyDown(KeyCode.Tab))
+            {
+                bool open=!backpack;
+                ClosePanels(); backpack=open;
+                Play("Menu8"); return;
+            }
+            if(Panel && Input.GetKeyDown(KeyCode.E)) { ClosePanels(); return; }
+            cooldown-=dt; grace-=dt; reload-=dt;
+            float old=state.minutes;
+            state.Tick(dt,Input.GetKey(KeyCode.T));
+            if(freeze) state.minutes=old;
+            if(state.minutes>=1560 || state.health<=0) { Dawn(true); return; }
+            if(old<RanchState.Dusk && state.minutes>=RanchState.Dusk && state.turnout && !state.Winter)
+                Tell("Dusk    /    The herd is back in the barn.",4);
+            if(old<1440 && state.minutes>=1440 || old<1500 && state.minutes>=1500) Tell("Get home to bed before 2 AM.",5);
+            if(shopping && !RanchState.Open(place,state.minutes)) { ClosePanels(); Tell("Closed for the day."); }
+            if(!Panel)
+            {
+                for(int i=0;i<9;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Select(i);
+                if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.Q))
+                {
+                    armed=!armed; view.Equip(tool,armed); Play("Whoosh");
+                }
+                if(place==Place.Ranch && !armed && tool==Tool.Saw && Input.GetMouseButtonDown(1))
+                { layingPasture=false; building=true; planTab=state.plan==Piece.Barn?3:state.plan==Piece.Shed?2:state.plan==Piece.Lantern?1:0; view.Selection(null); }
+            }
+            aiming=place==Place.Ranch && !Panel && armed && Input.GetMouseButton(1);
+            if(!Rooms.Inside(place) && Input.GetKeyDown(KeyCode.C)) view.ResetCamera(pos);
+            bool orbit=!Panel && Input.GetMouseButton(2) && (tool!=Tool.Saw || armed);
+            if(!Panel) view.Orbit(orbit?Input.GetAxisRaw("Mouse X")*4:0,orbit?-Input.GetAxisRaw("Mouse Y")*3:0,Input.mouseScrollDelta.y*1.28f);
+
+            Vector3 move=Vector3.ClampMagnitude(view.Forward*Input.GetAxisRaw("Vertical")+view.Right*Input.GetAxisRaw("Horizontal"),1);
+            Vector3 before=pos;
+            MoveRancher(move,dt,Shift && !Input.GetMouseButton(0) && !Panel);
+            if(waypoint.HasValue && place==Place.Ranch && (pos-waypoint.Value).sqrMagnitude<2.25f) waypoint=null;
+            if(move.sqrMagnitude>.01f && cooldown<=0) face=move.normalized;
+
+            Ray ray=cam.ScreenPointToRay(Input.mousePosition);
+            var plane=new Plane(Vector3.up,aiming?-.57f:0);
+            Vector3 aim=plane.Raycast(ray,out float d) ? ray.GetPoint(d) : pos+face;
+            aim.y=0;
+            bool overHud=PointerOnHud() || orbit;
+            target="";
+            if(place==Place.Town) Stroll();
+            if(!Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
+            if(Panel && !Rooms.Inside(place) && (place==Place.Ranch?pos.x>RanchLand.Exit:pos.x< -21.1f) && Mathf.Abs(pos.z)<1.65f)
+            { Interact(false); return; }
+            if(!aiming || place!=Place.Ranch) HideCone();
+            if(place==Place.Ranch)
+            {
+                if(!Panel)
+                {
+                    if(armed) Gun(aim,overHud,dt,move.sqrMagnitude>.01f);
+                    else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
+                    else view.Selection(null);
+                }
+                Wildlife(dt);
+            }
+            if(shopping && pos.z<-.65f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
+            Parcels();
+            view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
+        }
+
+        bool sprinting;
+        void MoveRancher(Vector3 move,float dt,bool fast)
+        {
+            bool careful=aiming || armed && reload>0;
+            sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
+            float speed=4.54f*(careful?gun.walk:sprinting?1.82f:1);
+            // Substep fast travel so even narrow rails stop a sprint on a slow frame.
+            Vector3 delta=move*speed*dt;
+            int n=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.16f));
+            delta/=n;
+            for(int i=0;i<n;i++)
+            {
+                if(!Solid(pos+Vector3.right*delta.x)) pos.x+=delta.x;
+                if(!Solid(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
+            }
+        }
+
+        bool Solid(Vector3 at,bool animal=false,bool ignorePieces=false)
+        {
+            float x=at.x,z=at.z;
+            if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
+            if(place==Place.Town) return MainStreet.Blocked(x,z) ||
+                Mathf.Abs(Mathf.Abs(x)-19.43f)<.31f && Mathf.Abs(z-1.47f)<.31f;
+            if(Mathf.Abs(x)>RanchLand.Edge+.24f || z<RanchLand.South-.24f || z>8.24f ||
+                RanchLand.Shore(x,z)<1.04f) return true;
+            if(x> -7.24f && x< -1.96f && z>1.04f && z<6.45f) return true;
+            if(Mathf.Abs(x+1)<.94f && Mathf.Abs(z-6.48f)<.73f ||
+                Mathf.Abs(x-9)<1.49f && Mathf.Abs(z-5.84f)<.73f ||
+                Mathf.Abs(x+11.82f)<2.12f && Mathf.Abs(z-5.02f)<.34f ||
+                Mathf.Abs(x-13.42f)<.33f && Mathf.Abs(z-1.34f)<.33f ||
+                Mathf.Abs(x+1.21f)<.33f && Mathf.Abs(z-4.92f)<.33f) return true;
+            if(Mathf.Abs(x+9.74f)<1.96f && Mathf.Abs(z-2.1f)<.38f) return true;
+            if(Mathf.Abs(x-10.4f)<1.83f && Mathf.Abs(z-2.83f)<1.18f) return true;
+            if(Mathf.Abs(x-6)<1.05f && Mathf.Abs(z-4.5f)<1.08f) return true;
+            if((at-well).sqrMagnitude<1.17f || (at-crate).sqrMagnitude<.84f) return true;
+            if(Mathf.Abs(z+6.3f)<.23f && Mathf.Abs(x)>.75f && Mathf.Abs(x)<7.22f) return true;
+            if(Mathf.Abs(Mathf.Abs(x)-6.2f)<.24f && z< -2.54f && z> -6.45f) return true;
+            if(Mathf.Abs(z-7.4f)<.26f && Mathf.Abs(x)>1.75f && Mathf.Abs(x)<10.25f) return true;
+            Plot p=state.At(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
+            return p!=null && (p.obstacle==Obstacle.Oak || p.obstacle==Obstacle.Stone ||
+                !Plans.Walkable(p.piece) && (animal || p.piece!=Piece.Gate) &&
+                (!ignorePieces || state.Anchor(p)?.piece is Piece.Barn or Piece.Silo or Piece.Trough ||
+                 Plans.Processor(state.Anchor(p)?.piece??Piece.None)));
+        }
+
+        void Farm(Vector3 aim,bool overHud)
+        {
+            view.Selection(null);
+            if(overHud || drag>=0) return;
+            int ax=Mathf.RoundToInt(aim.x),az=Mathf.RoundToInt(aim.z);
+            Plot p=state.At(ax,az);
+            if(layingPasture && tool==Tool.Saw)
+            {
+                SitePasture(ax,az,Input.GetMouseButtonDown(0)); return;
+            }
+            if(tool==Tool.Saw && state.plan==Piece.Barn && (p==null || p.piece==Piece.None) && !Input.GetKeyDown(KeyCode.X))
+            {
+                SiteBarn(ax,az,Input.GetMouseButtonDown(0));
+                return;
+            }
+            // A tall crop projects over the soil behind it at low camera angles.
+            Ray ray=cam.ScreenPointToRay(Input.mousePosition);
+            float first=float.PositiveInfinity;
+            int cx=Mathf.RoundToInt(pos.x),cz=Mathf.RoundToInt(pos.z);
+            for(int x=cx-3;x<=cx+3;x++)
+            for(int z=cz-3;z<=cz+3;z++)
+            {
+                var candidate=state.At(x,z);
+                if(candidate==null) continue;
+                if(candidate.plant==Plant.None && candidate.obstacle==Obstacle.None && candidate.piece==Piece.None) continue;
+                float height=candidate.piece==Piece.Barn || candidate.piece==Piece.Shed || candidate.piece==Piece.Foundation?2.05f:candidate.piece!=Piece.None ? 1.1f : candidate.obstacle==Obstacle.Oak ? 2.45f :
+                    candidate.obstacle!=Obstacle.None ? .65f :
+                    .18f+candidate.growth*(candidate.plant==Plant.Corn?.31f:.21f);
+                var bounds=new Bounds(RanchView.Spot(candidate)+Vector3.up*height*.5f,new Vector3(.58f,height,.58f));
+                if(bounds.IntersectRay(ray,out float dist) && dist<first)
+                {
+                    first=dist;
+                    p=candidate;
+                }
+            }
+            if(tool==Tool.Water && Input.GetMouseButtonDown(0) &&
+                (RanchLand.AtWater(pos.x,pos.z) && (aim.z>=8.25f || RanchLand.Shore(aim.x,aim.z)<1)
+                || state.well && Vector3.Distance(pos,well)<2.04f && Vector3.Distance(aim,well)<1.12f))
+            {
+                state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); return;
+            }
+            if(p==null) return;
+            Vector3 delta=RanchView.Spot(p)-pos;
+            if(delta.magnitude>2.8f)
+            {
+                if(p.tilled || p.obstacle!=Obstacle.None || p.piece!=Piece.None) target="Move closer";
+                return;
+            }
+            if(!p.Ripe && (tool==Tool.Saw || tool==Tool.Hammer || p.piece!=Piece.None))
+            {
+                Build(p,delta); return;
+            }
+            bool row=Shift;
+            var plan=state.Plan(p,tool,row,Mathf.Abs(delta.z)>=Mathf.Abs(delta.x));
+            plan.RemoveAll(q => Vector3.Distance(pos,RanchView.Spot(q))>2.95f);
+            view.Selection(plan);
+            target=p.Status()+(plan.Count>1?"   /   x"+plan.Count:"");
+            if(state.Winter && p.plant==Plant.Hay && !p.Ripe) target="Hay    /    Dormant until spring";
+            if(p.obstacle!=Obstacle.None)
+            {
+                string need=p.obstacle==Obstacle.Oak?"Axe":p.obstacle==Obstacle.Stone?"Pickaxe":"Scythe";
+                target=need+"    /    "+p.Status();
+            }
+            if(tool==Tool.Hoe && p.tilled && p.plant==Plant.None)
+            {
+                target="Tilled soil    /    Right click to level";
+                if(Input.GetMouseButtonDown(1) && state.Reclaim(p))
+                { view.Refresh(p); view.Swing(); Play("Grass2"); cooldown=.25f; return; }
+            }
+            bool tap=Input.GetMouseButtonDown(0);
+            if(!Input.GetMouseButton(0)) { last=null; return; }
+            if(cooldown>0 || (!tap && p==last && p.obstacle==Obstacle.None)) return;
+            if(plan.Count==0)
+            {
+                if(tap) { Tell(state.Blocked(p,tool)); Play("Cancel2"); }
+                return;
+            }
+            if(delta.sqrMagnitude>.01f) face=delta.normalized;
+            last=p;
+            string fx=p.Ripe?"Bonus3":tool==Tool.Water?"Water10":tool==Tool.Corn || tool==Tool.Beans || tool==Tool.HaySeed?"Grass2":"Impact3";
+            int oldHay=state.hay;
+            bool wasOut=state.Outside;
+            Tool usingTool=tool;
+            foreach(Plot q in plan)
+            {
+                var debris=q.obstacle;
+                if(!state.Work(q,usingTool)) continue;
+                view.Refresh(q);
+                if(debris==Obstacle.None) continue;
+                view.Chips(q,debris);
+                if(q.obstacle==Obstacle.None)
+                {
+                    Tell(debris==Obstacle.Oak?"+3 wood":debris==Obstacle.Stone?"+2 stone":"+1 fiber",1.35f);
+                    fx="Bonus3";
+                }
+            }
+            if(wasOut && !state.Outside) Tell("The pasture changed. The herd is back in the barn.");
+            if(state.hay>oldHay) Tell("Hayloft    +"+(state.hay-oldHay)+" hay    /    "+state.hay+" stored");
+            if(usingTool==Tool.HaySeed) Tell("Water on 3 days, then cut golden hay with the scythe.",4);
+            if(usingTool!=tool) view.Equip(tool,false);
+            Play(fx); view.Swing();
+            cooldown=.33f;
+        }
+
+    }
+}

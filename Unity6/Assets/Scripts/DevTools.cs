@@ -1,0 +1,243 @@
+using System;
+using UnityEngine;
+
+namespace DryCreek
+{
+    public partial class RanchGame
+    {
+        RanchState original;
+        bool sandbox => original!=null;
+        bool devOpen,wasTitle,god,wealth,freeze,instant,freeBuild;
+        int cashBefore;
+        Place returnPlace;
+        Vector3 returnPos,returnFace,oldBarnEntry,oldBarnFace;
+        Vector3? oldWaypoint;
+        string devNote="",previousMessage;
+        readonly Vector3 marketLane=new(8,0,-17);
+
+        void LoadWorld(RanchState next,Place area,Vector3 at,Vector3 direction)
+        {
+            state=next;
+            view.World.gameObject.SetActive(false);
+            view.Dispose(); pickups.Clear();
+            ResetTestPanels();
+            CreateWorld();
+            Change(area,at,direction);
+        }
+
+        void ResetTestPanels()
+        {
+            mapOpen=paused=confirmNew=designing=layingPasture=false;
+            summaryTime=fade=noticeUntil=0;
+            lift=confirmRemove=null; last=null; waypoint=null;
+        }
+
+        void EnterDev()
+        {
+            if(sandbox) { devOpen=true; return; }
+            var copy=Decode(JsonUtility.ToJson(state));
+            if(copy==null) { Tell("Could not create the test copy."); return; }
+            original=state; wasTitle=title; title=false;
+            returnPlace=place; returnPos=pos; returnFace=face; previousMessage=saveMessage;
+            oldBarnEntry=barnEntry; oldBarnFace=barnFace; oldWaypoint=waypoint;
+            if(wasTitle) DemoRanch();
+            else
+            {
+                LoadWorld(copy,returnPlace,returnPos,returnFace);
+                devNote="Testing a temporary copy of your current ranch.";
+            }
+            devOpen=true;
+        }
+
+        void LeaveDev()
+        {
+            if(!sandbox) return;
+            devOpen=god=wealth=freeze=instant=freeBuild=false;
+            LoadWorld(original,returnPlace,returnPos,returnFace);
+            original=null; title=wasTitle;
+            barnEntry=oldBarnEntry; barnFace=oldBarnFace; waypoint=oldWaypoint;
+            saveMessage=previousMessage;
+            if(!title) Tell("Back on your regular ranch.");
+        }
+
+        void Supply(Tool kind,int quantity)
+        {
+            int n=Math.Min(state.Room(kind),quantity-state.Count(kind));
+            if(n>0) state.Add(kind,n);
+            if(state.Count(kind)<quantity) devNote="Backpack full. Store items in the chest, then retry.";
+        }
+
+        void Unlock()
+        {
+            foreach(var tool in new[]{Tool.Hoe,Tool.Water,Tool.Axe,Tool.Pick,Tool.Hammer,Tool.Scythe,Tool.Saw}) Supply(tool,1);
+            state.well=state.expanded=true; state.repairs=state.mending=false;
+            state.damage=0;
+            foreach(var p in state.plots) p.broken=0;
+            state.energy=state.limit=100; state.water=RanchState.Capacity;
+            Supply(Tool.Bench,3); Supply(Tool.Arbor,3);
+        }
+
+        void Stock(bool materials)
+        {
+            if(materials)
+            {
+                foreach(var t in new[]{Tool.Wood,Tool.Stone,Tool.Fiber,Tool.Rounds}) Supply(t,99);
+                state.hay=Math.Max(100,state.hay); state.water=20;
+            }
+            else foreach(var t in new[]{Tool.Corn,Tool.Beans,Tool.HaySeed,Tool.Ear,Tool.Pintos,Tool.Meat,Tool.Milk,Tool.Egg,Tool.Cheese}) Supply(t,20);
+        }
+
+        void DemoRanch()
+        {
+            var sample=RanchState.Start();
+            sample.cash=2500; sample.wood=99; sample.stone=99; sample.fiber=60;
+            sample.minutes=570;
+            foreach(var p in sample.plots)
+                if(p.x>=1 && p.x<=18 && p.z<=-8 && p.z>=-25) p.obstacle=Obstacle.None;
+            void Put(Piece k,int x,int z,int rotation=0,int paint=0)
+            {
+                if(!sample.PlacePiece(k,x,z,rotation,paint)) throw new InvalidOperationException("Demo layout "+k+" at "+x+","+z);
+            }
+            Put(Piece.Barn,2,-12); Put(Piece.Pasture,8,-13);
+            Put(Piece.Dairy,2,-16); Put(Piece.Mill,6,-16); Put(Piece.Cannery,10,-16);
+            sample.wood=99;
+            Put(Piece.Smokehouse,14,-16); Put(Piece.Workshop,15,-12);
+            Put(Piece.Silo,15,-9); Put(Piece.Trough,5,-13);
+            for(int i=1;i<=17;i++) Put(Piece.Gravel,i,-14);
+            for(int i=2;i<12;i++) Put(Piece.Boards,i,-18);
+            foreach(int i in new[]{1,5,9,13,17})
+            {
+                Put(Piece.Lantern,i,-15); Put(Piece.Flowers,i,-16,0,1+i%4);
+            }
+            for(int i=0;i<5;i++)
+            {
+                var a=sample.BuyAnimal(i<2);
+                a.caredDays=i==1?1:4; a.ready=a.Adult?2:0;
+            }
+            sample.ToggleGrazing(); sample.FillTrough(sample.At(5,-13));
+            sample.Add(Tool.Bench,1); sample.Add(Tool.Arbor,1);
+            Put(Piece.Bench,2,-13); Put(Piece.Arbor,7,-13);
+            sample.Add(Tool.Milk,4); sample.Add(Tool.Ear,4);
+            sample.StartOrder(sample.At(2,-16),Tool.Cheese,1);
+            sample.StartOrder(sample.At(6,-16),Tool.Meal,1);
+            sample.At(6,-16).finish=sample.Now;
+            sample.expanded=sample.well=true;
+            sample.selected=0;
+            LoadWorld(sample,Place.Ranch,marketLane,Vector3.back);
+            devNote="Demo ranch loaded. The mill has a finished order. Press F2 to play.";
+            Unlock(); Stock(true); Stock(false); cashBefore=state.cash;
+            view.Equip(tool,false);
+        }
+
+        void FinishOrders()
+        {
+            foreach(var p in state.plots) if(p.output!=Tool.None) p.finish=state.Now;
+            if(state.cellar.output!=Tool.None) state.cellar.finish=state.Now;
+        }
+
+        void ApplyDev()
+        {
+            if(god)
+            {
+                state.health=10; state.energy=state.limit=100;
+                state.loaded=6; state.water=20; reload=0;
+            }
+            if(wealth) state.cash=999999;
+            if(instant && station!=null && station.output!=Tool.None) station.finish=state.Now;
+            state.freedom=freeBuild;
+        }
+
+        void DevAdvance(int minutes)
+        {
+            float until=state.minutes+minutes;
+            if(until>=1560)
+            {
+                state.Dawn(false);
+                until=Mathf.Max(360,until-1440);
+                ResetAnimals(); view.NewDay(state);
+                Change(Place.Cabin,Bedside,Vector3.back);
+            }
+            state.minutes=until;
+            devNote=state.Season+"   "+state.SeasonDay+"   /   Day "+state.day+"   /   "+Clock();
+            view.Draw(state,pos,face,false,false,0);
+        }
+
+        void DevPanel()
+        {
+            float x=Width/2-452,y=Height/2-306;
+            Fill(new Rect(0,0,Width,Height),new Color(.05f,.03f,.02f,.53f));
+            Frame(x,y,904,612);
+            Text(x+27,y+16,440,"Developer tools",29,Gold,true);
+            Text(x+428,y+22,448,state.Season+"  "+state.SeasonDay+"     /     Day "+state.day+"     /     "+Clock()+"     /     $"+state.cash,17,Ivory,false,TextAnchor.MiddleRight);
+            Text(x+27,y+63,862,"TEST RANCH     •     Saving is off. Leaving test mode discards all changes made here.",16,Ocean,true);
+            bool Key(int col,int row,string text,string suffix="") =>
+                Button(new(x+26+col*286,y+112+row*54,277,45),text,suffix);
+            string Flag(bool on) => on?"ON":"OFF";
+            if(Key(0,0,"God mode",Flag(god))) god=!god;
+            if(Key(1,0,"Infinite money",Flag(wealth)))
+            {
+                if(!wealth) cashBefore=state.cash;
+                else state.cash=cashBefore;
+                wealth=!wealth;
+            }
+            if(Key(2,0,"Unlimited building",Flag(freeBuild)))
+            {
+                freeBuild=!freeBuild;
+                devNote=freeBuild?"Build for free with B. Reclaim clears items without a refund.":"Regular material costs restored.";
+            }
+            if(Key(0,1,"Freeze clock",Flag(freeze))) freeze=!freeze;
+            if(Key(1,1,"Instant production",Flag(instant))) { instant=!instant; if(instant) FinishOrders(); }
+            if(Key(2,1,"Unlock all upgrades","›"))
+            {
+                devNote="Tools, furniture kits, well, farmhouse and cellar unlocked. All plans available.";
+                Unlock(); view.NewDay(state); view.RefreshHouse(); view.Show(place,pos,face);
+            }
+            if(Key(0,2,"Advance 1 hour","+1 h")) DevAdvance(60);
+            if(Key(1,2,"Advance 6 hours","+6 h")) DevAdvance(360);
+            if(Key(2,2,"Next morning","6 AM")) DevAdvance(1800-(int)state.minutes);
+            if(Key(0,3,"Next season","›"))
+            {
+                for(int n=8-state.SeasonDay;n>0;n--) DevAdvance(1800-(int)state.minutes);
+            }
+            if(Key(1,3,"Finish all orders","›")) { FinishOrders(); devNote="All orders are ready to collect."; }
+            if(Key(2,3,"Grow all crops","›"))
+            {
+                foreach(var p in state.plots) if(p.plant!=Plant.None) { p.growth=p.Days; p.dry=0; view.Refresh(p); }
+                devNote="All planted crops are ripe.";
+            }
+            if(Key(0,4,"Materials, hay & ammo","+")) { devNote="Supplies restocked."; Stock(true); }
+            if(Key(1,4,"Seeds & ingredients","+")) { devNote="Seeds and ingredients restocked."; Stock(false); }
+            if(Key(2,4,"Fill barn & mature herd","›"))
+            {
+                if(state.Barn==null) devNote="Build a barn first, or load the demo ranch.";
+                else
+                {
+                    int balance=state.cash; state.cash=10000;
+                    for(int i=0;i<6;i++)
+                    {
+                        var a=state.InPen(i)??state.BuyAnimal(i<3,i);
+                        a.caredDays=5; a.fed=a.watered=a.petted=true; a.condition=a.affection=5; a.ready+=2;
+                    }
+                    state.cash=balance; devNote="Herd mature, fed, watered and ready to gather.";
+                }
+            }
+            if(Key(0,5,"Clear nearby debris","9 × 9"))
+            {
+                if(place!=Place.Ranch) devNote="Go outside on the ranch first.";
+                else
+                {
+                    foreach(var p in state.plots)
+                        if(Mathf.Abs(p.x-pos.x)<=4.5f && Mathf.Abs(p.z-pos.z)<=4.5f && p.obstacle!=Obstacle.None)
+                        { p.hits=0; p.obstacle=Obstacle.None; view.Refresh(p); }
+                    state.FindPastures(); devNote="Nearby debris cleared. Crops and structures preserved.";
+                }
+            }
+            if(Key(1,5,"Back to farmhouse","›")) { Change(Place.Ranch,Vector3.zero,Vector3.back); devNote="Home on the ranch."; }
+            if(Key(2,5,"Reset to demo ranch","›")) DemoRanch();
+            Center(y+451,devNote,15,Gold);
+            Center(y+484,"God mode restores health, stamina, water and ammo. The panel pauses play.",15,Muted);
+            if(Button(new(x+26,y+535,418,49),wasTitle?"Discard test and return to title":"Discard test and resume ranch","›")) { LeaveDev(); return; }
+            if(Button(new(x+457,y+535,417,49),"Play test ranch","F2")) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
+        }
+    }
+}

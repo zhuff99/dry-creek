@@ -1,0 +1,315 @@
+using System;
+using DryCreek;
+
+static class StateChecks
+{
+    static int count;
+    static void Check(bool condition, string label)
+    {
+        if (!condition) throw new Exception(label);
+        Console.WriteLine("PASS  " + label);
+        count++;
+    }
+
+    public static void Main()
+    {
+        var s = RanchState.Start(false);
+        Plot p = s.At(3, -4);
+        Check(s.water == 20 && s.cash == 150 && s.day == 1, "Fresh ranch");
+        foreach (var a in s.Plan(p, Tool.Corn, true, true)) s.Work(a, Tool.Corn);
+        Check(s.cornSeed == 9 && s.energy == 100, "Three seeds, no stamina");
+        Check(!s.Work(p, Tool.Beans) && s.beanSeed == 12, "Occupied plot");
+        s.water = 2;
+        foreach (var a in s.Plan(p, Tool.Water, true, true)) s.Work(a, Tool.Water);
+        Check(s.water == 0 && p.wet && s.energy == 98 && s.limit == 99.5f, "Partial row and stamina");
+        s.Tick(2, false);
+        Check(s.energy == s.limit, "Rest respects fatigue");
+        var missed = s.At(4, -4);
+        s.Dawn(false);
+        Check(!p.wet && p.growth == 1 && missed.dry == 1, "Watered growth");
+        s.Dawn(false);
+        Check(missed.Thirsty && !p.Thirsty, "Drought warning");
+        s.Dawn(false);
+        Check(missed.plant == Plant.None && missed.tilled && p.Thirsty, "Withering");
+        s.water = 20;
+        for (int i = 0; i < 3; i++) { s.Work(p, Tool.Water); s.Dawn(false); }
+        Check(p.Ripe && p.dry == 0, "Rescue on last day");
+        s.Dawn(false);
+        Check(s.Work(p, Tool.Hoe) && !p.Ripe && s.corn > 0, "Ripe crop waits and harvest overrides the tool");
+        var beans = s.At(-5,-2);
+        s.Work(beans, Tool.Water);
+        Check(s.beans >= 2 && beans.growth == 1 && beans.plant == Plant.Beans, "Bean regrowth");
+        int total = s.Value;
+        Check(s.Ship() == total && s.Ship() == 0 && s.cash == 150, "Ship exactly once");
+        s.Dawn(false);
+        Check(s.cash == 150 + total && s.shipment == 0, "Overnight payment");
+        var rock = s.At(8,-3);
+        Check(!s.Work(rock, Tool.Pick) && s.Buy(3) && !s.Buy(3), "Tool ownership");
+        s.Work(rock, Tool.Pick);
+        Check(rock.hits == 1 && s.stone == 0, "First hit");
+        s.Work(rock, Tool.Pick);
+        Check(s.stone == 2 && s.Work(rock, Tool.Hoe), "Clear and reclaim");
+        s.cash = 250;
+        Check(!s.Buy(6), "Materials required for well");
+        s.wood = 8; s.stone = 10;
+        Check(s.Buy(6) && !s.well && s.wood == 0 && s.cash == 0, "Pay for repairs");
+        s.cash = 200;
+        s.Dawn(true);
+        Check(s.cash == 180 && s.well && s.health == 10, "Pass out and finish repairs");
+        Check(s.Plan(null, Tool.Hoe, true, true).Count == 0, "Protected land");
+        var raw=s.At(-3,-5);
+        var row=s.Plan(raw,Tool.Hoe,true,true);
+        foreach(var plot in row) s.Work(plot,Tool.Hoe);
+        Check(row.Count == 3 && raw.tilled && s.energy == 91, "Break new ground in rows");
+        s.beanSeed=1;
+        Check(s.Plan(raw,Tool.Beans,true,true).Count==1,"One seed limits row");
+        Check(s.At(0,-3)==null && s.At(2,-6)==null, "Lane and fences protected");
+        Check(s.plots.TrueForAll(plot => s.At(plot.x,plot.z)==plot), "Plot coordinates unique");
+        var ranch=Frontier.Landscape();
+        Check(ranch.points.Count>30000 && ranch.points.Count==ranch.colors.Count*3, "Ranch triangle colors");
+        Check(ranch.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z) && !float.IsInfinity(v.X+v.Y+v.Z)), "Finite ranch geometry");
+        Check(s.plots.TrueForAll(plot => {
+            var model = FarmModels.Tile(plot);
+            return model.points.Count==model.colors.Count*3 && (!plot.tilled || model.points.Count>0);
+        }), "Field mesh coverage");
+        var home=RanchState.Start(false);
+        Check(!home.CanSleep && !Rooms.Blocked(Place.Cabin,-1.79f,1.23f) && Rooms.Blocked(Place.Cabin,-3.72f,1.43f),"Bed and wake point");
+        home.minutes=1200;
+        Check(home.CanSleep && !RanchState.Open(Place.Store,home.minutes),"Bedtime and closing");
+        home.minutes=1560;
+        Check(!home.CanSleep && RanchState.Open(Place.Store,360) && !RanchState.Open(Place.Workshop,479) &&
+            RanchState.Open(Place.Workshop,480) && !RanchState.Open(Place.Workshop,1080),"Business hours and pass out");
+        foreach(Place area in new[]{Place.Cabin,Place.Store,Place.Workshop})
+        {
+            var model=area==Place.Cabin?Rooms.Cabin():Rooms.Shop(area==Place.Workshop);
+            Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f),area+" mesh and doorway");
+            for(int z=-28;z<=0;z++) if(Rooms.Blocked(area,0,z/10f)) throw new Exception("Blocked entry "+area);
+        }
+        var street=MainStreet.Street();
+        Check(street.points.Count>10000 && street.points.Count==street.colors.Count*3,"Town mesh");
+        for(int i=0;i<5;i++) Check(MainStreet.NearestDoor(MainStreet.Door(i))==i && !MainStreet.Blocked(MainStreet.Door(i),2.6f),"Town porch "+i);
+        Check(home.Move(2,26,5) && home.bag[26].count==5 && home.cornSeed==12,"Split stack");
+        Check(!home.Move(26,0,3) && home.Move(26,0,5) && home.Own(Tool.Hoe),"Tool swap without partial overwrite");
+        Check(home.Move(0,2,5) && home.bag[2].count==12,"Merge stacks");
+        home.wood=9;
+        Check(home.Sell(0,false)==4 && home.wood==8 && home.Sell(0,true,true)==32 && home.shipment==32 && home.cash==154,"Sell or ship materials");
+        home.cash=500;
+        Check(home.Buy(7) && home.Buy(8) && !home.Buy(8),"Buy building tools once");
+        home.wood=12;
+        var plotSite=home.At(1,-5);
+        Check(!home.Construct(home.At(2,-4)) && home.Construct(plotSite) && home.wood==10 && !home.Construct(plotSite),"Protected and occupied tiles");
+        home.Strike(plotSite); home.Strike(null); home.Strike(null);
+        Check(home.Mend(plotSite) && home.Mend(null) && home.TotalDamage==1 && home.wood==8,"Manual repairs");
+        home.Dawn(false);
+        Check(home.energy==95 && home.limit==95,"Cabin damage affects rest");
+        Check(home.Dismantle(plotSite) && home.wood==10 && plotSite.piece==Piece.None,"Reclaim wood");
+        home.plan=Piece.Gate;
+        Check(home.Construct(plotSite) && FarmModels.Tile(plotSite,home).points.Count>0,"Gate built");
+        home.Strike(plotSite); home.Strike(plotSite); home.Strike(plotSite);
+        Check(plotSite.piece==Piece.None && plotSite.broken==0,"Barrier destroyed");
+        Check(home.Buy(9) && !home.Buy(9),"Order overnight mending");
+        home.Dawn(false);
+        Check(home.damage==0 && home.energy==100 && !home.mending,"Restore cabin");
+        var imported=GodotRanch.Read(@"{""version"":1,""day"":5,""state"":{
+          ""money"":99,""inventory"":[null,{""item"":""watering_can"",""charge"":14},{""item"":""axe""}],
+          ""ground_items"":{""res://scenes/world/farm.tscn"":[{""item"":""wood"",""count"":2}]},
+          ""farm"":{""plots"":{""11,18"":{""crop"":""beans"",""days_grown"":2,""dry_days"":1}},
+          ""built"":{""15,20"":""gate""},""built_damage"":{""15,20"":2}},""works"":[""well""]}}");
+        Check(imported.day==5 && imported.cash==99 && imported.bag[1].item==Tool.Water && imported.bag[2].item==Tool.Axe && imported.water==14 && imported.well,"Godot morning and inventory");
+        Check(imported.At(-2,-3).plant==Plant.Beans && imported.At(-2,-3).growth==2 && imported.At(-2,-3).dry==1,"Godot crop mapping");
+        Check(imported.At(2,-5).piece==Piece.Gate && imported.TotalDamage==2,"Godot building mapping");
+        Check(imported.drops.Count==1 && imported.drops[0].stack.count==2,"Godot ground inventory");
+        Check(imported.Transfer(2,true,false) && !imported.Own(Tool.Axe) && imported.ShopError(2)=="Already purchased","Stored tools prevent duplicate purchases");
+        Check(imported.Transfer(0,false,false) && imported.Own(Tool.Axe),"Withdraw tool");
+        var big=RanchState.Start();
+        Check(big.plots.Count>1800 && big.plots.TrueForAll(t=>big.At(t.x,t.z)==t),"Expanded unique field");
+        Check(big.Own(Tool.Axe) && big.Own(Tool.Pick) && big.Own(Tool.Scythe) && big.Own(Tool.Saw),"Starter tools");
+        int tiles=big.plots.Count;
+        int wild=big.plots.FindAll(t=>t.obstacle!=Obstacle.None).Count;
+        Console.WriteLine("Plots "+tiles+" / debris "+wild);
+        Check(wild>340 && wild<tiles/2,"Clearable wilderness and open space");
+        Check(big.At(-16,-25)==null && big.At(1,-17)==null && big.At(0,-35)==null && big.At(29,0)==null,"Water and travel lanes");
+        Check(RanchLand.AtWater(-11,-25) && !RanchLand.AtWater(0,-25),"Pond refill");
+        var oak=big.plots.Find(t=>t.z<-18 && t.obstacle==Obstacle.Oak);
+        Check(!big.Work(oak,Tool.Pick) && big.Work(oak,Tool.Axe) && big.Work(oak,Tool.Axe) && big.Work(oak,Tool.Axe),"Clear new grove");
+        Check(big.wood==3 && big.Work(oak,Tool.Hoe) && !big.OpenGround(oak.x,oak.z) && big.Reclaim(oak),"Restore a field to bare ground");
+        Check(big.Construct(oak) && big.Dismantle(oak) && big.Work(oak,Tool.Hoe) && big.Work(oak,Tool.Beans) && !big.Reclaim(oak),"Build or farm on reclaimed ground");
+        big.ExpandRanch();
+        Check(big.plots.Count==tiles && big.At(oak.x,oak.z).plant==Plant.Beans && big.Count(Tool.Axe)==1,"Migration never regenerates cleared plots or duplicates tools");
+        Check(!big.OpenGround(-1,-13,3,3),"Multi-tile footprint respects paths");
+        var prior=RanchState.Start(false);
+        prior.Work(prior.At(2,-5),Tool.Hoe);
+        prior.ExpandRanch();
+        Check(prior.plots.Count==tiles && prior.At(2,-5).tilled && prior.At(10,-7).obstacle==Obstacle.Oak,"Upgrade from Homestead");
+        big.plan=Piece.Shed; big.wood=24;
+        var shed=big.At(1,-3);
+        Check(!big.Construct(shed) && big.wood==24,"Cannot build over worked land");
+        shed=big.At(1,-8);
+        Check(big.Construct(shed) && big.wood==12 && big.At(2,-7).piece==Piece.Foundation,"Pay for 2x2 shed");
+        Check(!big.Work(big.At(2,-7),Tool.Hoe) && !big.Construct(big.At(2,-8)),"Entire building footprint is reserved");
+        big.Strike(big.At(2,-7));
+        Check(big.Dismantle(big.At(2,-8)) && big.wood==23 && big.OpenGround(1,-8,2,2),"Remove shed from any corner");
+        Check(big.Construct(shed),"Rebuild shed");
+        for(int i=0;i<3;i++) big.Strike(big.At(2,-7));
+        Check(big.OpenGround(1,-8,2,2),"Raid damage releases occupied land");
+        var farm=RanchState.Start();
+        var recommended=farm.SuggestedSite();
+        var gateSite=farm.SuggestedGate(out int toClear);
+        int toRemove=0;
+        for(int x=gateSite.x-3;x<=gateSite.x+3;x++)
+        for(int z=gateSite.z;z<=gateSite.z+5;z++) if(farm.At(x,z).obstacle!=Obstacle.None) toRemove++;
+        Check(toRemove==toClear,"Map counts obstacles inside a proposed pasture");
+        Check(recommended!=null && farm.OpenGround(recommended.x,recommended.z,5,4),"Suggested barn site");
+        farm.cash=500; farm.wood=18; farm.stone=5; farm.plan=Piece.Barn;
+        var site=farm.At(2,-16);
+        for(int x=2;x<7;x++)
+        for(int z=-16;z< -12;z++) farm.At(x,z).obstacle=Obstacle.None;
+        Check(farm.BuyAnimal(true)==null && farm.cash==500,"No cattle without barn");
+        Check(!farm.Construct(site) && farm.wood==18,"Barn needs stone");
+        farm.stone=6; farm.At(6,-13).obstacle=Obstacle.Stone;
+        Check(!farm.Construct(site) && farm.stone==6,"Block occupied back corner");
+        farm.At(6,-13).obstacle=Obstacle.None;
+        Check(farm.Construct(site) && farm.wood==0 && farm.stone==0 && farm.ValidBarn(),"Pay exact barn materials");
+        Check(farm.Anchor(farm.At(6,-13))==site && !farm.OpenGround(4,-15),"Entire barn footprint reserved");
+        Check(farm.Dismantle(farm.At(6,-13)) && farm.wood==18 && farm.stone==6 && farm.OpenGround(2,-16,5,4),"Reclaim empty barn");
+        farm.Construct(site);
+        farm.cash=24;
+        Check(farm.BuyAnimal(false)==null && farm.cash==24,"No overdraw");
+        farm.cash=500;
+        var calf=farm.BuyAnimal(true); var chick=farm.BuyAnimal(false);
+        Check(!farm.Rename(calf,"  ") && !farm.Rename(chick,"<b>") && farm.Rename(calf," Rosie ") && calf.name=="Rosie","Naming animals");
+        Check(farm.BuyAnimal(true,0)==null && farm.BuyAnimal(true,5)==null,"Reject occupied and wrong pens");
+        Check(farm.cash==410 && !farm.Dismantle(site),"Animals protect occupied barn");
+        for(int i=0;i<4;i++) farm.Strike(farm.At(6,-13));
+        Check(farm.Barn==site && site.broken==2 && farm.ValidBarn(),"Raid cannot delete livestock");
+        farm.fiber=1; farm.water=1;
+        Check(farm.Tend(true)==1 && farm.Tend(true)==0 && farm.Tend(false)==1 && farm.Hungry==1,"Limited feed and water");
+        farm.Dawn(false);
+        Check(calf.caredDays==1 && chick.caredDays==0 && chick.condition==2,"Neglect lowers condition and pauses growth");
+        farm.fiber=20; farm.water=20;
+        for(int d=0;d<2;d++)
+        {
+            Check(farm.Tend(true)==2 && farm.Tend(false)==2 && farm.Tend(true)==0 && farm.Tend(false)==0,"Daily care exactly once");
+            Check(farm.Pet(chick) && !farm.Pet(chick),"Pet once a day");
+            farm.Dawn(false);
+        }
+        Check(calf.Adult && chick.Adult && calf.ready==1 && chick.ready==1,"Milk and eggs after growth");
+        Check(!farm.SellAnimal(calf),"Collect before sale");
+        var pack=farm.bag; farm.bag=new Stack[27];
+        for(int i=0;i<27;i++) farm.bag[i]=new Stack(Tool.Fiber,99);
+        Check(farm.CollectProduce()==0 && calf.ready==1,"Full backpack keeps produce safe");
+        farm.bag=pack;
+        Check(farm.CollectProduce()==2 && farm.CollectProduce()==0 && farm.Value==34,"Collect once");
+        Check(farm.Ship()==34 && farm.Ship()==0,"Milk and eggs ship once");
+        farm.Dawn(false);
+        Check(farm.cash==444 && calf.ready==0 && chick.ready==0,"Pay and pause production");
+        Check(farm.BuyAnimal(true)!=null && farm.BuyAnimal(true)!=null && farm.BuyAnimal(true)==null,"Cattle capacity");
+        Check(farm.BuyAnimal(false)!=null && farm.BuyAnimal(false)!=null && farm.BuyAnimal(false)==null,"Roost capacity");
+        Check(farm.SellAnimal(calf) && !farm.SellAnimal(calf) && farm.BuyAnimal(true).pen==0,"Animal sale frees pen");
+        Check(Rooms.Inside(Place.Barn) && !Rooms.Blocked(Place.Barn,0,-4.3f) && Rooms.Blocked(Place.Barn,-2,0),"Barn aisle and doorway");
+        Check(BarnModels.Outside(0).points.Count>1000 && BarnModels.Interior().points.Count>1000,"Barn meshes");
+        for(int x=7;x<14;x++)
+        for(int z=-24;z<=-19;z++) farm.At(x,z).obstacle=Obstacle.None;
+        farm.wood=22;
+        Check(!farm.BuildPasture(10,-24) && farm.wood==22,"Pasture material check");
+        farm.wood=23;
+        var corner=farm.At(7,-24);
+        corner.tilled=true;
+        Check(!farm.BuildPasture(10,-24) && farm.wood==23,"Protect existing field");
+        corner.tilled=false;
+        Check(farm.BuildPasture(10,-24) && farm.wood==0 && farm.pastures.Count==1,"Build enclosed field");
+        var pastureGate=farm.At(10,-24);
+        Check(farm.FieldAt(pastureGate).ground.Count==20 && farm.Hungry==6,"Pasture capacity");
+        int stockpile=farm.fiber;
+        farm.ToggleGrazing(pastureGate);
+        Check(farm.Outside && farm.Hungry==0 && farm.Thirsty==6 && farm.fiber==stockpile,"Grazing replaces feed only");
+        farm.ToggleGrazing(); farm.ToggleGrazing();
+        Check(farm.grazing.Fresh(farm.day)==14 && farm.Tend(true)==0,"No double feeding on recall");
+        farm.minutes=1080;
+        Check(!farm.Outside && farm.turnout,"Dusk recall");
+        farm.Dawn(false);
+        Check(farm.Outside && farm.grazing.Fresh(farm.day)==8,"Daily turnout");
+        farm.Dawn(false);
+        Check(farm.grazing.Fresh(farm.day)==8,"Cut grass regrows on second morning");
+        Check(farm.Dismantle(corner) && !farm.Outside && farm.pastures.Count==0 && farm.wood==1,"Missing corner recalls animals and refunds one post");
+        farm.plan=Piece.Fence; farm.wood=3;
+        Check(farm.Construct(corner) && farm.pastures.Count==1,"Manual fence repair restores pasture");
+        farm.ToggleGrazing();
+        for(int i=0;i<3;i++) farm.Strike(pastureGate);
+        Check(!farm.Outside && farm.pastures.Count==0,"Broken gate ends turnout");
+        farm.plan=Piece.Gate; farm.wood=3;
+        Check(farm.Construct(pastureGate) && farm.pastures.Count==1,"Manual gate supported");
+        farm.day=18; farm.water=20; farm.cash=16;
+        var grass=farm.At(8,-26);
+        grass.obstacle=Obstacle.None;
+        Check(farm.Buy(10) && farm.cash==12 && farm.Work(grass,Tool.Hoe) && farm.Work(grass,Tool.HaySeed) &&
+            !farm.Own(Tool.HaySeed),"Buy and sow hay");
+        for(int i=0;i<3;i++) { farm.Work(grass,Tool.Water); farm.Dawn(false); }
+        Check(grass.Ripe && !farm.Work(grass,Tool.Water) && farm.Work(grass,Tool.Scythe) && farm.hay==4 &&
+            !farm.Work(grass,Tool.Scythe),"Scythe sends four portions to loft once");
+        farm.Buy(10); farm.Work(grass,Tool.HaySeed); farm.Work(grass,Tool.Water);
+        farm.ToggleGrazing(); farm.Dawn(false);
+        Check(farm.Winter && !farm.Outside && farm.Hungry==6 && farm.WinterNeed==42,"First frost suspends turnout");
+        farm.fiber=1;
+        Check(farm.Tend(true)==5 && farm.hay==0 && farm.fiber==0 && farm.Hungry==1 && farm.WinterNeed==37,"Partial winter ration plus fiber");
+        for(int i=0;i<7;i++) farm.Dawn(false);
+        Check(farm.Season=="Spring" && farm.Outside && grass.growth==1 && grass.dry==0,"Dormant hay and spring turnout");
+        var town=RanchState.Start();
+        foreach(var tile in town.plots) tile.obstacle=Obstacle.None;
+        town.wood=99; town.stone=99; town.fiber=30;
+        Check(town.PlacePiece(Piece.Dairy,4,-16,1,3) && town.wood==89 && town.stone==95,"Dairy material cost");
+        var milkHouse=town.At(4,-16);
+        Check(town.Anchor(town.At(5,-14))==milkHouse && town.ValidConstruction(),"Rotated footprint");
+        Check(!town.PlacePiece(Piece.Mill,5,-14,0) && town.wood==89,"Overlap blocked without payment");
+        town.Add(Tool.Milk,5);
+        Check(!town.StartOrder(milkHouse,Tool.Butter,6) && !town.StartOrder(milkHouse,Tool.Meal,1) &&
+            town.StartOrder(milkHouse,Tool.Cheese,2) && town.Count(Tool.Milk)==1,"Recipe and batch limits");
+        Check(!town.StartOrder(milkHouse,Tool.Butter,1) && !town.Dismantle(milkHouse) && !town.Collect(milkHouse),"Protect active order");
+        Check(!town.PlacePiece(Piece.Dairy,0,-16,0,0,milkHouse) && milkHouse.batch==2,"Invalid move is atomic");
+        Check(town.PlacePiece(Piece.Dairy,5,-15,0,0,milkHouse) && town.ValidConstruction(),"Move across own footprint");
+        var moved=town.At(5,-15);
+        Check(moved.batch==2 && moved.paint==3 && town.Remaining(moved)==480 && milkHouse.piece==Piece.None,"Move retains paint and timer");
+        town.minutes+=479;
+        Check(!town.Collect(moved),"No early collection");
+        town.minutes++;
+        var stock=town.bag; town.bag=new Stack[27];
+        for(int i=0;i<27;i++) town.bag[i]=new Stack(Tool.Fiber,99);
+        Check(!town.Collect(moved) && town.Ready(moved),"Full bag retains finished products");
+        town.bag=stock;
+        Check(town.Collect(moved) && !town.Collect(moved) && town.Count(Tool.Cheese)==2,"Order pays once");
+        Check(town.UpgradeHouse() && !town.UpgradeHouse() && town.StartOrder(town.cellar,Tool.Aged,1),"Cellar upgrade and cheese aging");
+        town.Dawn(false);
+        Check(town.Remaining(town.cellar)==480 && !town.Collect(town.cellar),"Overnight production follows clock");
+        town.minutes+=480;
+        Check(town.Collect(town.cellar) && town.Ship()==248 && town.Ship()==0,"Aged cheese, milk and cheese shipment");
+        Check(town.Dismantle(town.At(7,-14)) && town.OpenGround(5,-15,3,2),"Reclaim via rear corner");
+        Check(town.PlacePiece(Piece.Barn,2,-16,1) && town.ValidBarn() && town.Anchor(town.At(5,-12))==town.Barn,"Barn turned 90 degrees");
+        town.BuyAnimal(false);
+        Check(town.PlacePiece(Piece.Barn,3,-16,2,0,town.Barn) && town.ValidBarn() && town.herd.Count==1,"Relocate occupied barn");
+        Check(town.PlacePiece(Piece.Silo,8,-16,0) && town.PlacePiece(Piece.Trough,10,-16,1),"Build automated supplies");
+        town.hay=4;
+        var tub=town.At(10,-16);
+        Check(town.FillTrough(tub)==20 && tub.stored==19 && town.water==0,"Refill and water instantly");
+        town.Dawn(false);
+        Check(town.hay==3 && town.Hungry==0 && town.Thirsty==0 && tub.stored==18,"Automatic dawn chores");
+        Check(town.PlacePiece(Piece.Workshop,12,-16,0) && town.StartOrder(town.At(12,-16),Tool.Bench,1),"Start furniture");
+        town.minutes+=120;
+        Check(town.Collect(town.At(12,-16)) && town.Ship()==0 && town.PlacePiece(Piece.Bench,15,-16,3) &&
+            town.Count(Tool.Bench)==0 && town.Dismantle(town.At(15,-16)) && town.Own(Tool.Bench),"Furniture placement, recovery, shipping exclusion");
+        foreach(var r in Recipe.All)
+        {
+            var test=RanchState.Start();
+            test.expanded=true; test.wood=30; test.stone=20;
+            var work=r.station==Piece.Cellar?test.cellar:test.At(2,-16);
+            if(work!=test.cellar) work.piece=r.station;
+            test.Add(r.input,r.amount);
+            if(r.second>0) test.Add(r.extra,r.second);
+            Check(test.StartOrder(work,r.product,1) && !test.Ready(work),"Start "+r.product);
+            test.minutes+=r.minutes;
+            Check(test.Collect(work) && test.Count(r.product)==1 && RanchState.Price(r.product)>0,"Finish "+r.product);
+        }
+        for(Piece k=Piece.Dairy;k<=Piece.Arbor;k++)
+            Check(FarmModels.Tile(new Plot{piece=k,turn=1,paint=2}).points.Count>0,"Model "+k);
+        Console.WriteLine(count + " checks passed.");
+    }
+}

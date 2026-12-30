@@ -1,0 +1,11 @@
+{
+    "reach": 11.0,
+    "snap": 16.0,
+    "steady": 1.5,
+    "moving": 9.0,
+    "settle": 0.6,
+    "recoil": 7.0,
+    "walk": 0.45,
+    "interval": 0.45,
+    "load": 0.4
+}
