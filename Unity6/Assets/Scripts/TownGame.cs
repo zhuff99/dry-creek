@@ -121,7 +121,8 @@ namespace DryCreek
         void Visit(int lot)
         {
             var kind=Town.Lots[lot].kind; visiting=view.visiting=lot;
-            Door(kind==Kind.Store?Place.Store:kind==Kind.Carpenter?Place.Workshop:kind==Kind.Smithy?Place.Smithy:Place.Indoors,new(0,0,-2.77f),Vector3.forward);
+            var into=kind==Kind.Store?Place.Store:kind==Kind.Carpenter?Place.Workshop:kind==Kind.Smithy?Place.Smithy:Place.Indoors; if(into==Place.Indoors) Rooms.Enter(lot);
+            Door(into,new(0,0,-2.77f-Rooms.Deep(into)),Vector3.forward);
             if(place==Place.Indoors && Town.Lots[lot].Home && Shut(lot)=="") Tell(greetings[lot%greetings.Length],3);
         }
         static readonly string[] greetings={"\"It's open! Wipe your boots.\"","\"Come in, come in. Mind the cat.\"","\"Door's open, neighbor.\"","\"Well, look who it is. Come on in.\""};

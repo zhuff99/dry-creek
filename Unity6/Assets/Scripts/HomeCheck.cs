@@ -94,18 +94,18 @@ namespace DryCreek
                     break;
                 case 87: ScreenCapture.CaptureScreenshot("store.png"); break;
                 case 89:
-                    Use(0,0);
+                    Use(0,Rooms.Deep(place));
                     Require(shopping && state.Buy(0) && state.cornSeed==13,"store purchase"); break;
                 case 100: ScreenCapture.CaptureScreenshot("trading.png"); break;
                 case 102:
-                    ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"store return");
+                    ClosePanels(); Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"store return");
                     UseDoor(Town.Index(Kind.Carpenter)); Require(place==Place.Workshop,"carpenter entry");
-                    Use(0,0); state.damage=3;
+                    Use(0,Rooms.Deep(place)); state.damage=3;
                     Require(shopping && state.Buy(9),"book repair");
                     ClosePanels(); break;
                 case 113: ScreenCapture.CaptureScreenshot("workshop.png"); break;
                 case 115:
-                    Use(0,-2.7f); Require(InTown,"carpenter return");
+                    Use(0,-2.7f-Rooms.Deep(place)); Require(InTown,"carpenter return");
                     Change(Place.Ranch,new(29,0,0),Vector3.left);
                     Drop(state.Take(2,4),pos,true); Parcels();
                     Require(state.cornSeed==9 && state.drops.Count==1,"drop");
@@ -439,7 +439,7 @@ namespace DryCreek
                     Require(state.Collect(state.At(4,-22)),"dev finish all");
                     Change(Place.Cabin,Bedside,Vector3.back);
                     Use(-1.63f,-.39f); Require(place==Place.Cellar,"cellar hatch");
-                    Use(0,0);
+                    Use(0,Rooms.Deep(place));
                     Require(station==state.cellar && state.StartOrder(station,Tool.Aged,1),"cellar order");
                     ClosePanels(); break;
                 case 422: ScreenCapture.CaptureScreenshot("cellar.png"); break;
@@ -538,8 +538,8 @@ namespace DryCreek
                     // Ruth's forge, and a giant brought down with what she makes.
                     int purse=state.cash; state.cash=600; state.wood=60; state.stone=60; state.minutes=660;
                     UseDoor(Town.Index(Kind.Smithy)); Require(place==Place.Smithy,"blacksmith entry");
-                    Use(0,.1f); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
-                    ClosePanels(); Use(0,-2.7f); Require(InTown && !Solid(pos),"blacksmith return");
+                    Use(0,.1f+Rooms.Deep(place)); Require(shopping && state.Improve(Tool.Axe) && state.Improve(Tool.Axe) && state.axeLevel==3,"forge a steel axe");
+                    ClosePanels(); Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"blacksmith return");
                     var elder=state.plots.Find(p=>p.obstacle==Obstacle.Giant);
                     Require(elder!=null && Solid(RanchView.Spot(elder)+new Vector3(.8f,0,0)),"giants are solid");
                     while(elder.obstacle!=Obstacle.None) { state.energy=state.limit=100; Require(state.Work(elder,Tool.Axe),"chop the giant"); }
@@ -597,7 +597,7 @@ namespace DryCreek
                         var l=Town.Lots[i]; if(!l.Enter) continue;
                         for(state.minutes=l.Home?360:l.Hours.from+1;state.minutes<1500;state.minutes+=10) { Stroll(); if(Shut(i)=="") break; }
                         UseDoor(i); Require(Rooms.Inside(place) && !Solid(pos),"way into "+l.name);
-                        Use(0,-2.7f); Require(InTown && !Solid(pos),"way out of "+l.name); doors++;
+                        Use(0,-2.7f-Rooms.Deep(place)); Require(InTown && !Solid(pos),"way out of "+l.name); doors++;
                     }
                     Require(doors==Town.Lots.Length-1,"every door in town");
                     state.minutes=570; Stroll(); pos=view.Seen(26)??Vector3.zero;

@@ -48,14 +48,14 @@ namespace DryCreek
             {
                 bool shop=area==Place.Store;
                 Make(shop?"General store":area.ToString(),Rooms.Shop(area),Vector3.zero,parent);
-                int keeper=MainStreet.Keeper(area); Make(Townsfolk.All[keeper].name,MainStreet.Person(keeper),new(0,.26f,2.64f),parent).localScale=Vector3.one*1.12f;
+                int keeper=MainStreet.Keeper(area); Make(Townsfolk.All[keeper].name,MainStreet.Person(keeper),new(0,.26f,2.64f+Rooms.Deep(area)),parent).localScale=Vector3.one*1.12f;
             }
         }
 
         public void Show(Place next,Vector3 pos,Vector3 direction)
         {
             layers[(int)place].gameObject.SetActive(false);
-            place=next;
+            place=next; settled=false;
             Furnish(next);
             layers[(int)Place.Town].gameObject.SetActive(next==Place.Ranch);
             if(hatch) hatch.gameObject.SetActive(ranch.expanded);
@@ -71,12 +71,18 @@ namespace DryCreek
             if(Rooms.Inside(next)) { yaw=0; pitch=41; }
         }
 
-        void RoomCamera()
+        Vector3 roomEye; bool settled;
+        void RoomCamera(Vector3 pos,float dt)
         {
             var rot=Quaternion.Euler(41,0,0);
-            float zoom=Mathf.Max(17.65f,22f/camera.aspect);
+            // A big room draws the camera back a little, and it follows you to the far corners.
+            float wide=Rooms.Wide(place),deep=Rooms.Deep(place),reach=1+.040f*wide+.032f*deep,seen=7.9f*reach*Mathf.Min(1,camera.aspect/1.778f);
+            float sideways=Mathf.Max(0,5.7f+wide-seen),along=Mathf.Max(0,4.7f+deep-5.0f*reach);
+            var goal=new Vector3(Mathf.Clamp(pos.x,-sideways,sideways),0,Mathf.Clamp(pos.z,-along,along));
+            roomEye=settled && dt>0?Vector3.Lerp(roomEye,goal,1-Mathf.Exp(-dt*4)):goal; settled=true;
+            float zoom=Mathf.Max(17.65f,22f/camera.aspect)*reach;
             if(place==Place.Barn) zoom=Mathf.Max(22.2f,27f/camera.aspect);
-            camera.transform.SetPositionAndRotation(Vector3.up*(place==Place.Barn?.73f:.89f)-rot*Vector3.forward*zoom,rot);
+            camera.transform.SetPositionAndRotation(roomEye+Vector3.up*(place==Place.Barn?.73f:.89f)-rot*Vector3.forward*zoom,rot);
             camera.backgroundColor=new Color(.085f,.069f,.093f);
             sun.transform.rotation=Quaternion.Euler(54,26,0);
             sun.intensity=1;

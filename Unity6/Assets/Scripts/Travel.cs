@@ -51,7 +51,7 @@ namespace DryCreek
             if(place==Place.Barn) return InsideBarn(press);
             if(Rooms.Inside(place))
             {
-                if(pos.z< -2.25f && Mathf.Abs(pos.x)<1.3f)
+                if(pos.z< -2.25f-Rooms.Deep(place) && Mathf.Abs(pos.x)<1.3f)
                 {
                     bool home=place==Place.Cabin;
                     prompt=home || place==Place.Indoors?"E    Step outside":"E    Main Street";
@@ -92,7 +92,7 @@ namespace DryCreek
                     prompt="E    Age cheese at the counter";
                     if(press) OpenStation(state.cellar);
                 }
-                else if(pos.z>-.59f)
+                else if(pos.z>-.59f+Rooms.Deep(place))
                 {
                     bool open=RanchState.Open(place,state.minutes);
                     prompt=open ? place==Place.Store?"E    Trade with Amos":place==Place.Smithy?"E    Have Ruth improve a tool":"E    Hire Elias" : "Closed for the day";

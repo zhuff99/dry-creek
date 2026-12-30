@@ -205,7 +205,7 @@ namespace DryCreek
                 spot=taken[who]=(want,found);
             }
             list=spot.kind=='w'?room.work:spot.kind=='s'?room.seats:room.stand; var s=list[spot.index%list.Count];
-            at=new(s.x,spot.kind=='s'?.02f:s.up,s.z); turn=s.heading; seat=spot.kind=='s'?spot.index:-1; return true;
+            at=new(s.x,spot.kind=='s'?.02f:s.up,s.z); turn=s.heading; seat=spot.kind=='s' && s.up>0?spot.index:-1; return true;
         }
 
         // ---- Windows, lamps and chimneys ----

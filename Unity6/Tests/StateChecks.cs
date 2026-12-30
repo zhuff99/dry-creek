@@ -99,7 +99,7 @@ static class StateChecks
             if(Country.Blocked(Country.TownX+step.x,Country.TownZ+step.z)) Check(false,"Doorstep of "+l.name);
             if(l.kind is Kind.Store or Kind.Carpenter or Kind.Smithy) continue;
             var room=Rooms.Enter(i); if(!Sound(room.model) || room.model.points.Count<9000) Check(false,"Room in "+l.name);
-            for(int z=-28;z<=-16;z++) if(Rooms.Blocked(Place.Indoors,0,z/10f)) Check(false,"Way into "+l.name);
+            for(int z=-28;z<=-16;z++) if(Rooms.Blocked(Place.Indoors,0,z/10f-room.deep)) Check(false,"Way into "+l.name);
             foreach(var a in room.stand) if(room.Blocked(a.x,a.z)) Check(false,"Room to stand in "+l.name);
             if(!l.Home) continue;
             int people=0; foreach(var p in Townsfolk.All) if(p.home==i && !p.dog) people++;
@@ -216,8 +216,8 @@ static class StateChecks
         foreach(Place area in new[]{Place.Cabin,Place.Store,Place.Workshop,Place.Smithy})
         {
             var model=area==Place.Cabin?Rooms.Cabin():Rooms.Shop(area);
-            Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f),area+" mesh and doorway");
-            for(int z=-28;z<=0;z++) if(Rooms.Blocked(area,0,z/10f)) throw new Exception("Blocked entry "+area);
+            Check(model.points.Count>1000 && model.points.Count==model.colors.Count*3 && !Rooms.Blocked(area,0,-2.8f-Rooms.Deep(area)),area+" mesh and doorway");
+            for(float z=-2.8f-Rooms.Deep(area);z<=Rooms.Deep(area);z+=.1f) if(Rooms.Blocked(area,0,z)) throw new Exception("Blocked entry "+area);
         }
         TownLife();
         Check(home.Move(2,26,5) && home.bag[26].count==5 && home.cornSeed==12,"Split stack");

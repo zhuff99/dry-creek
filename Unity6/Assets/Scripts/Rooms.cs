@@ -14,69 +14,82 @@ namespace DryCreek
 
         public static bool Inside(Place area) => area==Place.Cellar || area==Place.Barn || area==Place.Cabin || area==Place.Store || area==Place.Workshop || area==Place.Smithy || area==Place.Indoors;
 
+        // How much further each wall stands from the middle than it does in the cabin.
+        static bool Trade(Place area) => area==Place.Store || area==Place.Workshop || area==Place.Smithy;
+        public static float Wide(Place area) => area==Place.Indoors?Current?.wide??0:Trade(area)?1.8f:0;
+        public static float Deep(Place area) => area==Place.Indoors?Current?.deep??0:Trade(area)?1.4f:0;
+
         public static bool Blocked(Place room,float x,float z)
         {
             bool Near(float a,float b,float w,float d) => Math.Abs(x-a)<w && Math.Abs(z-b)<d;
             if(room==Place.Indoors) return Current==null || Current.Blocked(x,z);
             if(room==Place.Barn) return Math.Abs(x)>1.34f || z>4.15f || z< -4.62f;
-            if(Math.Abs(x)>4.64f || Math.Abs(z)>3.36f) return true;
-            if(room!=Place.Cabin) return z>.54f || (Math.Abs(x)>3.54f && z> -1.8f);
+            float wide=Wide(room),deep=Deep(room);
+            if(Math.Abs(x)>4.64f+wide || Math.Abs(z)>3.36f+deep) return true;
+            if(room==Place.Store && Math.Abs(x)>3.65f+wide && z< -2.1f) return true;
+            if(room!=Place.Cabin) return z>.54f+deep || (Math.Abs(x)>3.54f+wide && z> -1.8f+deep);
             return Near(-3.72f,1.43f,1.23f,1.85f) || Near(-1.91f,2.91f,.88f,.77f)
                 || Near(.11f,3.16f,1.01f,.69f) || Near(2.96f,3.18f,1.67f,1.08f)
                 || Near(2.95f,-.34f,1.97f,.94f) || Near(-3.42f,-2.77f,1.48f,.82f)
                 || Near(3.79f,-2.81f,1.01f,.78f);
         }
 
-        static void Shell(Model m,int rug)
+        static void Shell(Model m,int rug,float wide=0,float deep=0)
         {
-            m.Box(0,-.27f,0,10.72f,.44f,7.98f,Black);
-            m.Box(0,-.052f,0,10.24f,.058f,7.61f,Walnut);
-            for(int i=0;i<19;i++)
+            m.Box(0,-.27f,0,10.72f+2*wide,.44f,7.98f+2*deep,Black);
+            m.Box(0,-.052f,0,10.24f+2*wide,.058f,7.61f+2*deep,Walnut);
+            int rows=19+(int)Math.Round(deep*5); float row=(7.2f+2*deep)/(rows-1);
+            for(int i=0;i<rows;i++)
             {
-                float z=-3.6f+i*.4f;
-                float seam=m.Rand(-3.2f,3.2f);
+                float z=-3.6f-deep+i*row;
+                float seam=m.Rand(-3.2f-wide*.6f,3.2f+wide*.6f);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    float end=s*5.12f;
+                    float end=s*(5.12f+wide);
                     int c=new[]{0xc47c46,0xb86c39,0xcd8950,0xb96e3e}[m.rng.Next(4)];
-                    m.Box((end+seam)/2,-.04f,z,Math.Abs(end-seam)-.014f,.08f,.389f,c);
+                    m.Box((end+seam)/2,-.04f,z,Math.Abs(end-seam)-.014f,.08f,row-.011f,c);
                     m.Post(seam+s*.094f,z,.001f,.005f,.019f,Walnut,6);
                 }
             }
+            // The side walls stand full height at the back and drop toward the camera.
+            float drop=-.48f-deep*.3f,back=3.96f+deep,front=-3.915f-deep;
             for(int j=0;j<11;j++)
             {
                 float y=.155f+.306f*j;
                 int wood=j%2==0?0x915032:0xa45e36;
-                m.Box(0,y,3.87f,10.64f,.298f,.34f,wood);
+                m.Box(0,y,3.87f+deep,10.64f+2*wide,.298f,.34f,wood);
                 for(int s=-1;s<=1;s+=2)
                 {
                     // Cut away the near side of the room to keep furniture and exits visible.
-                    m.Box(s*5.16f,y,j<3?0:1.74f,.33f,.298f,j<3?7.85f:4.44f,wood);
-                    if(j<2) m.Box(s*3.11f,y,-3.87f,4.14f,.291f,.24f,wood);
+                    m.Box(s*(5.16f+wide),y,j<3?0:(drop+back)/2,.33f,.298f,j<3?7.85f+2*deep:back-drop,wood);
+                    if(j<2) m.Box(s*(3.11f+wide/2),y,-3.87f-deep,4.14f+wide,.291f,.24f,wood);
                 }
             }
             for(int s=-1;s<=1;s+=2)
             {
-                m.Box(s*5.16f,3.45f,1.74f,.43f,.18f,4.54f,Walnut);
-                m.Box(s*5.16f,1,-2.19f,.42f,.16f,3.45f,Walnut);
-                m.Box(s*3.11f,.648f,-3.88f,4.18f,.096f,.32f,Walnut);
-                m.Box(s*1.04f,.43f,-3.88f,.25f,.87f,.32f,Honey);
-                m.Box(s*4.93f,1.7f,3.6f,.24f,3.49f,.31f,Walnut);
+                m.Box(s*(5.16f+wide),3.45f,(drop+back)/2,.43f,.18f,back-drop+.1f,Walnut);
+                m.Box(s*(5.16f+wide),1,(front+drop)/2,.42f,.16f,drop-front+.015f,Walnut);
+                m.Box(s*(3.11f+wide/2),.648f,-3.88f-deep,4.18f+wide,.096f,.32f,Walnut);
+                m.Box(s*1.04f,.43f,-3.88f-deep,.25f,.87f,.32f,Honey);
+                m.Box(s*(4.93f+wide),1.7f,3.6f+deep,.24f,3.49f,.31f,Walnut);
             }
-            m.Box(0,3.48f,3.87f,10.75f,.19f,.52f,Walnut);
-            for(int j=0;j<3;j++) m.Box(0,-.068f*j,-3.86f-.28f*j,1.87f,.11f,.26f,Honey);
+            // Posts along a long back wall.
+            for(int i=1;i<(int)(wide/1.3f)+1 && wide>2;i++) for(int s=-1;s<=1;s+=2) m.Box(s*((4.93f+wide)*i/((int)(wide/1.3f)+1)),1.7f,3.71f+deep,.2f,3.49f,.1f,Walnut);
+            m.Box(0,3.48f,3.87f+deep,10.75f+2*wide,.19f,.52f,Walnut);
+            for(int j=0;j<3;j++) m.Box(0,-.068f*j,-3.86f-deep-.28f*j,1.87f,.11f,.26f,Honey);
             // Handwoven runner with stepped diamonds and a fringe.
-            m.Box(0,.013f,-1.45f,3.16f,.023f,1.6f,rug);
+            float at=-1.45f-deep;
+            m.Box(0,.013f,at,3.16f,.023f,1.6f,rug);
             for(int s=-1;s<=1;s+=2)
             {
-                m.Box(0,.03f,-1.45f+s*.68f,3.13f,.01f,.085f,Cream);
-                m.Box(0,.031f,-1.45f+s*.54f,3.13f,.009f,.046f,Gold);
-                for(int i=0;i<17;i++) m.Box(s*1.63f,.021f,-2.19f+i*.092f,.13f,.02f,.038f,Cream);
+                m.Box(0,.03f,at+s*.68f,3.13f,.01f,.085f,Cream);
+                m.Box(0,.031f,at+s*.54f,3.13f,.009f,.046f,Gold);
+                for(int i=0;i<17;i++) m.Box(s*1.63f,.021f,at-.74f+i*.092f,.13f,.02f,.038f,Cream);
             }
             for(int i=-2;i<=2;i++)
             {
-                m.Box(i*.59f,.032f,-1.45f,.37f,.012f,.37f,Cream,0,45);
-                m.Box(i*.59f,.042f,-1.45f,.202f,.012f,.202f,Green,0,45);
+                m.Box(i*.59f,.032f,at,.37f,.012f,.37f,Cream,0,45);
+                m.Box(i*.59f,.042f,at,.202f,.012f,.202f,Green,0,45);
             }
         }
 
@@ -289,16 +302,18 @@ namespace DryCreek
         {
             bool workshop=kind==Place.Workshop,smithy=kind==Place.Smithy;
             var m=new Model();
-            Shell(m,smithy?Slate:workshop?0x864a2c:Green);
+            float wide=Wide(kind),deep=Deep(kind); Shell(m,smithy?Slate:workshop?0x864a2c:Green,wide,deep);
+            // The wall behind the counter and everything on it stand back with the wall.
+            int first=m.points.Count;
             if(smithy) Forge(m); else Window(m,0);
             for(int i=-1;i<=1;i+=2)
             {
-                if(!smithy) Shelf(m,i*3.51f,3.14f);
-                for(int j=0;j<3;j++) Chest(m,i*4.29f,1.13f-j*1.12f);
+                if(!smithy) { Shelf(m,i*(3.51f+wide),3.14f); Shelf(m,i*(1.85f+wide),3.14f); }
+                for(int j=0;j<3;j++) Chest(m,i*(4.29f+wide),1.13f-j*1.12f);
             }
-            m.Box(0,.525f,1.31f,8.13f,1.05f,.905f,Cedar);
-            for(int i=-6;i<=6;i++) m.Box(i*.603f,.54f,.837f,.534f,.85f,.084f,Walnut);
-            m.Box(0,1.106f,1.31f,8.34f,.16f,1.16f,Honey);
+            m.Box(0,.525f,1.31f,8.13f+2*wide,1.05f,.905f,Cedar);
+            for(int i=-9;i<=9;i++) m.Box(i*.61f,.54f,.837f,.534f,.85f,.084f,Walnut);
+            m.Box(0,1.106f,1.31f,8.34f+2*wide,.16f,1.16f,Honey);
             if(smithy)
             {
                 // One finished edge of each kind laid out on the counter.
@@ -326,6 +341,12 @@ namespace DryCreek
                 m.Box(1.9f,1.79f,1.65f,.75f,.14f,.34f,Gold);
                 for(int j=-3;j<=3;j++) m.Post(1.9f+j*.108f,1.245f,1.742f,.045f,.04f,Cream);
                 for(int j=0;j<5;j++) m.Rock(-3+j*.31f,1.34f,1.317f,.18f,.177f,.165f,j%2==0?Red:Gold);
+            }
+            for(int i=first;i<m.points.Count;i++) m.points[i]+=P(0,0,deep);
+            if(!smithy && !workshop)
+            {
+                // Dry goods on the shop floor.
+                foreach(int s in new[]{-1,1}) for(int j=0;j<3;j++) { float x=s*(4.35f+wide),z=-3.1f+j*.95f-deep*.4f; if(j==2) continue; m.Post(x,z,0,.86f,.40f,0x7d5638,12); m.Post(x,z,.84f,.04f,.35f,new[]{0xd9b25a,0xb98a4a,0xc97a3a,0xe0d2a0}[j+(s+1)],12); foreach(float y in new[]{.16f,.62f}) m.Post(x,z,y,.05f,.415f,Slate,12); }
             }
             return m;
         }

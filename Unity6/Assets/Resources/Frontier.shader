@@ -20,7 +20,7 @@ Shader "DryCreek/Frontier"
             float _Mode, _Hurt, _Tree, _Open;
         CBUFFER_END
         float _SunUp, _Evening, _Room, _Range, _Frost, _Fall;
-        float4 _Lamp;
+        float4 _Lamp,_Hall;
         // Painted by Country.cs over everything outdoors: distance off the track, grass, red rock, height.
         TEXTURE2D(_CountryMap); SAMPLER(sampler_CountryMap);
         float4 _CountryBox;
@@ -306,7 +306,7 @@ Shader "DryCreek/Frontier"
                     warm*=1.85-.85*day;
                     if(w.z>3.5 && p.paint.b>.55 && p.paint.r<.35)
                         return half4(lerp(float3(.034,.073,.207),float3(.48,.84,.92),_SunUp),solid);
-                    float edge=min(5.02-abs(w.x),3.74-abs(w.z));
+                    float edge=min(_Hall.x-abs(w.x),_Hall.y-abs(w.z));
                     float contact=lerp(.68,1,smoothstep(0,.55,max(edge,w.y)));
                     float shine=pow(saturate(dot(n,normalize(sun.direction+toEye))),30)*.12;
                     float3 lit=albedo*((indirect+warm)*ao.indirectAmbientOcclusion+direct*key)*contact+direct*key*shine;

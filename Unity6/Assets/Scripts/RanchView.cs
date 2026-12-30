@@ -338,6 +338,7 @@ namespace DryCreek
             Shader.SetGlobalFloat("_Frost",place==Place.Ranch && state.Winter?1:0);
             Shader.SetGlobalFloat("_Fall",!Rooms.Inside(place) && state.SeasonIndex==2?Mathf.Clamp01(.35f+state.SeasonDay*.13f):0);
             Shader.SetGlobalFloat("_Range",place==Place.Ranch?1:0);
+            Shader.SetGlobalVector("_Hall",new(5.02f+Rooms.Wide(place),3.74f+Rooms.Deep(place)));
             Shader.SetGlobalFloat("_Room",Rooms.Inside(place) ? (place==Place.Cabin?1:2) : 0);
             if(!preview)
             {
@@ -375,7 +376,7 @@ namespace DryCreek
                 // Never look out from inside a hill.
                 if(outdoors) eye.y=Mathf.Max(eye.y,Level(eye)+1.4f);
                 camera.transform.SetPositionAndRotation(eye,eye.y>center.y+.2f?Quaternion.LookRotation(center-eye):rot);
-                if(Rooms.Inside(place)) RoomCamera();
+                if(Rooms.Inside(place)) RoomCamera(pos,dt);
             }
             player.position=pos+Vector3.up*ground;
             if(pulse>0)
