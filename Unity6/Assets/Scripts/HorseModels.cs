@@ -19,27 +19,11 @@ namespace DryCreek
         public static readonly float[] LegX={-.19f,.19f,-.19f,.19f}, LegZ={-.55f,-.55f,.60f,.60f};
         public const float Hip=.90f, Knee=-.44f;
 
-        static readonly (float y,float z,float w,float h)[] Barrel={
-            (1.13f,-.90f,.08f,.12f),(1.12f,-.82f,.21f,.28f),(1.13f,-.58f,.30f,.37f),(1.10f,-.22f,.335f,.375f),
-            (1.09f,.15f,.345f,.375f),(1.13f,.48f,.335f,.36f),(1.16f,.76f,.28f,.31f),(1.15f,.93f,.13f,.18f),(1.14f,.98f,.04f,.06f)};
-
         public static Model Body(int coat,bool saddle)
         {
             var c=Coats[coat];
             var m=new Model{round=true};
-            m.Loft(0,Barrel,c[0],20);
-            for(int s=-1;s<=1;s+=2)
-            {
-                m.Ball(s*.17f,1.03f,-.53f,.165f,.31f,.23f,c[0]);
-                m.Ball(s*.165f,1.05f,.60f,.19f,.33f,.30f,c[0]);
-            }
-            if(coat==3)
-            {
-                m.Ball(.13f,1.17f,.50f,.235f,.27f,.34f,Patch);
-                m.Ball(-.15f,1.10f,.10f,.215f,.24f,.27f,Patch);
-                m.Ball(-.12f,1.22f,-.58f,.20f,.27f,.24f,Patch);
-                m.Ball(.14f,1.05f,-.38f,.215f,.20f,.21f,Patch);
-            }
+            Beasts.HorseBody(m,c[0],coat,Patch);
             if(!saddle) return m;
             (float,float,float,float)[] Over(float front,float back,float grow,float lift)
             {
@@ -84,15 +68,7 @@ namespace DryCreek
         {
             var c=Coats[coat];
             var m=new Model{round=true};
-            var ribs=new[]{(-.16f,.16f,.16f,.24f),(0f,.02f,.175f,.255f),(.22f,-.14f,.135f,.205f),(.44f,-.27f,.112f,.165f),(.60f,-.35f,.10f,.14f)};
-            m.Loft(0,ribs,c[0],16);
-            if(coat==3) m.Ball(.03f,.12f,-.06f,.165f,.24f,.17f,Patch);
-            for(int i=0;i<13;i++)
-            {
-                float t=i/12f;
-                m.Ball(.028f+.022f*(i%2),.24f+.52f*t,.15f-.36f*t,.052f,.115f-.02f*t,.082f,i%3==0?Mix(c[1],0xffffff,.09f):c[1]);
-                if(i>1 && i<11) m.Ball(.105f-.03f*t,.11f+.50f*t,.09f-.35f*t,.034f,.125f,.058f,c[1]);
-            }
+            Beasts.HorseNeck(m,c[0],c[1],coat,Patch);
             if(saddle)
                 // The reins hang in a loop back to the saddle horn.
                 for(int s=-1;s<=1;s+=2)
@@ -115,23 +91,7 @@ namespace DryCreek
         {
             var c=Coats[coat];
             var m=new Model{round=true};
-            m.Loft(0,new[]{(.02f,.12f,.075f,.10f),(.02f,.03f,.125f,.155f),(-.04f,-.12f,.138f,.165f),(-.14f,-.28f,.112f,.130f)},c[0],16);
-            m.Loft(0,new[]{(-.12f,-.25f,.117f,.137f),(-.22f,-.42f,.088f,.102f),(-.28f,-.52f,.086f,.092f)},c[0],16);
-            m.Ball(0,-.295f,-.545f,.092f,.092f,.085f,c[3]);
-            m.Ball(0,-.345f,-.51f,.066f,.052f,.07f,Mix(c[3],Ink,.25f));
-            if(coat==0 || coat==1)
-            {
-                m.Loft(0,new[]{(.112f,-.10f,.022f,.014f),(.035f,-.245f,.034f,.014f),(-.105f,-.415f,.026f,.014f),(-.17f,-.50f,.03f,.014f)},Cream,8);
-            }
-            if(coat==3) m.Ball(.04f,.035f,-.05f,.115f,.13f,.14f,Patch);
-            for(int s=-1;s<=1;s+=2)
-            {
-                m.Loft(s*.072f,new[]{(.12f,.03f,.036f,.026f),(.20f,.025f,.040f,.024f),(.29f,.005f,.012f,.008f)},c[0],8);
-                m.Ball(s*.128f,.025f,-.155f,.026f,.042f,.038f,Ink);
-                m.Ball(s*.146f,.043f,-.167f,.009f,.011f,.010f,0xffffff);
-                m.Ball(s*.058f,-.275f,-.615f,.018f,.022f,.014f,Ink);
-            }
-            for(int i=0;i<4;i++) m.Ball(-.03f+.022f*i,.145f-.02f*i,-.045f-.03f*i,.032f,.055f,.062f,c[1]);
+            Beasts.HorseHead(m,c[0],c[1],c[3],coat,Patch);
             if(saddle)
             {
                 m.Loft(0,new[]{(-.150f,-.305f,.119f,.137f),(-.172f,-.345f,.112f,.128f)},Tack,16,0,360,2);
@@ -149,8 +109,7 @@ namespace DryCreek
         {
             var c=Coats[coat];
             var m=new Model{round=true};
-            m.Loft(0,rear?new[]{(.16f,-.02f,.10f,.17f),(-.02f,.01f,.118f,.175f),(-.22f,.05f,.088f,.115f),(-.38f,.09f,.062f,.078f),(-.47f,.09f,.055f,.066f)}:
-                new[]{(.14f,0f,.09f,.14f),(-.02f,0f,.104f,.145f),(-.22f,.005f,.080f,.098f),(-.38f,.005f,.064f,.070f),(-.47f,.005f,.058f,.064f)},c[0],12);
+            Beasts.HorseThigh(m,c[0],rear,coat,Patch);
             return m;
         }
 
@@ -160,9 +119,7 @@ namespace DryCreek
             int sock=coat==0 && !rear?c[0]:c[2];
             var m=new Model{round=true};
             float z=rear?.09f:.005f;
-            m.Loft(0,new[]{(.04f,z,.056f,.064f),(-.04f,z,.060f,.068f),(-.12f,z,.045f,.052f)},coat==3 || coat==0?c[0]:Mix(c[0],c[2],.5f),12);
-            m.Loft(0,new[]{(-.10f,z,.046f,.053f),(-.24f,z-.005f,.042f,.047f),(-.32f,z-.015f,.053f,.058f),(-.385f,z-.03f,.060f,.066f)},sock,12);
-            m.Loft(0,new[]{(-.375f,z-.03f,.062f,.070f),(-.455f,z-.045f,.078f,.092f)},Hoof,12);
+            Beasts.HorseShin(m,coat==3 || coat==0?c[0]:Mix(c[0],c[2],.5f),sock,Hoof,z);
             return m;
         }
 
@@ -171,9 +128,7 @@ namespace DryCreek
         {
             int c=Coats[coat][1];
             var m=new Model{round=true};
-            m.Loft(0,new[]{(.02f,-.04f,.045f,.045f),(.01f,.07f,.060f,.060f),(-.14f,.17f,.085f,.080f),(-.42f,.20f,.098f,.088f),(-.68f,.17f,.066f,.060f),(-.86f,.13f,.014f,.014f)},c,12);
-            for(int s=-1;s<=1;s+=2)
-                m.Loft(s*.045f,new[]{(-.10f,.17f,.030f,.040f),(-.40f,.23f,.050f,.060f),(-.74f,.20f,.012f,.014f)},Mix(c,0xffffff,.08f),8);
+            Beasts.HorseTail(m,c);
             return m;
         }
 

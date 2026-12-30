@@ -288,7 +288,7 @@ namespace DryCreek
                 speed=1.15f; view.grazingHorse=false;
                 step=Vector3.MoveTowards(at,stray,speed*dt);
             }
-            if((step-at).sqrMagnitude<.0000001f || Solid(step,called<=0)) { stray=at; view.horseSpeed=0; return; }
+            if((step-at).sqrMagnitude<.0000001f || Solid(step,called<=0) && (called<=0 || Solid(at+(step-at).normalized*.24f))) { stray=at; routed[HorseRoute]=false; view.horseSpeed=0; return; }
             h.heading=Mathf.Atan2(step.x-at.x,step.z-at.z)*Mathf.Rad2Deg;
             h.x=step.x; h.z=step.z;
             view.horseSpeed=speed; view.galloping=speed>9;

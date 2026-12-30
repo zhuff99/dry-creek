@@ -49,6 +49,7 @@ Shader "DryCreek/Frontier"
         bool IsGlow(float kind) { return abs(kind*255-254)<.5; }
         bool IsFlat(float kind) { return kind*255>254.5; }
         bool IsEarth(float kind) { return abs(kind*255-251)<.5; }
+        bool IsRock(float kind) { return abs(kind*255-250)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
 
         float Hash(float2 uv)
@@ -207,6 +208,8 @@ Shader "DryCreek/Frontier"
                 return color;
             }
 
+            float side_wall(float3 n) { return smoothstep(.55,.2,abs(n.y)); }
+
             half4 Frag(Pixel p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
                 if(_Mode>4.5)
@@ -242,8 +245,8 @@ Shader "DryCreek/Frontier"
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
-                bool earth=IsEarth(p.kind);
-                bool ground=earth || !leaf && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
+                bool earth=IsEarth(p.kind), rock=IsRock(p.kind);
+                bool ground=earth || !leaf && !rock && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -296,6 +299,39 @@ Shader "DryCreek/Frontier"
                     float gap=.05;
                     float2 slope=float2(Noise((uv+float2(gap,0))*6.3),Noise((uv+float2(0,gap))*6.3))-Noise(uv*6.3);
                     n=normalize(n-float3(slope.x,0,slope.y)*.85*saturate(1.3-reach/40));
+                }
+                else if(rock)
+                {
+                    float3 side=pow(abs(n),4); side/=dot(side,1);
+                    float3 at=w*float3(1,1.15,1);
+                    float near=saturate(1.3-reach/60);
+                    float blotch=Noise(at.zy*.9)*side.x+Noise(at.xz*.9)*side.y+Noise(at.xy*.9)*side.z;
+                    float grit=Noise(at.zy*8)*side.x+Noise(at.xz*8)*side.y+Noise(at.xy*8)*side.z;
+                    float3 base=albedo;
+                    bool red=p.paint.r>p.paint.b*2.1;
+                    if(red)
+                    {
+                        // Sandstone was laid down in bands, thick and thin.
+                        float bend=w.y+(Noise(w.xz*.23)-.5)*1.1;
+                        float band=Noise(float2(bend*1.35,3.7))*.62+Noise(float2(bend*4.6,9.1))*.38;
+                        albedo=lerp(base*float3(.70,.60,.56),base*float3(1.22,1.24,1.22),smoothstep(.28,.72,band));
+                        // Dark streaks where rain runs down the face.
+                        float streak=smoothstep(.60,.80,Noise(float2((w.x+w.z)*1.7,w.y*.16+4)))*side_wall(n);
+                        albedo*=1-.26*streak;
+                    }
+                    else albedo*=.82+.36*blotch;
+                    albedo*=lerp(1,.84+.32*grit,near);
+                    // Cracks.
+                    float seam=abs(Noise(at.zy*float2(1.9,.55)+3)*side.x+Noise(at.xz*1.3+7)*side.y+Noise(at.xy*float2(1.9,.55)+11)*side.z-.5);
+                    albedo*=1-.34*near*smoothstep(.56,.74,Noise(at.xz*.8+at.y*.7+21))*(1-smoothstep(.004,.034,seam));
+                    // Edges wear pale. Dust and grass settle on whatever is level.
+                    float level=smoothstep(.72,.94,n.y+(blotch-.5)*.3);
+                    float3 settled=lerp(float3(.70,.40,.17),lerp(float3(.30,.34,.10),float3(.42,.42,.13),grit),saturate(land.g*1.3-land.b)*smoothstep(.35,.62,blotch+land.g*.2));
+                    albedo=lerp(albedo,settled*(.82+.3*grit),level*(red?.62:.50)*(up<2.4 || red?1:.8));
+                    // The foot of a stone is stained by the soil it sits in.
+                    albedo=lerp(albedo*float3(.86,.76,.66),albedo,smoothstep(-.04,.26,up+(blotch-.5)*.2));
+                    float2 bump=float2(Noise(at.xy*5+at.z*3+.09),Noise(at.zy*5+at.x*3+.09))-float2(Noise(at.xy*5+at.z*3),Noise(at.zy*5+at.x*3));
+                    n=normalize(n+float3(bump.x,bump.x*.5+bump.y*.5,bump.y)*.9*near);
                 }
                 else if(!leaf && !IsSoft(p.kind) && !glow)
                     albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));

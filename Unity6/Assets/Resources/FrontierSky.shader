@@ -57,6 +57,26 @@ Shader "DryCreek/FrontierSky"
                 float3 cloud=lerp(_FrontAir.rgb*.81,lerp(float3(1,.975,.91),gold,_Evening),_SunUp*smoothstep(edge,edge+.22,n));
                 cloud*=1-cover*.52;
                 sky=lerp(sky,cloud,c*smoothstep(.012,.19,height));
+                // Ranges far beyond the map: broken mountains behind, table mesas in front, each paler the farther it is.
+                float2 way=normalize(ray.xz+float2(1e-5,0));
+                float tilt=ray.y/max(.05,length(ray.xz));
+                for(int k=0;k<3;k++)
+                {
+                    float2 at=way*(k==0?5.2:k==1?4.1:6.3)+k*19.7;
+                    float crest;
+                    if(k==0) crest=.052+.115*pow(abs(Noise(at)),1.5)+.030*(1-abs(Noise(at*3.7)*2-1))+.010*Noise(at*14);
+                    else
+                    {
+                        float m=Noise(at*1.25),step1=smoothstep(.50,.525,m+.05*(Noise(at*9)-.5)),step2=smoothstep(.66,.68,m+.04*(Noise(at*12)-.5));
+                        crest=(k==1?.030:.012)+.018*Noise(at*2.3)+(k==1?.040:.030)*step1+(k==1?.026:.018)*step2+.003*Noise(at*31);
+                    }
+                    float inside=smoothstep(crest+.0011,crest-.0011,tilt);
+                    float3 stone=k==0?float3(.42,.47,.63):k==1?float3(.66,.44,.42):float3(.72,.42,.29);
+                    float face=.84+.26*Noise(float2(dot(at,float2(9,5)),tilt*30))+(k>0?.16*(Noise(float2(tilt*170,k))-.5):.10*(Noise(at*6+tilt*40)-.5));
+                    float3 lit=stone*face*lerp(float3(.10,.12,.24),lerp(float3(1,1,1),float3(1.15,.72,.60),_Evening),_SunUp);
+                    float air=lerp(k==0?.66:k==1?.56:.44,1,saturate(1-tilt/max(.001,crest))*.62);
+                    sky=lerp(sky,lerp(lit,_FrontAir.rgb,saturate(air+cover*.25)),inside);
+                }
                 sky=lerp(sky,_FrontAir.rgb,veil*.94);
                 return half4(sky*(1+_FrontWind.z),1);
             }

@@ -236,9 +236,12 @@ Each milestone ends in a playable build and a commit.
 Agreed on December 30, 2026. One step at a time, each finished before the next.
 
 1. **Revolver aiming and the tool bar.** Done. Shoulder aim with a crosshair, shots in 3D, and the tool bar always on screen.
-2. **Solid terrain.** Steep slopes stop or slide the player. Rocks, logs, crates and porches can be jumped on and stood on. Low ledges can be climbed.
+2. **Solid terrain.** Done. Steep rock stops or slides the player. Rocks, logs, hay bales and crates can be jumped on and stood on, and ledges within reach are climbed. Sprinting is slower and runs on breath. Rocks, buttes, trees, plants and animals were resculpted, and distant ranges stand on the horizon.
 3. **Inventory with the character.** Simple slots as now. The rancher stands beside the pack, and hats, shirts, vests, boots, gun belts and weapons are dragged onto them. Clothes show in the world.
 4. **Searching containers.** Contents are revealed one at a time while the world keeps running, then dragged to the pack or tool bar. Randomized loot in some containers comes later.
 5. **A bigger world with better places.** Built one at a time: an abandoned mine first, then a bandit camp. A native village is on hold.
+6. **A much larger world and ranch.** The whole map grows, so distances feel real and a horse matters. The ranch itself becomes several times larger, with room for more buildings and farm land. Most of it starts wild or fenced off and is opened a section at a time by clearing it, by better tools and by progress in the story.
+7. **Walk-in buildings.** Doors swing open and the player walks straight inside with no scene change. Windows show the street outside, and the inside can be seen from the street. Each building has to be as big outside as its rooms are inside.
+8. **Conversations with choices.** Talking to someone opens three or four replies: their life, news from around town, work they need done, places worth visiting, and a look at their wares if they sell. Answers change with the day, the weather and what the player has done.
 
 When the player's health runs out they wake at the doctor's office in town, who charges some cash. Not built yet. For now they still wake at home.

@@ -49,7 +49,7 @@ namespace DryCreek
             // Looking steeply up is only for aiming. Ease back once the arm drops.
             if(!aiming && pitch<-15) pitch=Mathf.Min(-15,pitch+dt*70);
             camera.fieldOfView=54+runBlend*4-focusBlend*14;
-            float high=1.34f+lift*.82f+jump.height*.57f+focusBlend*.06f;
+            float high=1.34f+lift*.82f+jump.height*(jump.airborne || riding?.72f:1)+focusBlend*.06f;
             var target=pos+Vector3.up*(Level(pos)+high);
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
             float vertical=Mathf.Lerp(center.y,target.y,Blend(10));
@@ -74,7 +74,7 @@ namespace DryCreek
         // land and building footprints used by the walking and construction systems.
         float Clearance(Vector3 pivot,Vector3 away,float desired)
         {
-            float back=Country.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),desired);
+            float rock=Country.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),desired),back=rock;
             var ray=new Ray(pivot,away);
             void Wall(Bounds bounds)
             {
@@ -107,7 +107,7 @@ namespace DryCreek
                 }
             }
             // Nearby walls use the existing cutaway instead of pushing through the avatar.
-            return Mathf.Clamp(back,Mathf.Min(desired,riding?3.2f:Mathf.Lerp(2.25f,1.5f,focusBlend)),desired);
+            return Mathf.Clamp(back,Mathf.Min(rock,riding?3.2f:Mathf.Lerp(2.25f,1.5f,focusBlend)),desired);
         }
     }
 }

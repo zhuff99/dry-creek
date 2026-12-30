@@ -9,27 +9,30 @@ namespace DryCreek
         readonly int[] life=new int[12];
         bool howled;
 
-        static Model Rattler()
+        // Coyotes trot, and dip their heads when they stop to dig at something.
+        readonly Transform[,] paws=new Transform[3,4];
+        readonly Transform[] muzzles=new Transform[3];
+        readonly Vector3[] tracks=new Vector3[3];
+        readonly float[] trot=new float[3],pacing=new float[3];
+        void Trot(int i,float dt)
         {
-            var snake=new Model{round=true};
-            for(int k=0;k<16;k++)
-            {
-                float t=k*.56f;
-                snake.Rock(Mathf.Cos(t)*.26f,.093f+.015f*k,Mathf.Sin(t)*.26f,.137f,.11f,.137f,k%3==0?0x583333:0xbd6b2d,6);
-            }
-            snake.Rock(0,.43f,-.24f,.169f,.127f,.197f,0xe79334);
-            for(int s=-1;s<=1;s+=2) snake.Rock(s*.092f,.461f,-.398f,.033f,.032f,.028f,0x2e1d22);
-            return snake;
+            if(dt<=0) return;
+            var wolf=animals[i]; float moved=(wolf.position-tracks[i]).magnitude; tracks[i]=wolf.position; if(moved>1) moved=0;
+            trot[i]+=moved*5.2f; pacing[i]=Mathf.MoveTowards(pacing[i],life[i]>0 && moved>dt*.4f?1:0,dt*6);
+            for(int k=0;k<4;k++) paws[i,k].localRotation=Quaternion.Euler((k==0 || k==3?1:-1)*Mathf.Sin(trot[i])*30*pacing[i],0,0);
+            float dig=life[i]>0 && wait[i]>0?1:0;
+            muzzles[i].localRotation=Quaternion.Euler(-6*pacing[i]*Mathf.Sin(trot[i]*2)-dig*(30+22*Mathf.Sin(Time.time*13)),(1-pacing[i])*(1-dig)*18*Mathf.Sin(Time.time*.9f+i*2),0);
         }
 
         void InitAnimals()
         {
             for(int i=0;i<3;i++)
             {
-                animals[i]=view.Make("Coyote",FarmModels.Coyote(),Vector3.zero);
-                var snake=Rattler();
-                animals[i+3]=view.Make("Rattlesnake",snake,new(i==1?-14:13,0,i==2?-6:i==1?-8:-3));
-                animals[i+9]=view.Make("Range rattler",snake,Vector3.zero);
+                animals[i]=view.Keep("Coyote body",Beasts.WolfBody,Vector3.zero);
+                muzzles[i]=view.Keep("Coyote head",Beasts.WolfHead,new(0,Beasts.WolfHeadY,Beasts.WolfHeadZ),animals[i]);
+                for(int k=0;k<4;k++) { bool rear=k>1; paws[i,k]=view.Keep("Coyote leg "+rear,()=>Beasts.WolfLeg(rear),new((k%2*2-1)*Beasts.WolfLegX,Beasts.WolfLegY,k<2?Beasts.WolfFront:Beasts.WolfRear),animals[i]); }
+                animals[i+3]=view.Keep("Rattlesnake",Beasts.Rattler,new(i==1?-14:13,0,i==2?-6:i==1?-8:-3));
+                animals[i+9]=view.Keep("Rattlesnake",Beasts.Rattler,Vector3.zero);
                 var bottle=new Model();
                 bottle.Post(0,0,0,.38f,.104f,0x268177);
                 bottle.Post(0,0,.36f,.19f,.05f,0x215450);
@@ -126,7 +129,7 @@ namespace DryCreek
                     animals[i].position=new(i==1?-14:14,0,i-1);
                 }
             }
-            for(int i=0;i<3;i++) if(life[i]>0) Hunt(i,dt);
+            for(int i=0;i<3;i++) { if(life[i]>0) Hunt(i,dt); Trot(i,dt); }
         }
 
         void Hunt(int i,float dt)
@@ -182,7 +185,7 @@ namespace DryCreek
 
         bool Clear(Vector3 from,Vector3 to,bool horse=false)
         {
-            int n=Mathf.CeilToInt((to-from).magnitude/(horse?.15f:.3f));
+            int n=Mathf.CeilToInt((to-from).magnitude/(horse?.25f:.3f));
             for(int i=1;i<n;i++) if(Solid(Vector3.Lerp(from,to,i/(float)n),!horse,!horse)) return false;
             return true;
         }
@@ -212,7 +215,8 @@ namespace DryCreek
                     var v=cell+d;
                     if(Mathf.Abs(v.x-start.x)>Scent || Mathf.Abs(v.y-start.y)>Scent || visited[Cell(v)]==search) continue;
                     var spot=new Vector3(v.x,0,v.y);
-                    if(Blocked(spot) || Blocked(spot-new Vector3(d.x,0,d.y)*.5f)) continue;
+                    var stride=new Vector3(d.x,0,d.y)*.25f;
+                    if(Blocked(spot) || Blocked(spot-stride*2) || horse && (Blocked(spot-stride) || Blocked(spot-stride*3))) continue;
                     visited[Cell(v)]=search; cameFrom[Cell(v)]=Cell(cell);
                     float left=(spot-goal).sqrMagnitude;
                     if(left<1.1f) { end=Cell(v); there=true; break; }

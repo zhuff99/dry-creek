@@ -801,7 +801,7 @@ static class StateChecks
         }
         Check(Country.Blocked(Country.MaxX+1,0) && Country.Blocked(30.64f,-10) && !Country.Blocked(30.64f,0) && !Country.Blocked(0,-36.64f) && Country.Blocked(-30.64f,0),"Fences and gates");
         Check(Country.Ground(Country.Sites[Country.Bridge].x,Country.Sites[Country.Bridge].z)>.3f && Country.Ground(10,10.5f)<-.5f,"Bridge deck and creek bed");
-        Check(Sound(Country.Water()) && Sound(Landmarks.Prospector()) && Sound(Landmarks.Pronghorn(true)),"Water and wildlife");
+        Check(Sound(Country.Water()) && Sound(Landmarks.Prospector()) && Sound(Beasts.Pronghorn(true)),"Water and wildlife");
         clock.Restart();
         long corners=0; int most=0;
         var land=new Model[Country.ChunksWide*Country.ChunksDeep];

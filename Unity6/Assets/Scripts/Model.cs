@@ -9,7 +9,7 @@ namespace DryCreek
     public class Model
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
-        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Leaf=200;
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Leaf=200;
         public readonly List<V> points = new();
         // Matches points. A zero normal is worked out from the face.
         public readonly List<V> normals = new();
@@ -20,6 +20,7 @@ namespace DryCreek
         public V offset;
         public float sway;      // Above 0, everything added is foliage.
         public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
+        public bool rocky;      // Limbs and sheets are stone.
         ushort shape;
         public readonly Random rng = new(711);
         public float Rand(float a, float b) => a + (b - a) * (float)rng.NextDouble();
@@ -43,7 +44,7 @@ namespace DryCreek
             surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):Lit(rgb)?Glow:kind);
             part.Add(shape);
         }
-        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:Crafted);
+        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:rocky?Rocky:Crafted);
 
         // A new part, and one triangle of a sculpted surface that brings its own normals.
         public void Part() => shape++;
@@ -77,6 +78,51 @@ namespace DryCreek
                 var a=spots[j*(across+1)+i]; var b=spots[j*(across+1)+i+1]; var c=spots[(j+1)*(across+1)+i+1]; var d=spots[(j+1)*(across+1)+i];
                 Curve(a.p,b.p,c.p,a.n*side,b.n*side,c.n*side,rgb); Curve(a.p,c.p,d.p,a.n*side,c.n*side,d.n*side,rgb);
             }
+        }
+
+        // Rock face. The shader adds layers, cracks and whatever has settled on top.
+        public void Stone(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,Rocky);
+
+        // A limb of any thickness along a curve. Radius and paint take the way along it and the way around it, both 0 to 1.
+        public void Tube(V[] path,Func<float,float,float> radius,int sides,int rings,Func<float,float,int> paint)
+        {
+            shape++;
+            V Along(float t)
+            {
+                float f=t*(path.Length-1); int k=Math.Min((int)f,path.Length-2); f-=k;
+                V a=path[Math.Max(0,k-1)],b=path[k],c=path[k+1],d=path[Math.Min(path.Length-1,k+2)];
+                return .5f*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f);
+            }
+            var at=new V[(rings+1)*sides]; V side=default; float length=0; for(int i=1;i<path.Length;i++) length+=(path[i]-path[i-1]).Length();
+            var mids=new V[rings+1];
+            for(int j=0;j<=rings;j++)
+            {
+                float t=j/(float)rings; V mid=mids[j]=Along(t),way=V.Normalize(Along(Math.Min(1,t+.02f))-Along(Math.Max(0,t-.02f)));
+                if(j==0) side=V.Normalize(V.Cross(way,Math.Abs(way.Z)<.9f?V.UnitZ:V.UnitX));
+                side=V.Normalize(side-way*V.Dot(side,way)); V over=V.Cross(way,side);
+                for(int i=0;i<sides;i++) { double a=i*2*Math.PI/sides; at[j*sides+i]=mid+(side*(float)Math.Cos(a)+over*(float)Math.Sin(a))*radius(t,i/(float)sides); }
+            }
+            V Out(int j,int i)
+            {
+                V round_=at[j*sides+(i+1)%sides]-at[j*sides+(i+sides-1)%sides],on=at[Math.Min(rings,j+1)*sides+i]-at[Math.Max(0,j-1)*sides+i];
+                V n=V.Cross(round_,on),away=at[j*sides+i]-mids[j]; if(n.LengthSquared()<1e-14f) return V.Normalize(mids[Math.Min(rings,j+1)]-mids[Math.Max(0,j-1)])*(j>rings/2?1:-1);
+                n=V.Normalize(n); return V.Dot(n,away)<0?-n:n;
+            }
+            var ns=new V[at.Length]; for(int j=0;j<=rings;j++) for(int i=0;i<sides;i++) ns[j*sides+i]=Out(j,i);
+            for(int j=0;j<rings;j++) for(int i=0;i<sides;i++)
+            {
+                int a=j*sides+i,b=a+sides,c=(j+1)*sides+(i+1)%sides,d=j*sides+(i+1)%sides,rgb=paint((j+.5f)/rings,(i+.5f)/sides);
+                Curve(at[a],at[b],at[c],ns[a],ns[b],ns[c],rgb); Curve(at[a],at[c],at[d],ns[a],ns[c],ns[d],rgb);
+            }
+        }
+
+        // A copy of something modelled before, turned, resized and recolored.
+        public void Stamp(Model from,V at,float turn,float size,float tall,Func<int,byte,int> paint)
+        {
+            shape++; float c=(float)Math.Cos(turn),s=(float)Math.Sin(turn);
+            V Spin(V v) => P(v.X*c-v.Z*s,v.Y,v.X*s+v.Z*c);
+            for(int i=0;i<from.points.Count;i++) { V p=from.points[i]; points.Add(at+offset+Spin(P(p.X*size,p.Y*tall,p.Z*size))); normals.Add(Spin(from.normals[i])); }
+            for(int i=0;i<from.colors.Count;i++) { colors.Add(paint(from.colors[i],from.surface[i])); surface.Add(from.surface[i]); part.Add(shape); }
         }
 
         // Rolling ground, shaded like the level ground around it.

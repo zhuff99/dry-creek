@@ -188,12 +188,12 @@ namespace DryCreek
                     float energy=state.energy;
                     MoveRancher(Vector3.right,.1f,false); float walk=pos.x;
                     pos=footVelocity=Vector3.zero; MoveRancher(Vector3.right,.1f,true);
-                    Require(pos.x>walk*1.7f && state.energy==energy,"sprint speed and energy");
+                    Require(pos.x>walk*1.35f && state.energy==energy,"sprint speed and energy");
                     footVelocity=Vector3.zero; pos=new(3,0,-5.7f);
                     MoveRancher(Vector3.back,.1f,true);
                     Require(pos.z> -6.3f,"sprint respects narrow fence");
                     pos=new(0,0,-1);
-                    for(int n=0;n<38;n++) MoveRancher(Vector3.back,.1f,true);
+                    this.breath=FullBreath; for(int n=0;n<50;n++) MoveRancher(Vector3.back,.1f,true);
                     Require(pos.z< -31,"sprint to south pasture");
                     pos=new(-11,0,-25); state.water=0;
                     Interact(true); Require(state.water==RanchState.Capacity,"Willow Pond refill");
@@ -758,7 +758,7 @@ namespace DryCreek
                     state.testSky=Sky.Clear; state.minutes=730;
                     Require(view.Following && LookMode && !mouseCaptured && cam.fieldOfView==54 &&
                         Resources.Load<Shader>("FrontierSky").isSupported,"third person starts outdoors without capturing test cursor");
-                    CheckTravel(Require);
+                    CheckTravel(Require); CheckFooting(Require);
                     Change(Place.Ranch,new(0,0,-7),Vector3.forward);
                     noticeUntil=bannerUntil=0; break;
                 case 946: ScreenCapture.CaptureScreenshot("third-ranch.png"); break;
@@ -958,13 +958,48 @@ namespace DryCreek
             foreach(int fps in new[]{10,30,60,120})
             {
                 float dt=1f/fps;
-                pos=new(0,0,-8); footVelocity=Vector3.zero;
+                pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath;
                 for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,true);
-                require(pos.z< -15.6f && pos.z> -16,"consistent running speed at "+fps+" Hz");
+                require(pos.z< -13.9f && pos.z> -14.5f,"consistent running speed at "+fps+" Hz, "+pos.z);
                 float z=pos.z;
                 for(int i=0;i<fps/4;i++) MoveRancher(Vector3.zero,dt,false);
                 require(z-pos.z<.48f && footVelocity==Vector3.zero,"braking distance at "+fps+" Hz");
             }
+        }
+
+        // Everything solid is solid, and anything low enough can be climbed.
+        void CheckFooting(Action<bool,string> require)
+        {
+            var previous=state; state=RanchState.Start(); state.Raze(10,-35,17,17);
+            bool wasGod=god; god=false; cooldown=reload=0; const float dt=1f/60;
+            void Put(float x,float z) { pos=new(x,0,z); footVelocity=Vector3.zero; breath=FullBreath; puffed=false; }
+            void Go(Vector3 way,int frames,int jumpAt=-1,bool run=false) { for(int i=0;i<frames;i++) { if(i==jumpAt) StartJump(); MoveRancher(way,dt,run); } }
+            Put(8.98f,4.2f); Go(Vector3.forward,60); require(pos.z<5.3f && feet<.1f,"hay stops a walk, "+pos);
+            Go(Vector3.zero,5); StartJump(); Go(Vector3.forward,30); Go(Vector3.zero,40); require(feet>.6f && standing,"jump up on the hay, "+feet+" "+pos);
+            Go(Vector3.back,60); require(feet<.05f && standing && view.jump.height<.05f,"step down off the hay, "+feet);
+            foreach(var kind in new[]{Obstacle.Stone,Obstacle.Boulder})
+            {
+                state.At(13,-28).obstacle=kind; float top=0; for(float a=-.5f;a<=.5f;a+=.05f) top=Mathf.Max(top,Rise(new(13+a,0,-28)));
+                if(kind==Obstacle.Boulder) { Put(13,-30); Go(Vector3.forward,90); require(pos.z< -28.3f && feet<.45f,"a boulder stops a walk, "+pos+" "+feet); }
+                Put(13,-28.95f); float best=0; for(int i=0;i<90;i++) { if(i==1) StartJump(); MoveRancher(Vector3.forward*Mathf.Clamp((-28-pos.z)*3-footVelocity.z*.6f,-1,1),dt,false); if(standing) best=Mathf.Max(best,feet); }
+                require(best>.3f && best<=top+.3f,"climb on a "+kind+", "+best+" of "+top);
+                state.At(13,-28).obstacle=Obstacle.None;
+            }
+            state.At(13,-28).obstacle=Obstacle.Oak; Put(13,-29.6f); Go(Vector3.forward,60,10); require(pos.z< -28.3f,"a trunk can't be climbed, "+pos); state.At(13,-28).obstacle=Obstacle.None;
+            // Straight at every butte. Nobody ends up inside one. The lowest have ledges to hop up, the rest are cliffs.
+            int inside=0,high=0,tried=0;
+            foreach(var b in Country.Buttes) for(int side=Array.IndexOf(Country.Buttes,b)%2;side<4;side+=2)
+            {
+                float a=side*1.571f+.4f; var way=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a)); var from=new Vector3(b.x,0,b.z)-way*(b.r*1.5f+2.5f);
+                if(!Country.Inside(from.x,from.z) || Country.Blocked(from.x,from.z) || Rise(from)-Country.Ground(from.x,from.z)>.3f) continue;
+                Put(from.x,from.z); tried++; for(int i=0;i<200;i++) { if(i%50==20) StartJump(); MoveRancher(way,dt,true); breath=FullBreath; if(standing && Country.Rock(pos.x,pos.z)>feet+StepUp+.03f) inside++; }
+                if(feet>Country.Ground(b.x,b.z)+b.h*.8f && b.h>6.5f) high++;
+            }
+            require(tried>20 && inside==0 && high==0,"buttes are solid, "+tried+" tried, "+inside+" inside, "+high+" on top");
+            Put(0,-8); for(int i=0;i<500 && !puffed;i++) { MoveRancher(i/100%2==0?Vector3.back:Vector3.forward,dt,true); }
+            require(puffed && breath<1,"running out of breath"); MoveRancher(Vector3.back,dt,true); require(!sprinting,"winded walks");
+            Go(Vector3.zero,120); require(!puffed && breath>40,"standing still brings breath back, "+breath); breath=FullBreath;
+            god=wasGod; state=previous; Put(0,-8); quarry.Clear();
         }
 
         void CheckRiding(Action<bool,string> require)

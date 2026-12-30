@@ -10,8 +10,11 @@ namespace DryCreek
     public sealed partial class RanchView
     {
         // The land is the same for every ranch, so its meshes outlive any one view.
+        // The second half of each list is the light version of the same tiles, for a distance.
         static Task<Baked>[] baking;
         static Mesh[] land;
+        MeshRenderer[] plates;
+        const float Close=46;
         static Texture2D paint;
         readonly HashSet<int> placed=new();
         public Transform Gus {get; private set;}
@@ -22,7 +25,7 @@ namespace DryCreek
         readonly float[] fright=new float[10],lope=new float[10];
         const float Span=Country.Cell*Country.Chunk;
 
-        static Vector3 Middle(int k) => new(Country.West+(k%Country.ChunksWide+.5f)*Span,0,Country.South+(k/Country.ChunksWide+.5f)*Span);
+        static Vector3 Middle(int k) => new(Country.West+(k%Country.ChunksWide+.5f)*Span,0,Country.South+(k/Country.ChunksWide%Country.ChunksDeep+.5f)*Span);
         static float Level(Vector3 at) => Country.Ground(at.x,at.z);
         static Vector3 OnGround(float x,float z,float up=0) => new(x,Country.Ground(x,z)+up,z);
 
@@ -36,7 +39,7 @@ namespace DryCreek
             }
             Shader.SetGlobalTexture("_CountryMap",paint);
             Shader.SetGlobalVector("_CountryBox",new Vector4(Country.West,Country.South,1/(Country.MapWidth*Country.Texel),1/(Country.MapHeight*Country.Texel)));
-            int count=Country.ChunksWide*Country.ChunksDeep;
+            int count=Country.ChunksWide*Country.ChunksDeep*2; plates=new MeshRenderer[count];
             land??=new Mesh[count];
             if(baking==null)
             {
@@ -44,7 +47,7 @@ namespace DryCreek
                 var order=new List<int>();
                 for(int i=0;i<count;i++) order.Add(i);
                 order.Sort((a,b)=>Middle(a).sqrMagnitude.CompareTo(Middle(b).sqrMagnitude));
-                foreach(int k in order) baking[k]=Task.Run(()=>Share(Bake(Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide))));
+                foreach(int k in order) baking[k]=Task.Run(()=>Share(Bake(Country.Tile(k%Country.ChunksWide,k/Country.ChunksWide%Country.ChunksDeep,k>=count/2))));
             }
             for(int i=0;i<Country.Sites.Length;i++)
             {
@@ -87,9 +90,9 @@ namespace DryCreek
             {
                 float x=i<5?196+i*3.1f:88+i*2.6f,z=i<5?28+(i*7%5)*2.1f:50+(i*7%5)*2.3f;
                 roam[i]=new(x,0,z);
-                herd[i]=Make("Pronghorn",Landmarks.Pronghorn(i%5!=0),OnGround(x,z));
+                bool horns=i%5!=0; herd[i]=Keep("Pronghorn "+horns,()=>Beasts.Pronghorn(horns),OnGround(x,z));
                 herd[i].rotation=Quaternion.Euler(0,i*73,0); herd[i].localScale=Vector3.one*(i%5==4?.68f:1);
-                for(int k=0;k<4;k++) herdLegs[i*4+k]=Make("Leg",Landmarks.PronghornLeg(),new((k%2*2-1)*.13f,.66f,k<2?-.36f:.36f),herd[i]);
+                for(int k=0;k<4;k++) herdLegs[i*4+k]=Keep("Pronghorn leg",Beasts.PronghornLeg,new((k%2*2-1)*.13f,.66f,k<2?-.36f:.36f),herd[i]);
             }
             if(preview) Stream(Vector3.zero,120);
         }
@@ -124,9 +127,17 @@ namespace DryCreek
             var obj=new GameObject("Country "+k);
             obj.transform.SetParent(layers[0],false);
             obj.AddComponent<MeshFilter>().sharedMesh=land[k];
-            obj.AddComponent<MeshRenderer>().sharedMaterial=materials[0];
+            plates[k]=obj.AddComponent<MeshRenderer>(); plates[k].sharedMaterial=materials[0]; Focus(k,lastFocus);
         }
         public static long sharedCorners;
+        // Each tile shows its full version close by and its light one farther off.
+        Vector3 lastFocus;
+        void Focus(int k,Vector3 pos)
+        {
+            int half=plates.Length/2,near=k%half; if(!plates[near] || !plates[near+half]) { if(plates[k]) plates[k].enabled=true; if(k>=half && plates[near]) plates[k].enabled=false; return; }
+            var gap=Middle(near)-pos; float far=Mathf.Max(Mathf.Abs(gap.x),Mathf.Abs(gap.z))-Span*.5f; bool full=far<Close+(plates[near].enabled?4:0);
+            plates[near].enabled=full; plates[near+half].enabled=!full;
+        }
 
         // Triangles that meet at the same corner, facing and color use one copy of it.
         static Baked Share(Baked b)
@@ -167,7 +178,8 @@ namespace DryCreek
 
         void DrawCountry(float light,Vector3 pos,float dt)
         {
-            Stream(pos,Span*.5f); DrawTown(light,pos,dt);
+            Stream(pos,Span*.5f); lastFocus=pos; for(int k=0;k<plates.Length/2;k++) Focus(k,pos);
+            DrawTown(light,pos,dt);
             var camp=Country.Sites[Country.Camp]; var spring=Country.Sites[Country.Spring];
             bool atCamp=(new Vector3(camp.x,0,camp.z)-pos).sqrMagnitude<8100,atSpring=(new Vector3(spring.x,0,spring.z)-pos).sqrMagnitude<8100;
             if(atCamp)

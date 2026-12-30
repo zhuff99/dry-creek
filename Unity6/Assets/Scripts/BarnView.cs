@@ -16,12 +16,12 @@ namespace DryCreek
             Make("Stock barn",BarnModels.Interior(),Vector3.zero,parent);
             for(int i=0;i<6;i++)
             {
-                bool cow=i<3;
+                bool cow=i<3; int pen=i;
                 float z=3.16f*(1-i%3),x=cow?-2.09f:2.09f;
-                var body=residents[i]=Make("Pen "+i,BarnModels.Body(i),Vector3.zero,parent);
-                heads[i]=Make("Head",BarnModels.Head(i),cow?new(0,1.419f,-.975f):new(0,.869f,-.308f),body);
+                var body=residents[i]=Keep("Stock body "+i,()=>Beasts.Body(pen),Vector3.zero,parent);
+                heads[i]=Keep("Stock head "+i,()=>Beasts.Head(pen),cow?new(0,1.419f,-.975f):new(0,.869f,-.308f),body);
                 for(int k=0;k<(cow?4:2);k++)
-                    feet[i,k]=Make("Leg",BarnModels.Leg(cow),new((k%2==0?-1:1)*(cow?.32f:.112f),
+                    feet[i,k]=Keep("Stock leg "+i,()=>Beasts.Leg(cow,pen),new((k%2==0?-1:1)*(cow?.32f:.112f),
                         cow?.721f:.324f,cow?(k<2?-.59f:.58f):0),body);
                 var food=new Model();
                 food.Box(0,.558f,0,.558f,.091f,.62f,0xfac64d);

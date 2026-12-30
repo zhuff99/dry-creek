@@ -182,7 +182,7 @@ namespace DryCreek
                     target.Contains("Hammer to mend") || target.Contains("X to remove"))) hint=prompt;
                 bool compact=LookMode;
                 if(compact && sprinting && !armed) hint=prompt;
-                float hintY=Height-(interior?65:173);
+                float hintY=Height-(interior?65:173+14*breathShown);
                 if(hint!="")
                 {
                     float w=36+hint.Length*8.9f;
@@ -196,6 +196,13 @@ namespace DryCreek
                     Frame(x-301,Height-127,602,114);
                     Center(Height-123,label,17,Ivory,true);
                     Slots(false,false);
+                    if(breathShown>.01f)
+                    {
+                        // How much running is left. The mark is where a winded rancher can run again.
+                        Color On(Color c) => new(c.r,c.g,c.b,c.a*breathShown);
+                        Fill(new Rect(x-152,Height-139,304,11),On(Ebony)); Fill(new Rect(x-150,Height-137,300*breath/FullBreath,7),On(puffed?new Color(.91f,.34f,.23f):Ocean));
+                        if(puffed) Fill(new Rect(x-150+300*.35f,Height-139,2,11),On(Ivory));
+                    }
                 }
                 if(compact)
                 {

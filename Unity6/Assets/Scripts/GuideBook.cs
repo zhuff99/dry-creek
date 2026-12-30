@@ -123,16 +123,16 @@ namespace DryCreek
                 take(piece.ToString(),Plot_(new Plot{piece=piece}),16,28);
             Model Beast(int pen)
             {
-                bool cow=pen<3; var m=new Model(); Join(m,BarnModels.Body(pen),0,0,0); Join(m,BarnModels.Head(pen),0,cow?1.419f:.869f,cow?-.975f:-.308f);
-                for(int k=0;k<(cow?4:2);k++) Join(m,BarnModels.Leg(cow),(k%2==0?-1:1)*(cow?.32f:.112f),cow?.721f:.324f,cow?(k<2?-.59f:.58f):0);
+                bool cow=pen<3; var m=new Model(); Join(m,Beasts.Body(pen),0,0,0); Join(m,Beasts.Head(pen),0,cow?1.419f:.869f,cow?-.975f:-.308f);
+                for(int k=0;k<(cow?4:2);k++) Join(m,Beasts.Leg(cow,pen),(k%2==0?-1:1)*(cow?.32f:.112f),cow?.721f:.324f,cow?(k<2?-.59f:.58f):0);
                 return m;
             }
             take("cow",Beast(0),8,58); take("hen",Beast(3),8,50);
             var horse=new Model(); Join(horse,HorseModels.Body(0,true),0,0,0); Join(horse,HorseModels.Neck(0,true),0,1.25f,-.74f); Join(horse,HorseModels.Head(0,true),0,1.89f,-1.11f); Join(horse,HorseModels.Tail(0),0,1.29f,.93f);
             for(int i=0;i<4;i++) { Join(horse,HorseModels.Thigh(0,i>1),HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]); Join(horse,HorseModels.Shin(0,i>1),HorseModels.LegX[i],HorseModels.Hip+HorseModels.Knee,HorseModels.LegZ[i]); }
             take("horse",horse,5,62);
-            var antelope=Landmarks.Pronghorn(true); for(int k=0;k<4;k++) Join(antelope,Landmarks.PronghornLeg(),(k%2*2-1)*.13f,.66f,k<2?-.36f:.36f);
-            take("pronghorn",antelope,5,60); take("coyote",FarmModels.Coyote(),8,55); take("rattler",Rattler(),24,40);
+            var antelope=Beasts.Pronghorn(true); for(int k=0;k<4;k++) Join(antelope,Beasts.PronghornLeg(),(k%2*2-1)*.13f,.66f,k<2?-.36f:.36f);
+            take("pronghorn",antelope,5,60); take("coyote",Beasts.Coyote(),8,55); take("rattler",Beasts.Rattler(),24,40);
             var gun=Sidearm.Frame(); Join(gun,Sidearm.Drum(),0,Sidearm.Bore,Sidearm.DrumZ); Join(gun,Sidearm.Hammer(),Sidearm.HammerPin.X,Sidearm.HammerPin.Y,Sidearm.HammerPin.Z); take("revolver",gun,0,90);
             var people=new (string name,Func<Model> make)[]{("rancher",()=>Figures.Whole(Figures.Rancher)),("ruth",()=>MainStreet.Person(6)),("amos",()=>MainStreet.Person(4)),("elias",()=>MainStreet.Person(5)),("gus",Landmarks.Prospector)};
             var sitting=Array.ConvertAll(people,one=>System.Threading.Tasks.Task.Run(one.make)); for(int i=0;i<people.Length;i++) take(people[i].name,sitting[i].Result,4,20);

@@ -21,6 +21,7 @@ namespace DryCreek
         void StartJump()
         {
             if(!Outdoors || Jumping || Panel || aiming || cooldown>0 || reload>0) return;
+            if(!riding) { if((footAt-pos).sqrMagnitude>1e-6f) { Alight(); footAt=pos; } if(breath<6) return; if(!god) breath-=6; }
             jumpTime=.0001f;
             lastClear=pos;
             view.Selection(null);
@@ -57,10 +58,10 @@ namespace DryCreek
                 if(land>=1) jumpTime=0;
                 else arc.crouch=Mathf.Sin(Mathf.Sqrt(land)*Mathf.PI);
             }
-            view.jump=arc;
+            view.jump=arc; feet=Country.Ground(pos.x,pos.z);
             if(!wasFlying && !arc.airborne) return;
-            if(riding?Fits(pos):!Solid(pos)) lastClear=pos;
-            else if(riding?!Fits(pos,arc.height):Solid(pos,clearance:arc.height))
+            if(Fits(pos)) lastClear=pos;
+            else if(!Fits(pos,arc.height))
             {
                 pos=lastClear;
                 pace=footVelocity=Vector3.zero;

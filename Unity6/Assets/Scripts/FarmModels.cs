@@ -141,21 +141,5 @@ namespace DryCreek
             return m;
         }
 
-        public static Model Coyote()
-        {
-            var m=new Model{round=true};
-            m.Rock(0,.51f,0,.25f,.265f,.568f,0xb36b39);
-            m.Rock(0,.725f,-.426f,.24f,.266f,.26f,0xcc893b);
-            m.Rock(0,.634f,-.669f,.123f,.113f,.21f,Canvas);
-            m.Rock(0,.667f,-.844f,.077f,.071f,.065f,Ink);
-            for(int s=-1;s<=1;s+=2)
-            {
-                m.Post(.145f*s,-.39f,.82f,.31f,.119f,Leather,4,.02f);
-                m.Rock(.12f*s,.768f,-.608f,.037f,.034f,.039f,Ink);
-                for(int f=-1;f<=1;f+=2) m.Post(s*.124f,f*.31f,0,.475f,.06f,Leather,6,1.5f);
-            }
-            m.Rod(P(0,.51f,.38f),P(0,.24f,.885f),.123f,.05f,Leather);
-            return m;
-        }
     }
 }

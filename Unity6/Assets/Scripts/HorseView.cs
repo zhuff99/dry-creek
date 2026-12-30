@@ -1,3 +1,4 @@
+using Func=System.Func<DryCreek.Model>;
 using UnityEngine;
 
 namespace DryCreek
@@ -20,16 +21,25 @@ namespace DryCreek
             public float Post {get; private set;}
             public float Bank {get; private set;}
 
+            // Horses of one color share their shapes.
+            string Name(string part) => "Horse "+coat+(saddle?" saddled ":" ")+part;
+            // Every shape of one horse, for sculpting ahead of time.
+            public static (string,Func)[] Shapes(int coat,bool saddle)
+            {
+                string n="Horse "+coat+(saddle?" saddled ":" ");
+                return new (string,Func)[]{(n+"Body",()=>HorseModels.Body(coat,saddle)),(n+"Neck",()=>HorseModels.Neck(coat,false)),(n+"Head",()=>HorseModels.Head(coat,saddle)),(n+"Tail",()=>HorseModels.Tail(coat)),
+                    (n+"Haunch",()=>HorseModels.Thigh(coat,true)),(n+"Shoulder",()=>HorseModels.Thigh(coat,false)),(n+"Hind",()=>Shin(coat,true)),(n+"Fore",()=>Shin(coat,false))};
+            }
             static float KneeZ(int i) => i>1?.09f:.005f;
             public HorseRig(RanchView view,Transform parent,int coat,bool saddle)
             {
                 this.coat=coat; this.saddle=saddle;
                 root=new GameObject("Horse").transform;
                 root.SetParent(parent,false);
-                body=view.Make("Barrel",HorseModels.Body(coat,saddle),Vector3.zero,root);
-                neck=view.Make("Neck",HorseModels.Neck(coat,false),new(0,1.25f,-.74f),body);
-                head=view.Make("Head",HorseModels.Head(coat,saddle),new(0,.64f,-.37f),neck);
-                tail=view.Make("Tail",HorseModels.Tail(coat),new(0,1.29f,.93f),body);
+                body=view.Keep(Name("Body"),()=>HorseModels.Body(coat,saddle),Vector3.zero,root);
+                neck=view.Keep(Name("Neck"),()=>HorseModels.Neck(coat,false),new(0,1.25f,-.74f),body);
+                head=view.Keep(Name("Head"),()=>HorseModels.Head(coat,saddle),new(0,.64f,-.37f),neck);
+                tail=view.Keep(Name("Tail"),()=>HorseModels.Tail(coat),new(0,1.29f,.93f),body);
                 if(saddle)
                 {
                     reins=new Transform[4];
@@ -37,16 +47,16 @@ namespace DryCreek
                 }
                 for(int i=0;i<4;i++)
                 {
-                    thighs[i]=view.Make("Leg",HorseModels.Thigh(coat,i>1),new(HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]),root);
-                    shins[i]=view.Make("Hoof",Shin(i),new(0,HorseModels.Knee,KneeZ(i)),thighs[i]);
+                    bool rear=i>1; thighs[i]=view.Keep(Name(rear?"Haunch":"Shoulder"),()=>HorseModels.Thigh(coat,rear),new(HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]),root);
+                    shins[i]=view.Keep(Name(rear?"Hind":"Fore"),()=>Shin(coat,rear),new(0,HorseModels.Knee,KneeZ(i)),thighs[i]);
                 }
             }
 
             // Moves the joint to the middle of the knee.
-            Model Shin(int i)
+            static Model Shin(int coat,bool rear)
             {
-                var m=HorseModels.Shin(coat,i>1);
-                for(int k=0;k<m.points.Count;k++) m.points[k]-=new System.Numerics.Vector3(0,0,KneeZ(i));
+                var m=HorseModels.Shin(coat,rear);
+                for(int k=0;k<m.points.Count;k++) m.points[k]-=new System.Numerics.Vector3(0,0,KneeZ(rear?2:0));
                 return m;
             }
 
@@ -54,10 +64,9 @@ namespace DryCreek
             {
                 if(coat==next) return;
                 coat=next;
-                void Coat(Transform part,Model m) => Fill(part.GetComponent<MeshFilter>().sharedMesh,m);
-                Coat(body,HorseModels.Body(coat,saddle)); Coat(neck,HorseModels.Neck(coat,false));
-                Coat(head,HorseModels.Head(coat,saddle)); Coat(tail,HorseModels.Tail(coat));
-                for(int i=0;i<4;i++) { Coat(thighs[i],HorseModels.Thigh(coat,i>1)); Coat(shins[i],Shin(i)); }
+                var all=Shapes(coat,saddle); void Coat(Transform part,int i) => part.GetComponent<MeshFilter>().sharedMesh=Stock(all[i].Item1,all[i].Item2);
+                Coat(body,0); Coat(neck,1); Coat(head,2); Coat(tail,3);
+                for(int i=0;i<4;i++) { Coat(thighs[i],i>1?4:5); Coat(shins[i],i>1?6:7); }
             }
 
             // Endpoints move independently with the head and the rider's hands.

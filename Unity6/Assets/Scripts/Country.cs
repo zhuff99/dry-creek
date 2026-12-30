@@ -207,6 +207,9 @@ namespace DryCreek
         public const float Texel=.625f;
         static List<Growth>[] growth;
         static List<Block>[] blocks;
+        // Every loose stone out here, and the buttes. Blocks point into these.
+        static List<Stones.Set> rocks;
+        static Stones.Butte[] towers;
         public static int ChunksWide => (Columns+Chunk-1)/Chunk;
         public static int ChunksDeep => (Rows+Chunk-1)/Chunk;
 
@@ -259,20 +262,17 @@ namespace DryCreek
         }
         static bool Banked(float x,float z) => CreekDistance(x,z)<6.2f || Math.Abs(x-Sites[Spring].x)<9 && Math.Abs(z-Sites[Spring].z)<8;
 
-        // How far the eye can back away before a rock tower gets between it and the rancher.
+        // How far the eye can back away before rock gets between it and the rancher.
         public static float Sight(V from,V back,float want)
         {
-            foreach(var b in Buttes)
+            // Feel a little to each side as well, so the lens never slips into the face of a cliff.
+            float flat=(float)Math.Sqrt(back.X*back.X+back.Z*back.Z); if(flat<.05f) return want;
+            float sx=-back.Z/flat*.34f,sz=back.X/flat*.34f;
+            for(float t=.5f;t<want+.3f;t+=.3f)
             {
-                float dx=b.x-from.X,dz=b.z-from.Z,along=dx*back.X+dz*back.Z;
-                if(dx*dx+dz*dz>(want+b.r*1.5f)*(want+b.r*1.5f)) continue;
-                float top=Surface(b.x,b.z)+b.h+.5f;
-                for(float t=1;t<want;t+=.5f)
-                {
-                    float x=from.X+back.X*t-b.x,z=from.Z+back.Z*t-b.z;
-                    if(from.Y+back.Y*t>top || x*x+z*z>b.r*b.r*1.75f) continue;
-                    want=t; break;
-                }
+                float x=from.X+back.X*t,z=from.Z+back.Z*t,y=from.Y+back.Y*t-.22f;
+                if(y>Rock(x,z) && y>Rock(x+sx,z+sz) && y>Rock(x-sx,z-sz)) continue;
+                want=Math.Min(want,Math.Max(.7f,t-.45f)); break;
             }
             return want;
         }
@@ -304,13 +304,19 @@ namespace DryCreek
         // A post when d is below zero, otherwise a box of half width w and half depth d.
         public readonly struct Block
         {
-            public readonly float x,z,w,d,h; public readonly Stuff of;
-            public Block(float x,float z,float w,float d=-1,float h=2.4f,Stuff of=Stuff.Wood) { this.x=x; this.z=z; this.w=w; this.d=d; this.h=h; this.of=of; }
+            public readonly float x,z,w,d,h; public readonly Stuff of; readonly int rock;
+            // Rock counts stones from 1 and buttes from -1. Either one brings its own shape.
+            public Block(float x,float z,float w,float d=-1,float h=2.4f,Stuff of=Stuff.Wood,int rock=0) { this.x=x; this.z=z; this.w=w; this.d=d; this.h=h; this.of=of; this.rock=rock; }
             public bool Hit(float a,float b)
             {
+                if(rock!=0) return Top(a,b)-Surface(a,b)>(rock>0?.34f:.2f);
                 a-=x; b-=z;
                 return d<0?a*a+b*b<w*w:Math.Abs(a)<w && Math.Abs(b)<d;
             }
+            public bool Natural => rock!=0;
+            // Trunks, posts and pillars. Nobody stands on top of one.
+            public bool Pole => rock==0 && d<0 && of==Stuff.Wood && h>1.2f;
+            public float Top(float a,float b) => rock>0?rocks[rock-1].Top(a,b):rock<0?towers[-1-rock].Top(a,b):Hit(a,b)?Surface(x,z)+h:float.MinValue;
         }
         const float Bin=5;
         const int BinsWide=110,BinsDeep=54;
@@ -335,8 +341,26 @@ namespace DryCreek
             return !Near(-9.5f,-41.4f,2.8f) && !Near(6.3f,-39.6f,1.2f);
         }
 
+        static readonly Func<float,float,float> lie=(x,z) => Banked(x,z)?Bank(x,z):Surface(x,z);
+        static void Loose(Stones.Set s)
+        {
+            rocks.Add(s); float h=s.y+s.h*.8f-Surface(s.x,s.z);
+            if(h>.24f) Solid(new(s.x,s.z,s.Wide,-1,h,Stuff.Stone,rocks.Count));
+        }
+        // The stones at one spot are worked out the same way for drawing and for walking.
+        static Stones.Set[] Pile(Growth g)
+        {
+            var all=Stones.Pile(g.x,g.z,Math.Min(g.size,Room(g.x,g.z)/1.5f),g.kind==Flora.Red,lie);
+            return Array.FindAll(all,s => s.x==g.x && s.z==g.z || Room(s.x,s.z)>s.Wide+.1f && Free(s.x,s.z,.1f));
+        }
+        // How big a stone can be before it is in somebody's way.
+        static float Room(float x,float z) => Math.Max(.3f,Math.Min(Math.Min(RoadDistance(x,z)-1.5f,TrailDistance(x,z)-.95f),Math.Min(RanchDistance(x,z)+1.4f,Math.Min(TownDistance(x,z)+.6f,RailDistance(x)-4))));
+        static Stones.Set[] Fallen(int i) => towers[i].Fallen(lie,(x,z) => CreekDistance(x,z)>3 && RoadDistance(x,z)>2.6f && TrailDistance(x,z)>1.9f && RailDistance(x)>4.5f && !(TownDistance(x,z)<3));
+
         static void Plant()
         {
+            rocks=new(); towers=new Stones.Butte[Buttes.Length];
+            for(int i=0;i<Buttes.Length;i++) { var b=Buttes[i]; towers[i]=new Stones.Butte(b.x,b.z,b.r,b.h,i,Surface(b.x,b.z)-.6f); }
             growth=new List<Growth>[ChunksWide*ChunksDeep];
             for(int i=0;i<growth.Length;i++) growth[i]=new();
             blocks=new List<Block>[BinsWide*BinsDeep];
@@ -356,7 +380,7 @@ namespace DryCreek
                     bool red=Red(x,z)>.45f+wander*.02f,near=creek<9 || z>8 && x<60;
                     bool woods=!red && (x<-32-Math.Max(0,-wander) || z>50+wander),bank=!red && !woods && near;
                     // Fewer leaves where nobody gets close.
-                    float detail=RanchDistance(x,z)<9?.9f:edge>0?.2f:trail<12?.6f:.32f;
+                    float detail=RanchDistance(x,z)<9?.9f:edge>0?.3f:trail<14?.9f:.6f;
                     if(creek<6 && pick<.42f && !red) { row.Add(new(Flora.Reeds,x,z,1,1)); continue; }
                     if(edge>4 && (i+j)%2!=0) continue;
                     if((i+j)%2==0 && Free(x,z,1.5f) && clump>(red?.88f:woods?.44f:bank?.52f:.68f))
@@ -394,15 +418,14 @@ namespace DryCreek
                     case Flora.Tree: Solid(new(g.x,g.z,.16f+.24f*g.size,-1,2.6f*g.size)); break;
                     case Flora.Pine: case Flora.Snag: Solid(new(g.x,g.z,.16f+.16f*g.size,-1,(g.kind==Flora.Pine?3.2f:1.9f)*g.size)); break;
                     case Flora.Cactus: Solid(new(g.x,g.z,.32f,-1,1.85f*g.size)); break;
-                    case Flora.Log: foreach(float t in new[]{-.8f,0,.8f}) Solid(new(g.x+t*(float)Math.Cos(g.size),g.z+t*(float)Math.Sin(g.size),.42f,-1,.42f)); break;
-                    case Flora.Red: case Flora.Grey: if(g.size>.42f) Solid(new(g.x,g.z,.2f+g.size*.86f,-1,g.size*.92f,Stuff.Stone)); break;
+                    case Flora.Log: foreach(float t in new[]{-1f,-.5f,0,.5f,1}) Solid(new(g.x+t*(float)Math.Cos(g.size),g.z+t*(float)Math.Sin(g.size),.32f,-1,.40f)); break;
+                    case Flora.Red: case Flora.Grey: foreach(var s in Pile(g)) Loose(s); break;
                 }
             }
-            foreach(var b in Buttes) for(int i=0;i<3;i++)
+            for(int i=0;i<Buttes.Length;i++)
             {
-                // The foot of a butte is wider than it is deep.
-                float squash=.72f+.4f*RanchLand.Noise(Array.IndexOf(Buttes,b),4,71);
-                Solid(new(b.x+(i-1)*b.r*.32f,b.z,b.r*1.14f*(squash<.95f?.93f:1),-1,b.h,Stuff.Stone));
+                Solid(new(Buttes[i].x,Buttes[i].z,towers[i].Reach,-1,Buttes[i].h,Stuff.Stone,-1-i));
+                foreach(var s in Fallen(i)) Loose(s);
             }
             for(int i=0;i<Sites.Length;i++) foreach(var b in Landmarks.Solids(i)) Solid(new(Sites[i].x+b.x,Sites[i].z+b.z,b.w,b.d,b.h,b.of));
             foreach(var b in DryCreek.Town.Solids()) Solid(new(TownX+b.x,TownZ+b.z,b.w,b.d,b.h,b.of));
@@ -414,18 +437,45 @@ namespace DryCreek
             foreach(var e in new[]{MinX+1.2f,MaxX-1.6f}) Solid(new(e,Road(e),.5f,2.3f));
         }
 
+        static List<Block> Nearby(float x,float z) => x<=West || z<=South || x>=East || z>=North?null:blocks[(int)((z-South)/Bin)*BinsWide+(int)((x-West)/Bin)];
+        // Out here you can stand on anything you can get on top of. This is the height of whatever is highest at a point.
+        public const float Sheer=1000;
+        public static float Rise(float x,float z)
+        {
+            float top=Ground(x,z); if(!Inside(x,z)) return Sheer;
+            var bin=Nearby(x,z); if(bin!=null) foreach(var b in bin) if(b.of!=Stuff.Open) top=Math.Max(top,b.Pole && b.Hit(x,z)?Sheer:b.Top(x,z));
+            return top;
+        }
+        // The same for the land and bare rock alone.
+        public static float Rock(float x,float z)
+        {
+            float top=Ground(x,z); var bin=Nearby(x,z);
+            if(bin!=null) foreach(var b in bin) if(b.Natural) top=Math.Max(top,b.Top(x,z));
+            return top;
+        }
+        // Rails and pickets: too thin to stand on, but a good jump clears them.
+        public static bool Railed(float x,float z)
+        {
+            if(Rails(x,z)) return true;
+            var bin=Nearby(x,z); if(bin!=null) foreach(var b in bin) if(b.of==Stuff.Open && b.Hit(x,z)) return true;
+            return false;
+        }
+        static bool Rails(float x,float z)
+        {
+            if(Math.Abs(x-Sites[Bridge].x)>=8) return false;
+            var (along,across)=OnBridge(x,z);
+            return Math.Abs(along)<DeckLength && Math.Abs(Math.Abs(across)-DeckWidth)<.17f;
+        }
+
         // True where nothing can stand. The yard, crops and buildings of the ranch are checked by the game.
-        public static bool Blocked(float x,float z)
+        // Clearance is how high above the ground a leaping horse has its feet.
+        public static bool Blocked(float x,float z,float clearance=0)
         {
             Prepare();
             if(!Inside(x,z)) return true;
-            if(Math.Abs(x-Sites[Bridge].x)<8)
-            {
-                var (along,across)=OnBridge(x,z);
-                if(Math.Abs(along)<DeckLength && Math.Abs(Math.Abs(across)-DeckWidth)<.17f) return true;
-            }
-            var bin=blocks[(int)((z-South)/Bin)*BinsWide+(int)((x-West)/Bin)];
-            if(bin!=null) foreach(var b in bin) if(b.Hit(x,z)) return true;
+            if(Rails(x,z)) return true;
+            var bin=Nearby(x,z);
+            if(bin!=null) foreach(var b in bin) if(b.Hit(x,z) && !(clearance>.3f && !b.Pole && b.Top(x,z)-Surface(x,z)<clearance)) return true;
             return false;
         }
 
@@ -437,7 +487,9 @@ namespace DryCreek
             var bin=blocks[(int)((z-South)/Bin)*BinsWide+(int)((x-West)/Bin)];
             if(bin!=null) foreach(var b in bin)
             {
-                if(b.of==Stuff.Open || !b.Hit(x,z)) continue;
+                if(b.of==Stuff.Open) continue;
+                if(b.Natural) { if(y<b.Top(x,z)) { of=b.of; return true; } continue; }
+                if(!b.Hit(x,z)) continue;
                 float up=(y-Surface(b.x,b.z))/b.h;
                 if(up>=1) continue;
                 float dx=x-b.x,dz=z-b.z;
@@ -450,7 +502,7 @@ namespace DryCreek
         // The nearest place to stand, looking outward in rings.
         public static (float x,float z) Open(float x,float z,Func<float,float,bool> closed=null)
         {
-            closed??=Blocked;
+            closed??=(a,b) => Blocked(a,b);
             for(float r=0;r<60;r+=.5f)
                 for(int i=0,n=Math.Max(1,(int)(r*8));i<n;i++)
                 {
@@ -463,9 +515,12 @@ namespace DryCreek
         // Everything wild, for the checks.
         public static IEnumerable<Growth> Wild { get { Prepare(); foreach(var list in growth) foreach(var g in list) yield return g; } }
 
-        public static void Stand(Model m,Growth g)
+        // Far is the version seen from a long way off: the same shapes with a fraction of the detail.
+        public static void Stand(Model m,Growth g,bool far=false)
         {
+            if(far && (g.kind is Flora.Tufts or Flora.Reeds or Flora.Yucca)) return;
             // A trunk stands on the lowest ground under it. Low growth and loose stones follow the slope.
+            if(g.kind is Flora.Red or Flora.Grey) { foreach(var stone in Pile(g)) { float size=Math.Max(stone.w,stone.h); if(!far) Stones.Draw(m,stone); else if(size>.22f) Stones.Draw(m,stone,size>1.3f?2:size>.5f?1:0); } return; }
             bool stiff=g.kind<=Flora.Snag || g.kind==Flora.Cactus;
             float under=Lie(g.x,g.z),reach=.1f+.22f*g.size; int first=m.points.Count;
             if(stiff) under=Math.Min(under,Math.Min(Math.Min(Lie(g.x-reach,g.z),Lie(g.x+reach,g.z)),Math.Min(Lie(g.x,g.z-reach),Lie(g.x,g.z+reach))));
@@ -473,15 +528,13 @@ namespace DryCreek
             float x=g.x,z=g.z,s=g.size;
             switch(g.kind)
             {
-                case Flora.Tree: Frontier.Tree(m,x,z,s,g.detail); break;
-                case Flora.Pine: Outskirts.Pine(m,x,z,s,g.detail); break;
+                case Flora.Tree: Frontier.Tree(m,x,z,s,far?.1f:g.detail); break;
+                case Flora.Pine: Outskirts.Pine(m,x,z,s,far?.1f:g.detail); break;
                 case Flora.Snag: Outskirts.Snag(m,x,z,s); break;
                 case Flora.Log: Outskirts.Log(m,x,z,s); break;
-                case Flora.Red: Outskirts.Boulders(m,x,z,s,true); break;
-                case Flora.Grey: Outskirts.Boulders(m,x,z,s,false); break;
-                case Flora.Cactus: Frontier.Cactus(m,x,z,s); break;
-                case Flora.Pear: Outskirts.Pear(m,x,z,s); break;
-                case Flora.Sage: Outskirts.Sage(m,x,z,s); break;
+                case Flora.Cactus: Foliage.Cactus(m,x,z,s,far); break;
+                case Flora.Pear: Foliage.Prickly(m,x,z,s,far); break;
+                case Flora.Sage: Foliage.Brush(m,x,z,s,far); break;
                 case Flora.Yucca: Outskirts.Yucca(m,x,z,s); break;
                 case Flora.Tufts: Outskirts.Tufts(m,x,z,x<-30 || z>40?0x6f8234:0x9a8d3f); break;
                 case Flora.Reeds: Outskirts.Reeds(m,x,z); break;
@@ -490,14 +543,13 @@ namespace DryCreek
             if(stiff) return;
             for(int i=first;i<m.points.Count;i++) { var v=m.points[i]; m.points[i]=P(v.X,v.Y+Lie(v.X,v.Z)-under,v.Z); }
         }
-        public static void Tower(Model m,int i)
+        public static void Tower(Model m,int i,bool far=false)
         {
-            var b=Buttes[i];
-            Outskirts.Butte(m,b.x,b.z,b.r,b.h,i,Surface(b.x,b.z)-.6f);
+            towers[i].Draw(m,lie,far); foreach(var s in Fallen(i)) if(!far || s.w>.35f) Stones.Draw(m,s,far?1:-1);
         }
 
         // One tile of country: the ground and everything that grows on it.
-        public static Model Tile(int cx,int cz)
+        public static Model Tile(int cx,int cz,bool far=false)
         {
             Prepare();
             var m=new Model();
@@ -533,12 +585,12 @@ namespace DryCreek
                 m.Land(a,b,c,up,Up(i,j+1),over,sand);
                 m.Land(a,c,d,up,over,Up(i+1,j),sand);
             }
-            foreach(var g in growth[cz*ChunksWide+cx]) Stand(m,g);
+            foreach(var g in growth[cz*ChunksWide+cx]) Stand(m,g,far);
             m.offset=default;
             for(int i=0;i<Buttes.Length;i++)
             {
                 var b=Buttes[i];
-                if((int)((b.x-West)/(Cell*Chunk))==cx && (int)((b.z-South)/(Cell*Chunk))==cz) Tower(m,i);
+                if((int)((b.x-West)/(Cell*Chunk))==cx && (int)((b.z-South)/(Cell*Chunk))==cz) Tower(m,i,far);
             }
             m.offset=default;
             return m;

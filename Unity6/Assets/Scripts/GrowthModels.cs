@@ -31,46 +31,24 @@ namespace DryCreek
                     m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.40f+n*.12f,.5f); Notch(.2f,.1f); break;
                 case Obstacle.Elder:
                     m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.34f+n*.16f,1.15f); m.offset=default;
-                    for(int i=0;i<5;i++)
-                    {
-                        float t=i*1.257f+n*6; float c=(float)Math.Cos(t),s=(float)Math.Sin(t);
-                        m.Rod(P(c*.18f,.22f,s*.18f),P(c*.62f,-.03f,s*.62f),.13f,.04f,Bark,6);
-                    }
-                    m.Rock(.27f,.75f,-.12f,.11f,.14f,.10f,0x5a3d30,6);
+                    Roots(m,.22f,.75f,.62f,5,n);
                     Notch(.55f,.36f); break;
                 case Obstacle.Giant: Giant(m,a,b,n); Notch(.72f,.62f); break;
                 case Obstacle.Pine: m.offset=P(-a,0,-b); Outskirts.Pine(m,a,b,.92f+n*.32f); Notch(.4f,.16f); break;
                 case Obstacle.Snag: m.offset=P(-a,0,-b); Outskirts.Snag(m,a,b,.85f+n*.25f); Notch(.45f,.16f); break;
-                case Obstacle.Aspen: Aspen(m,n); Notch(.45f,.10f); break;
+                case Obstacle.Aspen: Aspen(m,p,n); Notch(.45f,.10f); break;
                 case Obstacle.Stump: Stump(m,done,n); break;
-                case Obstacle.Stone:
-                {
-                    float size=RanchLand.Noise(p.x,p.z,4);
-                    int tone=Red(p)?(size>.45f?0xb96a46:0x95533a):0x857779;
-                    m.Rock(0,.2f,0,.46f+size*.09f,.32f+size*.54f,.48f,p.hits==0?tone:0x68565b,6);
-                    m.Rock(.35f,.14f,-.14f,.24f,.21f,.23f,0xa38a71,5);
-                    if(size>.48f) m.Rock(-.31f,.11f,.23f,.246f,.33f,.19f,tone,5);
+                case Obstacle.Stone: case Obstacle.Rubble: case Obstacle.Slab: case Obstacle.Boulder: case Obstacle.Outcrop:
+                    foreach(var s in Rocks(p)) Stones.Draw(m,s);
+                    if(p.obstacle==Obstacle.Outcrop)
+                    {
+                        // Quartz, with a little color in it.
+                        for(int i=0;i<9;i++) { float t=i/8f; m.Rock(-.34f+t*.9f,.62f+(float)Math.Sin(t*3+n*4)*.17f,-.66f-.20f*(float)Math.Sin(t*3.1f),.10f,.06f,.055f,i%3==1?0xffc54a:0xf4e6da,5); }
+                        for(int i=0;i<4;i++) Frontier.Grass(m,m.Rand(-1.3f,1.3f),(i%2*2-1)*m.Rand(.95f,1.35f),1.3f,0x8a8a3f);
+                        Cracks(m,p,1.3f,.95f);
+                    }
+                    else if(p.obstacle==Obstacle.Slab) Cracks(m,p,.72f,.42f); else if(p.obstacle==Obstacle.Boulder) Cracks(m,p,.85f,.56f);
                     break;
-                }
-                case Obstacle.Rubble:
-                    for(int i=0;i<7;i++) m.Rock(m.Rand(-.36f,.36f),.07f,m.Rand(-.34f,.34f),m.Rand(.08f,.17f),m.Rand(.09f,.17f),m.Rand(.08f,.16f),Stone(p,m.Rand(0,1)),5+i%3);
-                    break;
-                case Obstacle.Slab:
-                    // Flat courses of sandstone, coming apart along the seams.
-                    for(int i=0;i<4;i++)
-                        m.Box(m.Rand(-.07f,.07f)+done*i*.05f,.09f+i*.165f,m.Rand(-.06f,.06f),.98f-i*.14f,.155f,.80f-i*.11f,new[]{0xb0643f,0xd09159,0xbb7147,0xdfa66c}[i],m.Rand(-3,3),m.Rand(-12,12)+done*i*7,m.Rand(-3,3));
-                    m.Rock(.42f,.1f,-.34f,.2f,.18f,.17f,0xd09159,6); m.Rock(-.45f,.08f,.27f,.16f,.15f,.17f,0xb0643f,5);
-                    Cracks(m,p,.72f,.42f); break;
-                case Obstacle.Boulder:
-                {
-                    float s=1-.16f*done;
-                    m.Rock(0,.42f*s,0,.66f*s,(.70f+n*.18f)*s,.61f*s,Stone(p,n),9); m.Rock(.22f,.30f,-.22f,.46f*s,.46f*s,.42f*s,Stone(p,1-n),8);
-                    m.Rock(-.44f,.14f,.24f,.25f,.25f,.23f,Stone(p,.7f),6); m.Rock(.50f,.10f,.26f,.18f,.17f,.19f,Stone(p,.2f),5);
-                    // Moss on the shady side.
-                    if(!Red(p)) m.Rock(-.18f,.88f*s,.16f,.32f*s,.12f,.27f*s,0x71804a,7);
-                    Cracks(m,p,.85f,.56f); break;
-                }
-                case Obstacle.Outcrop: Outcrop(m,p,done,n); break;
                 case Obstacle.Brush: Brush(m,p); break;
                 case Obstacle.Thicket: Thicket(m,1-done*.55f); break;
                 case Obstacle.Pear: m.offset=P(-a,0,-b); Outskirts.Pear(m,a,b,1.12f+n*.4f-done*.4f); m.offset=default; m.Rock(.3f,.06f,-.2f,.1f,.09f,.1f,0xa38a71,5); break;
@@ -87,39 +65,20 @@ namespace DryCreek
             {
                 float a=i*2.2f+.6f,c=(float)Math.Cos(a),s=(float)Math.Sin(a);
                 m.Rod(P(c*.05f,top+.06f,s*.05f),P(c*reach,top*.72f,s*reach),.022f,.01f,0x3b2d30,4);
-                m.Rock(c*(reach+.18f),.05f,s*(reach+.15f),.07f,.07f,.07f,Stone(p,.6f),5);
+                Stones.Lay(m,c*(reach+.18f),.05f,s*(reach+.15f),.07f,.07f,.07f,Stone(p,.6f));
             }
         }
 
-        // White bark with dark scars, and a narrow crown of coin-shaped leaves.
-        static void Aspen(Model m,float n)
+        static void Aspen(Model m,Plot p,float n)
         {
-            int leaf=Mix(0x9fae3e,0xe0ac35,n);
-            for(int t=0;t<2;t++)
-            {
-                float x=t==0?-.06f:.22f,z=t==0?.04f:-.14f,h=t==0?1.12f+n*.2f:.82f;
-                m.Rod(P(x,-.03f,z),P(x+.04f,2.3f*h,z),.085f*h,.035f*h,0xeee4d2,8);
-                for(int i=0;i<6;i++) m.Box(x+.02f*i/6f+(i%2*2-1)*.03f,(.22f+i*.21f)*h,z-.066f*h,.05f,.022f,.03f,0x47383a);
-                m.sway=.10f;
-                for(int i=0;i<4;i++)
-                {
-                    float r=(.45f-.075f*i)*h;
-                    m.Crown(x+(i%2*2-1)*.08f*h,(1.30f+i*.40f)*h,z+(i%3-1)*.07f*h,r,.34f*h,Mix(0x52662c,leaf,.25f),Mix(leaf,0xf4d76a,.18f*i),46-i*7,.088f*h);
-                }
-                m.sway=0;
-            }
+            float a=RanchLand.Noise(p.x,p.z,11)*40,b=RanchLand.Noise(p.x,p.z,12)*40; m.offset=P(-a,0,-b); Foliage.Birch(m,a,b,n); m.offset=default;
         }
 
         static void Stump(Model m,float done,float n)
         {
-            m.Rod(P(0,-.05f,0),P(.03f,.48f-done*.22f,0),.42f,.34f,0x5f4335,11);
             float top=.48f-done*.22f;
+            m.Tube(new[]{P(0,-.12f,0),P(.01f,.16f,0),P(.03f,top,0)},(t,u) => .335f+.05f*(1-t)+(float)Math.Pow(1-t,2.2f)*(.10f+.26f*(float)Math.Pow(.5+.5*Math.Cos((u+n)*6*6.2832),2))+.010f*(float)Math.Sin(u*62.8f),30,8,(t,u) => RanchLand.Noise((int)(u*30),4,31)>.6f?0x74533f:0x5f4335);
             for(int i=0;i<4;i++) m.Rod(P(.03f,top+.002f+i*.003f,0),P(.03f,top+.005f+i*.003f,0),.325f-i*.08f,.32f-i*.08f,i%2==0?0xcf9a5e:0xa8733f,11);
-            for(int i=0;i<6;i++)
-            {
-                float a=i*1.047f+n*5,c=(float)Math.Cos(a),s=(float)Math.Sin(a),l=.62f+.14f*(i%2);
-                m.Rod(P(c*.24f,.17f,s*.24f),P(c*l,-.04f,s*l),.115f,.035f,0x5f4335,6);
-            }
             // Shelf fungus and a sprig that never gave up.
             m.Rock(.33f,.24f,-.2f,.12f,.035f,.10f,0xe3b06a,7); m.Rock(.35f,.14f,-.15f,.09f,.03f,.08f,0xd3934e,7);
             m.sway=.1f; m.Crown(-.26f,.56f,.18f,.17f,.15f,0x55702f,0x93ad44,14,.07f); m.sway=0;
@@ -127,34 +86,53 @@ namespace DryCreek
         }
 
         // Older than the ranch. Its roots take up all the ground around it.
+        // The spreading foot of a big old tree, all one piece with the trunk above it.
+        static void Roots(Model m,float trunk,float high,float reach,int count,float n)
+        {
+            m.Tube(new[]{P(0,-.10f,0),P(0,high*.12f,0),P(0,high*.45f,0),P(0,high,0)},(t,u) =>
+            {
+                float low=(float)Math.Pow(1-t,3.2f),ridge=(float)Math.Pow(.5+.5*Math.Cos((u+n)*count*6.2832),2.2),far=.70f+.30f*RanchLand.Noise((int)(((u+n)%1)*count+.5f)%count,3,33);
+                return trunk*(1.04f-.10f*t)+low*(trunk*.45f+(reach-trunk*1.4f)*ridge*far)+.012f*(float)Math.Sin(u*75.4f);
+            },count*8,12,(t,u) => RanchLand.Noise((int)(u*count*8),4,31)>.6f?Mix(Bark,0xffffff,.06f):Bark);
+        }
+
         static void Giant(Model m,float a,float b,float n)
         {
             m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.95f+n*.18f,1.75f); m.offset=default;
-            for(int i=0;i<8;i++)
-            {
-                float t=i*.785f+n*6,c=(float)Math.Cos(t),s=(float)Math.Sin(t),l=1.12f+.24f*(i%3)*.5f;
-                m.Rod(P(c*.30f,.55f,s*.30f),P(c*.74f,.10f,s*.74f),.22f,.13f,Bark,7);
-                m.Rod(P(c*.74f,.10f,s*.74f),P(c*l,-.05f,s*l),.13f,.035f,Bark,6);
-            }
-            m.Rock(-.42f,1.15f,-.30f,.17f,.24f,.12f,0x3f2b25,8);
+            Roots(m,.36f,1.35f,1.30f,8,n);
             for(int i=0;i<9;i++) Frontier.Grass(m,m.Rand(-1.35f,1.35f),m.Rand(-1.35f,1.35f),m.Rand(1,1.7f),0x64803a);
         }
 
-        static void Outcrop(Model m,Plot p,float done,float n)
+        // The stones on a tile, measured from its middle. Walking and climbing use the same list.
+        public static Stones.Set[] Rocks(Plot p)
         {
-            float s=1-done*.2f;
-            m.Rock(-.15f,.85f*s,.18f,.92f*s,1.55f*s,.82f*s,Stone(p,.45f),9); m.Rock(.55f,.55f*s,.05f,.70f*s,1.0f*s,.72f*s,Stone(p,.75f),8);
-            m.Rock(-.72f,.45f,-.22f,.58f,.80f,.56f,Stone(p,.25f),8); m.Rock(.12f,.34f,-.66f,.66f,.60f,.46f,Stone(p,.60f),8);
-            m.Rock(.86f,.22f,-.58f,.36f,.38f,.36f,Stone(p,.35f),6); m.Rock(-.80f,.2f,.66f,.40f,.36f,.38f,Stone(p,.85f),6);
-            // Quartz, with a little color in it.
-            for(int i=0;i<9;i++)
+            var kind=Growth.Of(p.obstacle); float done=p.hits/(float)Math.Max(1,kind.hits),n=RanchLand.Noise(p.x,p.z,8),s=1-.16f*done;
+            float N(int i) => RanchLand.Noise(p.x*5+i,p.z*5-i,14); int Any(int i) => (int)(N(i)*7.99f); int Ledge(int i) => Stones.Flat+(int)(N(i)*5.99f);
+            switch(p.obstacle)
             {
-                float t=i/8f;
-                m.Rock(-.34f+t*.9f,.62f+(float)Math.Sin(t*3+n*4)*.17f,-.62f-.20f*(float)Math.Sin(t*3.1f),.10f,.06f,.055f,i%3==1?0xffc54a:0xf4e6da,5);
+                case Obstacle.Stone:
+                {
+                    float size=RanchLand.Noise(p.x,p.z,4); int tone=Red(p)?(size>.45f?0xb96a46:0xa45c3e):p.hits==0?0x8b7f79:0x776c6a;
+                    return new Stones.Set[]{new(0,.14f,0,.48f+size*.06f,.34f+size*.42f,.45f,n*6,N(1)<.4f?Ledge(2):Any(2),tone),new(.38f,.07f,-.16f,.21f,.19f,.18f,n*9,Any(3),0xa38a71),new(-.33f,.08f,.27f,.20f,.22f,.17f,n*4,Any(4),tone)};
+                }
+                case Obstacle.Rubble:
+                {
+                    var all=new Stones.Set[8]; for(int i=0;i<8;i++) { float w=.09f+.11f*N(i*4+1),a=i*2.4f+n*6,r=i==0?0:.17f+.21f*N(i*4+2); all[i]=new(r*(float)Math.Cos(a),w*.4f,r*(float)Math.Sin(a),w,w*.9f,w*.85f,N(i*4+3)*6,Any(i),Stone(p,N(i*4+4))); }
+                    return all;
+                }
+                case Obstacle.Slab:
+                    // Flat courses of sandstone, coming apart along the seams.
+                    return new Stones.Set[]{new(0,.10f,0,.52f,.20f,.45f,n,Ledge(1),0xb0643f),new(.03f,.28f,-.02f,.46f,.18f,.40f,n+1+done*.4f,Ledge(2),0xd09159),new(-.04f-done*.05f,.45f,.03f,.41f,.17f,.35f,n+2+done*.8f,Ledge(3),0xbb7147),new(.02f+done*.08f,.62f,0,.33f,.16f,.29f,n+3+done*1.2f,Ledge(4),0xdfa66c),
+                        new(.44f,.06f,-.34f,.17f,.15f,.15f,n,Any(5),0xd09159),new(-.44f,.05f,.30f,.14f,.13f,.15f,n*5,Any(6),0xb0643f)};
+                case Obstacle.Boulder:
+                    return new Stones.Set[]{new(0,.38f*s,0,.62f*s,(.68f+n*.18f)*s,.57f*s,n*6,n<.4f?Ledge(1):Any(1),Stone(p,n)),new(.28f,.20f,-.30f,.34f*s,.36f*s,.30f*s,n*9,Any(2),Stone(p,1-n)),new(-.46f,.10f,.28f,.23f,.23f,.21f,n*3,Any(3),Stone(p,.7f)),new(.48f,.06f,.30f,.17f,.15f,.18f,n*4,Any(4),Stone(p,.2f))};
+                case Obstacle.Outcrop:
+                    s=1-done*.2f;
+                    return new Stones.Set[]{new(-.12f,.70f*s,.20f,.84f*s,1.45f*s,.76f*s,n*6,Any(1),Stone(p,.45f)),new(.62f,.38f*s,.02f,.66f*s,.86f*s,.70f*s,n*3+1,Ledge(2),Stone(p,.7f)),new(-.80f,.30f,-.28f,.54f,.66f,.50f,n*4+2,Ledge(3),Stone(p,.3f)),
+                        new(.10f,.20f,-.80f,.58f,.46f,.42f,n*5,Any(4),Stone(p,.60f)),new(.98f,.14f,-.70f,.32f,.32f,.32f,n*7,Any(5),Stone(p,.35f)),new(-.88f,.12f,.76f,.37f,.30f,.34f,n*8,Any(6),Stone(p,.85f)),
+                        new(.55f,.05f,-1.22f,.16f,.14f,.15f,n,Any(7),Stone(p,.2f)),new(-.62f,.05f,-1.15f,.14f,.13f,.15f,n*2,Any(8),Stone(p,.8f)),new(.7f,.05f,1.10f,.17f,.14f,.14f,n*3,Any(9),Stone(p,.5f))};
             }
-            for(int i=0;i<6;i++) m.Rock(m.Rand(-1.3f,1.3f),.07f,m.Rand(-1.35f,-.9f)*(i%2*2-1),.14f,.12f,.13f,Stone(p,m.Rand(0,1)),5);
-            for(int i=0;i<4;i++) Frontier.Grass(m,m.Rand(-1.3f,1.3f),(i%2*2-1)*m.Rand(.95f,1.35f),1.3f,0x8a8a3f);
-            Cracks(m,p,1.3f,.95f);
+            return Array.Empty<Stones.Set>();
         }
 
         static void Brush(Model m,Plot p)

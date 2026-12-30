@@ -407,11 +407,15 @@ namespace DryCreek
         Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)
         {
-            if(riding) { Ride(move,dt,fast); return; }
+            if(riding) { Ride(move,dt,fast); Breathe(false,true,dt); footAt=new(9999,0,0); return; }
             bool careful=aiming || armed && reload>0;
-            sprinting=fast && !careful && !Rooms.Inside(place) && move.sqrMagnitude>.01f;
+            bool inside=Rooms.Inside(place);
+            sprinting=fast && !careful && !inside && !puffed && move.sqrMagnitude>.01f;
+            Breathe(sprinting,move.sqrMagnitude>.01f,dt);
+            // Moved by something other than walking.
+            if(!inside && (footAt-pos).sqrMagnitude>1e-6f) Alight();
             // A walking jump springs forward, so it still carries over a fence.
-            float speed=(sprinting?8.26f:careful?3.9f*gun.walk:Jumping?4.54f:3.9f)*Wading;
+            float speed=(sprinting?6.5f:careful?3.9f*gun.walk:Jumping?4.54f:3.9f)*Wading*(inside?1:Uphill(move));
             // Accelerate the actual motion vector, not just its length. Integrate in
             // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
             Vector3 goal=move*speed;
@@ -419,24 +423,31 @@ namespace DryCreek
             for(float time=dt;time>0;time-=.0125f)
             {
                 float step=Mathf.Min(time,.0125f);
-                JumpStep(step);
+                if(!inside) FootStep(step);
                 bool reverse=Vector3.Dot(footVelocity,goal)<0;
                 float rate=view.jump.airborne?(brake?6:15):brake?(footVelocity.sqrMagnitude>20?84:56):reverse?80:sprinting?60:30;
                 footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
                 if(footVelocity.sqrMagnitude<.0001f && brake) continue;
                 Vector3 delta=footVelocity*step;
-                if(!Solid(pos+Vector3.right*delta.x,clearance:view.jump.height) && !Bumps(pos+Vector3.right*delta.x)) pos.x+=delta.x;
+                bool Free(Vector3 at) => inside?!Solid(at) && !Bumps(at):Passable(at);
+                if(Free(pos+Vector3.right*delta.x)) pos.x+=delta.x;
                 else footVelocity.x=0;
-                if(!Solid(pos+Vector3.forward*delta.z,clearance:view.jump.height) && !Bumps(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
+                if(Free(pos+Vector3.forward*delta.z)) pos.z+=delta.z;
                 else footVelocity.z=0;
             }
+            if(inside) return;
+            footAt=pos;
+            // Ease the body over steps while it is on its feet, but never let it lag in the air.
+            float above=feet-Country.Ground(pos.x,pos.z);
+            perch=standing?Mathf.Lerp(perch,above,1-Mathf.Exp(-dt*24)):above; if(Mathf.Abs(perch-above)<.002f) perch=above;
+            view.jump.height=perch;
         }
 
         bool Solid(Vector3 at,bool animal=false,bool ignorePieces=false,float clearance=0)
         {
             float x=at.x,z=at.z;
             if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
-            if(Country.Blocked(x,z) || TrainAt(at)) return true;
+            if(Country.Blocked(x,z,clearance) || TrainAt(at)) return true;
             if(!Country.Ranch(x,z)) return false;
             if(RanchLand.Shore(x,z)<1.04f) return true;
             if(x> -7.24f && x< -1.96f && z>1.04f && z<6.45f) return true;
