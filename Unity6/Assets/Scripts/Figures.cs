@@ -38,66 +38,73 @@ namespace DryCreek
         static Model New(Look k) { Clay.Grain=k.grain; return new(){round=true}; }
 
         // ---- Head ----
-        const float EyeX=.088f,EyeY=1.285f,EyeZ=-.193f;
+        // Faces are drawn simply on a round head: dark eyes, a soft nose, brows and a smile. Real eyeballs and lips look wrong on a toy.
+        const float EyeX=.080f,EyeY=1.262f;
+        static bool Soft(Look k) => k.woman || k.child;
         static Clay Skull(Look k)
         {
-            float jaw=k.woman||k.child?.156f:.168f,chin=k.child?.055f:k.woman?.056f:.072f;
-            var c=new Clay();
+            var c=new Clay(); bool soft=Soft(k);
             c.Egg(0,1.335f,.012f,.228f,.232f,.232f);
-            c.Egg(0,1.198f,-.045f,jaw,.130f,.168f,.10f);
-            c.Egg(0,1.100f,-.140f,chin,.044f,.055f,.07f);
-            if(k.woman || k.child) c.Eggs(.102f,1.204f,-.165f,.062f,.052f,.052f,.06f); else c.Eggs(.104f,1.222f,-.160f,.056f,.044f,.050f,.06f);
-            if(!k.woman && !k.child) c.Eggs(.084f,1.356f,-.196f,.062f,.018f,.028f,.05f);
-            c.Bone(P(0,.965f,.022f),P(0,1.140f,.020f),k.woman||k.child?.060f:.070f,k.woman||k.child?.076f:.086f,.05f);
-            // Hollows for the eyes, then the nose over the top of them.
-            c.Eggs(EyeX,EyeY,-.258f,.052f,.040f,.036f,-.035f);
-            float n=k.child?.72f:k.woman?.82f:1;
-            c.Bone(P(0,1.300f,-.222f),P(0,1.236f,-.246f-.026f*n),.015f*n,.0275f*n,.036f);
-            c.Eggs(.023f*n,1.226f,-.248f-.006f*n,.016f*n,.013f*n,.018f*n,.018f);
-            c.Eggs(.236f,1.262f,.004f,.024f,.056f,.040f,.022f);
-            c.Eggs(.262f,1.266f,-.012f,.014f,.030f,.020f,-.014f);
+            // Full cheeks and one round chin. Men are a little squarer.
+            c.Egg(0,1.208f,-.036f,soft?.186f:.190f,soft?.132f:.140f,soft?.184f:.186f,.10f);
+            if(!soft) c.Eggs(.070f,1.128f,-.082f,.070f,.050f,.078f,.09f);
+            c.Bone(P(0,.965f,.022f),P(0,1.140f,.020f),soft?.060f:.070f,soft?.076f:.086f,.04f);
+            float n=k.child?.70f:k.woman?.78f:1;
+            c.Egg(0,1.222f,-.226f,.031f*n,.025f*n,.032f*n,.022f);
+            c.Eggs(.234f,1.262f,.004f,.026f,.050f,.036f,.020f);
+            c.Eggs(.262f,1.264f,-.014f,.013f,.026f,.018f,-.014f);
             return c;
+        }
+        // Where the face is at a point seen from the front, so eyes and mouths lie right on it.
+        static Func<float,float,float> Front(Look k)
+        {
+            var bare=Skull(k); return (x,y) => { float near=-.34f,far=-.05f; for(int i=0;i<13;i++) { float mid=(near+far)/2; if(bare.Far(P(x,y,mid))>0) near=mid; else far=mid; } return far; };
+        }
+        // A round button of color lying on the face.
+        static void Button(Model m,Func<float,float,float> front,float x,float y,float rx,float ry,float up,int color,int around=20)
+        {
+            int from=m.points.Count; m.Sheet(around,4,color,(u,v) => { float a=u*6.28318f,px=x+rx*v*Cos(a),py=y+ry*v*Sin(a); return P(px,py,front(px,py)+.002f-(up+.002f)*Root(1-v*v)); });
+            for(int i=from;i<m.points.Count;i++) m.normals[i]=V.Normalize(P((m.points[i].X-x)/rx*.55f+x*2.2f,(m.points[i].Y-y)/ry*.55f+.1f,-1));
         }
 
         public static Model Head(Look k)
         {
             var m=New(k); m.offset=P(0,-Neck,0);
-            int blush=Mix(k.skin,0xc8503c,k.woman||k.child?.26f:.13f),nose=Mix(k.skin,0xc8503c,.16f);
+            int blush=Mix(k.skin,0xd8543e,Soft(k)?.34f:.20f),nose=Mix(k.skin,0xc8503c,.20f);
             bool rough=k.beard==Beard.Stubble; Skull(k).Cast(m,k.skin,.0205f,false,p =>
             {
                 float x=Math.Abs(p.X);
                 if(rough && p.Z<.05f)
                 {
-                    // Two days without a razor: darkest on the chin and lip, fading out over the cheek.
-                    float line=1.192f-.034f*(float)Math.Exp(-(x-.078f)*(x-.078f)*900)+.03f*Clamp((x-.12f)/.07f,0,1),shade=Clamp((line-p.Y)/.055f,0,1)*Clamp((.05f-p.Z)/.09f,0,1);
-                    if(shade>0) return Mix(k.skin,k.hair,.21f*shade);
+                    // Two days without a razor.
+                    float line=1.184f+.03f*Clamp((x-.12f)/.07f,0,1),shade=Clamp((line-p.Y)/.055f,0,1)*Clamp((.05f-p.Z)/.09f,0,1);
+                    if(shade>0) return Mix(k.skin,k.hair,.24f*shade);
                 }
-                if(p.Z>-.08f) return k.skin;
-                float cheek=1-Root((x-.118f)*(x-.118f)+(p.Y-1.205f)*(p.Y-1.205f)*1.5f)/.062f;
-                if(cheek>0) return Mix(k.skin,blush,Math.Min(1,cheek*1.6f));
-                return p.Z<-.255f && p.Y<1.26f?nose:k.skin;
+                if(p.Z>-.06f) return k.skin;
+                float cheek=1-Root((x-.134f)*(x-.134f)+(p.Y-1.204f)*(p.Y-1.204f)*1.4f)/.064f;
+                if(cheek>0) return Mix(k.skin,blush,cheek*cheek*(3-2*cheek));
+                return p.Z<-.236f && p.Y<1.25f?nose:k.skin;
             });
-            // Mouth: a soft line that lifts at the corners, over a fuller lower lip.
-            int lips=Mix(k.skin,k.woman?0xb03a3a:0xa4503c,k.woman?.62f:.34f);
-            float wide=k.child?.034f:k.woman?.038f:.046f;
-            new Clay().Egg(0,1.150f,-.203f,wide*.80f,.014f,.020f).Eggs(wide*.35f,1.168f,-.200f,wide*.52f,.009f,.018f,.01f).Cast(m,lips,.008f);
-            Line(m,Mix(k.skin,0x521c20,.78f),12,t => { float x=(t*2-1)*wide*1.12f; return (P(x,1.1575f+x*x*5.4f,-.2240f+x*x*5.5f),.0046f*Root(1-(t*2-1)*(t*2-1)*.85f)); });
+            var front=Front(k); float own=RanchLand.Noise(k.shirt%977,k.hair%883,5);
+            // One line for a mouth. Everybody smiles a little differently.
+            float wide=k.child?.040f:k.woman?.038f:.046f,curl=.012f+.007f*own,skew=(own-.5f)*.010f; int line_=Mix(k.skin,k.woman?0x8e2630:0x5a2220,.80f);
+            Line(m,line_,16,t => { float q=t*2-1,x=q*wide,y=1.158f+curl*(q*q-.5f)+skew*q; return (P(x,y,front(x,y)-.0005f),.0052f*Root(1-q*q*.72f)); });
             if(k.beard is Beard.Full or Beard.Long or Beard.Chops) Whiskers(k).Cast(m,k.hair,.0235f);
             if(k.beard is not (Beard.None or Beard.Stubble)) Moustache(k,k.beard==Beard.Handlebar).Cast(m,Mix(k.hair,0xffffff,.05f),.0110f);
             Locks(k,m);
-            // Eyebrows taper toward the temples.
-            int brow=Mix(k.hair,Ink,k.age>.5f?.05f:.35f); float bold=k.woman?.0062f:k.child?.0066f:.0098f;
-            var bare=Skull(k); float Skin(float x,float y) { float near=-.32f,far=-.08f; for(int i=0;i<14;i++) { float mid=(near+far)/2; if(bare.Far(P(x,y,mid))>0) near=mid; else far=mid; } return far; }
-            foreach(int s in new[]{-1,1}) Line(m,brow,12,t => { float x=.040f+.098f*t,y=1.357f+.015f*Sin(t*2.6f)-.012f*t+(k.woman?.006f:0),wide_=bold*(1.25f-.75f*t)*Root(Math.Min(1,t*9+.3f)); return (P(s*x,y,Skin(x,y)-wide_*.35f),wide_); },1.35f);
-            Eyes(k,m);
+            // Brows are single soft strokes.
+            int brow=Mix(k.hair,Ink,k.age>.5f?.05f:.35f); float bold=k.woman?.0070f:k.child?.0074f:.0118f;
+            foreach(int s in new[]{-1,1}) Line(m,brow,12,t => { float x=.046f+.074f*t,y=1.332f+.013f*Sin(t*2.8f)-.004f*t+(k.woman?.004f:0),r=bold*Root(1-(t*2-1)*(t*2-1)*.62f)*(1.1f-.3f*t); return (P(s*x,y,front(x,y)-r*.30f),r); },1.15f);
+            Eyes(k,m,front);
             if(k.glasses)
             {
+                float lens=front(EyeX,EyeY)-.026f,side=lens+.034f;
                 foreach(int s in new[]{-1,1})
                 {
-                    m.Sheet(18,5,Brass,(u,v) => { float a=u*6.283f,b=v*6.283f; return P(s*EyeX+(.052f+.004f*Cos(b))*Cos(a),EyeY-.006f+(.044f+.004f*Cos(b))*Sin(a),-.262f+.004f*Sin(b)+Math.Abs(Cos(a))*Cos(a)*s*.012f); });
-                    m.Rod(P(s*.139f,EyeY+.004f,-.250f),P(s*.240f,EyeY+.010f,.0f),.0035f,.0035f,Brass,5);
+                    m.Sheet(20,5,Brass,(u,v) => { float a=u*6.283f,b=v*6.283f,x=(.050f+.0042f*Cos(b))*Cos(a); return P(s*EyeX+x,EyeY+(.047f+.0042f*Cos(b))*Sin(a),lens+.0042f*Sin(b)+Math.Max(0,x*s)*.42f); });
+                    m.Rod(P(s*(EyeX+.050f),EyeY+.006f,lens+.021f),P(s*.236f,EyeY+.014f,.0f),.0036f,.0036f,Brass,5);
                 }
-                m.Rod(P(-.036f,EyeY,-.266f),P(.036f,EyeY,-.266f),.0038f,.0038f,Brass,5);
+                m.Rod(P(-.032f,EyeY+.004f,lens),P(.032f,EyeY+.004f,lens),.0040f,.0040f,Brass,5);
             }
             return m;
         }
@@ -105,35 +112,29 @@ namespace DryCreek
         // A line drawn from side to side with a soft brush. At gives the middle and the radius along the way.
         static void Line(Model m,int color,int along,Func<float,(V p,float r)> at,float tall=1) => m.Sheet(6,along,color,(u,v) => { var o=at(v); float a=u*6.28318f; return o.p+P(0,o.r*tall*Sin(a),o.r*Cos(a)); });
 
-        static void Eyes(Look k,Model m)
+        static void Eyes(Look k,Model m,Func<float,float,float> front)
         {
-            float big=Big(k);
+            float w=.0205f*Big(k),h=.0300f*Big(k); int dark=Mix(0x1d1418,k.eyes,.16f);
             foreach(int s in new[]{-1,1})
             {
-                float x=s*EyeX,z=EyeZ; m.Ball(x,EyeY,z,.0440f*big,.0450f*big,.0400f,White);
-                // Iris, pupil and a spark of light, laid on the ball as round patches.
-                void Patch(float ox,float oy,float rx,float ry,float up,int color)
-                {
-                    int from=m.points.Count; m.Sheet(22,2,color,(u,v) => { float a=u*6.28318f,dx=ox+rx*v*Cos(a),dy=oy+ry*v*Sin(a),w=.0440f*big,h=.0450f*big; return P(x+dx,EyeY+dy,z-.0400f*Root(1-dx*dx/(w*w)-dy*dy/(h*h))-up*(1-.6f*v)); });
-                    for(int i=from;i<m.points.Count;i++) m.normals[i]=V.Normalize(P((m.points[i].X-x)*.8f,(m.points[i].Y-EyeY)*.8f,-.04f));
-                }
-                float look=-s*.004f; Patch(look,-.001f,.0265f*big,.0290f*big,.0020f,Mix(k.eyes,0x14101a,.55f)); Patch(look,-.0015f,.0228f*big,.0252f*big,.0030f,k.eyes);
-                Patch(look,-.001f,.0135f*big,.0155f*big,.0042f,0x17121a); Patch(look+.0085f,.0105f,.0058f,.0066f,.0056f,0xffffff);
-                // The upper lid rests on the ball. A dark line of lashes runs along its edge.
-                float drop=k.age>.5f?.010f:k.woman||k.child?.0245f:.0210f,lash=k.woman?.0060f:.0044f,tilt=k.woman||k.child?-.006f:.002f;
-                float Edge(float t) => EyeY+drop*big*(1.15f-1.05f*t*t)+tilt*t;
-                V On(float t,float y,float grow) { float w=(.0440f*big+grow),h=(.0450f*big+grow),d=.0400f+grow,dx=t*w*.97f,dy=y-EyeY; float left=1-dx*dx/(w*w)-dy*dy/(h*h); return P(x+s*dx,y,z-d*Root(left)); }
-                int lid=m.points.Count; m.Sheet(12,5,Mix(k.skin,0x8a4a38,.20f),(u,v) => { float t=u*2-1,low=Edge(t),top=EyeY+(.0450f*big+.005f)*Root(1-t*t*.90f)+.001f; return On(t,low+(Math.Max(low,top)-low)*v,.0045f*Math.Min(1,v*5+.35f)); }); Outward(m,lid,q => P(0,.3f,-1));
-                Line(m,k.woman?0x241820:Mix(k.hair,Ink,.6f),10,v => { float t=v*2-1; V p=On(t,Edge(t),.0040f); if(k.woman && t>.72f) p+=P(s*(t-.72f)*.045f,(t-.72f)*.035f,0); return (p,lash*(.45f+.75f*Root(1-t*t*.8f))); });
+                Button(m,front,s*EyeX,EyeY,w,h,.0085f,dark);
+                // The same spark on both, as if from one lamp.
+                Button(m,front,s*EyeX+w*.30f,EyeY+h*.40f,w*.30f,h*.25f,.0125f,0xffffff,12);
+                if(k.woman) Line(m,dark,6,t => { float x=EyeX+w*(.62f+.72f*t),y=EyeY+h*(.62f+.42f*t); return (P(s*x,y,front(x,y)-.002f),.0046f*(1-.75f*t)); });
             }
         }
-        static float Big(Look k) => k.child?1.12f:k.woman?1.08f:1;
+        static float Big(Look k) => k.child?1.16f:k.woman?1.08f:1;
         // Closed eyes, drawn over the open ones to blink or sleep.
         public static Model Lids(Look k)
         {
-            var m=New(k); m.offset=P(0,-Neck,0); float big=Big(k);
-            foreach(int s in new[]{-1,1}) m.Ball(s*EyeX,EyeY,EyeZ,.0505f*big,.0505f*big,.0485f,Mix(k.skin,0x8a4a38,.14f));
-            foreach(int s in new[]{-1,1}) m.Sheet(8,4,k.woman?0x241820:Mix(k.hair,Ink,.6f),(u,v) => { float a=(u-.5f)*2.2f,b=v*6.283f,x=.040f*big*Sin(a); return P(s*EyeX+x,EyeY-.021f*Cos(a)+.0042f*Sin(b),EyeZ-.0478f*Cos(a)*.93f+.0042f*Cos(b)); });
+            var m=New(k); m.offset=P(0,-Neck,0); var front=Front(k); float w=.0205f*Big(k),h=.0300f*Big(k);
+            foreach(int s in new[]{-1,1})
+            {
+                int from=m.points.Count; Button(m,front,s*EyeX,EyeY,w*1.5f,h*1.3f,.0130f,k.skin);
+                // Lit like the cheek around it, so nothing shows but the lash line.
+                for(int i=from;i<m.points.Count;i++) { float x=m.points[i].X,y=m.points[i].Y; m.normals[i]=V.Normalize(P(front(x+.012f,y)-front(x-.012f,y),front(x,y+.012f)-front(x,y-.012f),-.024f)); }
+                Line(m,Mix(k.skin,0x3a1c1c,.86f),10,t => { float q=t*2-1,x=EyeX+q*w*1.25f,y=EyeY-.006f+q*q*.010f; return (P(s*x,y,front(x,y)-.0125f),.0056f*Root(1-q*q*.7f)); });
+            }
             return m;
         }
 
@@ -150,8 +151,8 @@ namespace DryCreek
             if(n>0) c.Bones(P(.216f,1.300f,-.030f),P(.196f,1.190f,-.050f),.018f,.036f,.03f);
             if(k.beard==Beard.Long) for(int i=-2;i<=2;i++) c.Bone(P(i*.050f,1.08f,-.150f+Math.Abs(i)*.018f),P(i*.034f,.935f+Math.Abs(i)*.026f,-.205f+Math.Abs(i)*.012f),.050f,.020f,.022f);
             else if(n>0) for(int i=-2;i<=2;i++) c.Bone(P(i*.048f,1.09f,-.150f+Math.Abs(i)*.020f),P(i*.036f,1.030f+Math.Abs(i)*.018f,-.172f+Math.Abs(i)*.016f),.040f,.020f,.022f);
-            // Leave the cheeks, the mouth and the back of the neck clean.
-            c.Egg(0,1.312f,-.190f,.178f,.110f,.150f,-.03f); c.Egg(0,1.163f,-.258f,.050f,.020f,.060f,-.014f);
+            // Leave the cheeks and the back of the neck clean.
+            c.Egg(0,1.312f,-.190f,.178f,.110f,.150f,-.03f);
             c.Slice(P(0,0,.045f),P(0,-.35f,1),.02f);
             return c;
         }
