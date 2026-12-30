@@ -47,7 +47,7 @@ namespace DryCreek
         {
             gunShown=gunOut;
             Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)));
-            drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut);
+            drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut);
         }
 
         public void Equip(Tool t,bool gun)
@@ -92,8 +92,12 @@ namespace DryCreek
             knee=bend*Mathf.Rad2Deg;
         }
 
+        // Eyes shut for an instant every few seconds, and now and then twice.
+        static bool Blinking(float t) { float beat=Mathf.Repeat(t,4.3f); return beat<.11f || beat>.31f && beat<.41f && Mathf.Repeat(t,12.9f)<4.3f; }
+
         void Pose(Vector3 pos,bool moving,bool aiming,bool running,float dt)
         {
+            bool shut=Blinking(Time.time); if(lids.gameObject.activeSelf!=shut) lids.gameObject.SetActive(shut);
             // Legs follow the ground covered, and slow to a stand instead of snapping to one.
             Vector3 travel=pos-lastStep; lastStep=pos;
             float covered=travel.magnitude;

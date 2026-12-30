@@ -9,6 +9,8 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 - **God mode** prevents bites and restores health, stamina, food, hydration, watering can and loaded ammunition. **Infinite money** maintains a $999,999 balance. **Unlimited building** lets you build in construction mode without spending materials, kits or stamina. Reclaiming in this mode removes structures without refunding them.
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
+- Press **F9** anywhere to take a picture. It goes to **Pictures / Dry Creek** and onto the clipboard. **F2** also has a **Screenshot** button, a switch for showing the HUD in pictures, **Face the camera** for portraits, and **Open pictures**.
+- The rancher and all 32 townspeople are sculpted in code from one shared set of parts, with their own builds, faces, hair, beards and period clothes. They blink, look around, and bend at the elbows and knees. See `Clay.cs` and `Figures.cs`.
 - Pick a weather condition in **F2** to try it immediately in your test ranch. **Auto** restores the seasonal forecast. A test shower waters the test fields only.
 - Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
 
@@ -214,6 +216,7 @@ Press **J** during play to open the ranch journal. **Mark board** puts a waypoin
 | E, Shift + E at crate | Ship the selected stack, or all crops, pelts and meat |
 | E at river, pond or repaired well | Refill the watering can |
 | Click, Shift + click at store | Buy one or up to ten supplies. In Sell mode, sell one or the stack. |
+| F9 | Take a picture. It is saved to **Pictures / Dry Creek** and copied, ready to paste with Ctrl+V. |
 | F2 | Developer tools in an isolated test ranch. |
 | B | Enter or exit construction mode. |
 | Right click with saw | Choose a fence, gate, pasture, lantern, shed or barn. Click to build on bare ground. X removes the piece under the pointer. |

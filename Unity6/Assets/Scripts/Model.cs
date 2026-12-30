@@ -45,6 +45,40 @@ namespace DryCreek
         }
         void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:Crafted);
 
+        // A new part, and one triangle of a sculpted surface that brings its own normals.
+        public void Part() => shape++;
+        public void Skin(V a,V b,V c,V na,V nb,V nc,int rgb) => Curve(a,b,c,na,nb,nc,rgb);
+
+        // A sheet bent into any shape: brims, skirts, collars. u and v run from 0 to 1.
+        public void Sheet(int across,int along,int rgb,Func<float,float,V> at)
+        {
+            shape++;
+            const float e=.004f;
+            (V p,V n) Spot(int i,int j)
+            {
+                float u=i/(float)across,v=j/(float)along;
+                float v0=Math.Max(.001f,v-e),v1=Math.Min(.999f,v+e);
+                V n=V.Cross(at(u+e,(v0+v1)/2)-at(u-e,(v0+v1)/2),at(u,v1)-at(u,v0));
+                return (at(u,v),n.LengthSquared()<1e-14f?V.UnitY:V.Normalize(n));
+            }
+            var spots=new (V p,V n)[(across+1)*(along+1)]; V middle=default; float outward=0;
+            for(int j=0;j<=along;j++) for(int i=0;i<=across;i++) { var q=spots[j*(across+1)+i]=Spot(i,j); middle+=q.p/spots.Length; }
+            // Whichever way round it was drawn, the sheet faces away from its own middle.
+            for(int j=0;j<along;j++)
+            for(int i=0;i<across;i++)
+            {
+                var a=spots[j*(across+1)+i]; var b=spots[j*(across+1)+i+1]; var c=spots[(j+1)*(across+1)+i+1]; var d=spots[(j+1)*(across+1)+i];
+                outward+=V.Cross(c.p-a.p,d.p-b.p).Length()*V.Dot(a.n+b.n+c.n+d.n,(a.p+b.p+c.p+d.p)*.25f-middle);
+            }
+            float side=outward<0?-1:1;
+            for(int j=0;j<along;j++)
+            for(int i=0;i<across;i++)
+            {
+                var a=spots[j*(across+1)+i]; var b=spots[j*(across+1)+i+1]; var c=spots[(j+1)*(across+1)+i+1]; var d=spots[(j+1)*(across+1)+i];
+                Curve(a.p,b.p,c.p,a.n*side,b.n*side,c.n*side,rgb); Curve(a.p,c.p,d.p,a.n*side,c.n*side,d.n*side,rgb);
+            }
+        }
+
         // Rolling ground, shaded like the level ground around it.
         public void Land(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,Earth);
 

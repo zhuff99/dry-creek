@@ -73,8 +73,8 @@ namespace DryCreek
             Keys("E","Use a door, well, crate or bed");
             Keys("Tab","Open your pack. You can still walk."); Keys("M","Map. Tab switches maps.");
             Keys("Mouse","Look around outdoors"); Keys("Alt","Hold for the pointer and tool bar");
-            Keys("F5","Switch camera views");
-            Keys("Wheel","Zoom in and out"); Keys("C","Center the camera behind you");
+            Keys("F5","Switch camera views"); Keys("F9","Take a picture");
+            Keys("Wheel, C","Zoom, or center the camera");
             Keys("T","Hold to hurry time along"); Keys("H","This book"); Keys("Esc","Settings, or close what is open");
         }
 

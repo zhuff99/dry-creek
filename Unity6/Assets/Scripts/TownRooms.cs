@@ -49,11 +49,11 @@ namespace DryCreek
             m.Box(x,.63f,z-.28f*size,w+.02f,.16f,l*.70f,quilt); for(int i=0;i<3;i++) for(int j=0;j<4;j++) m.Box(x-w*.31f+i*w*.31f,.715f,z-l*.38f+j*l*.165f,w*.23f,.012f,l*.12f,(i+j)%2==0?Linen:Mix(quilt,Gold,.45f)); m.Box(x,.70f,z+.24f*size,w+.03f,.05f,.18f,Linen);
             r.beds.Add((x,z,0,size)); r.quilts.Add(quilt); r.solids.Add(new(x,z,w/2+.18f,l/2+.2f));
         }
-        // The quilt drawn up over whoever is in the bed, with their eyes shut. Measured from the middle of the bed.
+        // The quilt drawn up over whoever is in the bed. Measured from the middle of the bed.
         public static Model Tucked(int who,int quilt,float size,float scale)
         {
-            var m=new Model{round=true}; var p=Townsfolk.All[who]; float k=scale,flat=p.dress?.75f:1,wide=1.25f*size/2+.02f,foot=-1.07f*size,chin=-.5f*size+1.03f*k;
-            float High(float x,float t) { float a=x/(.56f*k),arch=a*a<1?(float)Math.Sqrt(1-a*a):0; return Math.Max(.725f,.5f+.40f*k/1.12f*arch*(.72f+.28f*Math.Min(1,t*2.6f))); }
+            var m=new Model{round=true}; float k=scale,wide=1.25f*size/2+.02f,foot=-1.07f*size,chin=-.5f*size+1.03f*k;
+            float High(float x,float t) { float a=x/(.56f*k),arch=a*a<1?(float)Math.Sqrt(1-a*a):0; return Math.Max(.725f,.62f+.36f*k/1.12f*arch*(.72f+.28f*Math.Min(1,t*2.6f))); }
             const int across=12,along=10; V At(int i,int j) { float x=-wide+2*wide*i/across,t=j/(float)along; return P(x,High(x,t),foot+(chin-foot)*t); }
             for(int i=0;i<across;i++) for(int j=0;j<along;j++)
             {
@@ -61,7 +61,6 @@ namespace DryCreek
                 m.Quad(At(i,j),At(i,j+1),At(i+1,j+1),At(i+1,j),c);
             }
             for(int i=0;i<across;i++) { V a=At(i,along),b=At(i+1,along),low=P(0,.08f,-.02f); m.Quad(a,a-low,b-low,b,Linen); }
-            foreach(int s in new[]{-1,1}) { float x=s*.115f*k,y=.5f+.292f*k*flat,z=-.5f*size+1.305f*k; m.Rock(x,y+.003f,z,.056f*k,.036f*k,.056f*k,p.skin,10); m.Box(x,y+.034f*k,z-.014f*k,.075f*k,.010f,.014f*k,Mix(p.hair,Black,.45f)); }
             return m;
         }
         static void Stove(Room r,float x,float z)

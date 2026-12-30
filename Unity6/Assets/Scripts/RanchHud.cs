@@ -126,10 +126,10 @@ namespace DryCreek
 
         void OnGUI()
         {
-            if(state==null || !sans) return;
+            if(state==null || !sans || framing && !hudInPictures) return;
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            if(devOpen) { DevPanel(); GUI.matrix=old; return; }
+            if(devOpen && !framing) { DevPanel(); GUI.matrix=old; return; }
             if(sandbox && !forecastOpen && !dining && !cooking)
             {
                 Fill(new Rect(Width-258,198,234,36),Ebony);

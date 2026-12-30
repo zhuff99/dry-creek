@@ -302,13 +302,6 @@ namespace DryCreek
             return m;
         }
 
-        public static Model Prospector()
-        {
-            var m=MainStreet.Person(3);
-            for(int i=0;i<m.colors.Count;i++) { if(m.colors[i]==0x734133) m.colors[i]=0x8a5a3a; }
-            for(int i=0;i<7;i++) m.Ball((i-3)*.062f,1.13f-.05f*(3-Math.Abs(i-3)),-.27f,.075f,.15f,.07f,i%2==0?0xe9e4da:0xd2ccc0);
-            m.Ball(0,1.215f,-.31f,.13f,.032f,.035f,0xe9e4da);
-            return m;
-        }
+        public static Model Prospector() => Figures.Whole(Figures.Gus);
     }
 }

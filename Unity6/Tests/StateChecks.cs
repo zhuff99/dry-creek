@@ -7,6 +7,28 @@ static class StateChecks
 {
     static int count;
     // Every corner has a finite normal, and every triangle a colour, surface and part.
+    // Everyone in the game is sculpted from the same parts. The rancher and Gus come after the town.
+    static void People()
+    {
+        Check(Sound(Townsfolk.DogBody()) && Sound(Townsfolk.DogLeg()),"Model of the dog");
+        var looks=new List<(string name,Look look)>(); for(int i=0;i<Townsfolk.All.Length;i++) if(!Townsfolk.All[i].dog) looks.Add((Townsfolk.All[i].name,Townsfolk.Looks[i]));
+        looks.Add(("the rancher",Figures.Rancher)); looks.Add(("Gus",Figures.Gus));
+        var wrong=new string[looks.Count];
+        System.Threading.Tasks.Parallel.For(0,looks.Count,i=>
+        {
+            var k=looks[i].look; var parts=new List<Model>{Figures.Body(k),Figures.Head(k),Figures.Lids(k),Figures.Seated(k)}; if(k.hat!=Townsfolk.Hat.None) parts.Add(Figures.Hat(k));
+            foreach(int s in new[]{-1,1}) { for(int part=1;part<3;part++) parts.Add(Figures.Arm(k,s,part)); for(int part=1;part<5;part++) parts.Add(Figures.Leg(k,s,part)); }
+            foreach(var part in parts) if(!Sound(part) || part.points.Count<200) wrong[i]="a part of "+looks[i].name;
+            var skirt=Figures.Skirt(k); if((k.dress || k.apron!=0) && skirt.points.Count<200 || skirt.points.Count>0 && !Sound(skirt)) wrong[i]="the skirt of "+looks[i].name;
+            var whole=Figures.Whole(k); float low=9,high=0; foreach(var q in whole.points) { low=Math.Min(low,q.Y); high=Math.Max(high,q.Y); }
+            if(Math.Abs(low)>.025f || high<1.5f || high>1.95f) wrong[i]=looks[i].name+" standing on the ground, "+low+" to "+high;
+            if(whole.colors.Count>46000) wrong[i]=looks[i].name+" in "+whole.colors.Count+" triangles";
+        });
+        foreach(string w in wrong) if(w!=null) Check(false,"Sculpted: "+w);
+        var seen=new HashSet<string>(); foreach(var (name,k) in looks) seen.Add(k.style+" "+k.beard+" "+k.wear+" "+k.throat+" "+k.hat+" "+k.hair+" "+k.coat);
+        Check(seen.Count==looks.Count,"No two people look alike");
+    }
+
     static bool Sound(Model m) => m.points.Count==m.normals.Count && m.points.Count==m.colors.Count*3 &&
         m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
         m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
@@ -141,11 +163,7 @@ static class StateChecks
         for(float t=600;t<1080;t+=10) { int about=0; for(int i=0;i<Townsfolk.All.Length;i++) { var n=Townsfolk.At(i,t); if(n.lot<0 && !n.away) about++; } least=Math.Min(least,about); }
         Check(least>=6,"Never fewer than "+least+" people out by day");
         int asleep=0; for(int i=0;i<Townsfolk.All.Length;i++) if(Townsfolk.At(i,1470).act==Act.Sleep) asleep++; Check(asleep==Townsfolk.All.Length-3,"Everyone sleeps");
-        for(int i=0;i<Townsfolk.All.Length;i++)
-        {
-            bool dog=Townsfolk.All[i].dog; var parts=dog?new[]{Townsfolk.DogBody(),Townsfolk.DogLeg()}:new[]{Townsfolk.Body(i),Townsfolk.HatOf(i),Townsfolk.Limb(i,true),Townsfolk.Limb(i,false),Townsfolk.Seated(i),Townsfolk.Figure(i)};
-            foreach(var part in parts) if(!Sound(part)) Check(false,"Model of "+Townsfolk.All[i].name);
-        }
+        People();
         foreach(var part in new[]{Railroad.Engine(),Railroad.Tender(),Railroad.Coach(8),Railroad.Boxcar(0x7a4a34,"GRAIN",false),Railroad.Wheels(.74f,14,0xa8382c),Railroad.SideRod(),Railroad.MainRod()}) if(!Sound(part) || part.points.Count<100) Check(false,"Train model");
         foreach(int at in new[]{Railroad.MorningIn,Railroad.EveningIn}) { var now=Railroad.At(at+5); if(!now.stopped) Check(false,"Train in at "+at); }
         float nose=0; bool smooth=true; for(float t=520;t<700;t+=.05f) { var now=Railroad.At(t); if(!now.running) { nose=0; continue; } if(nose!=0 && Math.Abs(now.nose-nose)>.51f) smooth=false; nose=now.nose; }
@@ -691,9 +709,8 @@ static class StateChecks
             foreach(var part in new[]{HorseModels.Body(c,true),HorseModels.Neck(c,true),HorseModels.Head(c,true),HorseModels.Tail(c),HorseModels.Thigh(c,true),HorseModels.Shin(c,false)})
                 Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
         for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
-        Check(Sound(Frontier.Landscape()) && Sound(FarmModels.Body()),"Smooth normals and surfaces");
-        Check(Sound(FarmModels.Limb(false,1)) && Sound(FarmModels.Limb(false,2)) && Sound(FarmModels.Limb(false,3)) &&
-            Sound(FarmModels.Limb(true,1)) && Sound(FarmModels.Limb(true,2)) && Sound(HorseModels.Rein()),"Jointed rider and reins");
+        Check(Sound(Frontier.Landscape()),"Smooth normals and surfaces");
+        Check(Sound(HorseModels.Rein()),"Reins");
         foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
         Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
         // Growth and rock: something of every kind, none of it out of reach for good.

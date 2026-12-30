@@ -257,71 +257,53 @@ namespace DryCreek
         }
 
         // ---- What they look like ----
-        const int Ink=0x33262e,Leather=0x5f3a28,Brass=0xd9a541;
-        public static Model Body(int who)
+        public static readonly Look[] Looks=Array.ConvertAll(All,Dress);
+        static Look Dress(Person p)
         {
-            var p=All[who]; var m=new Model{round=true};
-            m.Post(0,0,.51f,.56f,.255f,p.coat,10,1.07f);
-            if(p.dress)
+            // Start from what the roster says, then give everyone their own build, face, hair and clothes.
+            var k=new Look{grain=1.2f,skin=p.skin,hair=p.hair,shirt=p.shirt,coat=p.coat,pants=p.pants,hat=p.hat,brim=p.brim,woman=p.dress,child=p.child,wear=p.dress?Wear.Dress:Wear.Vest,throat=p.dress?Throat.Lace:Throat.Open,
+                style=p.dress?Hair.LowBun:Hair.Short,beard=p.beard?Beard.Full:Beard.None,age=p.hair is Silver or White?1:0,eyes=p.skin is Brown or Deep or Tan?0x4a2f20:p.hair is Blond or Silver?0x4a7390:0x5a5a36};
+            const int linen=0xeae2cf,hide=0x6b4632;
+            switch(p.name)
             {
-                m.Post(0,0,.06f,.50f,.42f,p.coat,14,.62f); m.Post(0,0,.06f,.05f,.435f,Mix(p.coat,Ink,.35f),14); m.Post(0,0,.53f,.06f,.27f,Mix(p.coat,Ink,.35f),14);
-                m.Post(0,0,1.0f,.075f,.235f,0xe9e0cc,12); m.Box(0,.95f,-.265f,.07f,.09f,.04f,Brass);
-                if(p.apron) { m.Box(0,.36f,-.36f,.46f,.52f,.04f,0xe9e2d0,-15); m.Box(0,.78f,-.275f,.32f,.40f,.04f,0xe9e2d0); }
+                case "Ada Finch": k.girth=1.14f; k.style=Hair.Bun; k.apron=linen; k.rolled=true; k.throat=Throat.Buttoned; k.eyes=0x4f7a4a; break;
+                case "Wes Tully": k.wear=Wear.Shirt; k.braces=k.leather=true; k.shirt=0x5b7f6a; k.throat=Throat.Bandana; k.cloth=0xd09a3a; k.style=Hair.Shaggy; k.girth=.95f; break;
+                case "Silas Crane": k.wear=Wear.Frock; k.girth=.88f; k.style=Hair.Slick; k.throat=Throat.Ribbon; k.cloth=0x241f28; k.beard=Beard.Chops; k.eyes=0x6a7a84; k.boots=0x2c2628; break;
+                case "Tobias Reed": k.girth=1.10f; k.rolled=true; k.shirt=0xb98a4e; k.beard=Beard.Full; k.throat=Throat.Open; break;
+                case "Amos Pruitt": k.girth=1.16f; k.belly=.8f; k.style=Hair.Thin; k.glasses=k.chain=true; k.apron=linen; k.throat=Throat.Bow; k.cloth=0x7a2f2a; k.beard=Beard.Moustache; break;
+                case "Elias Boone": k.wear=Wear.Shirt; k.braces=true; k.apron=hide; k.rolled=true; k.style=Hair.Curly; k.beard=Beard.Full; break;
+                case "Ruth Reed": k.woman=true; k.wear=Wear.Shirt; k.girth=1.10f; k.style=Hair.Bun; k.apron=hide; k.rolled=true; k.throat=Throat.Buttoned; break;
+                case "Clara Pruitt": k.throat=Throat.Lace; k.cloth=0x9a4a52; k.puff=true; break;
+                case "Josiah Harte": k.wear=Wear.Frock; k.star=true; k.beard=Beard.Handlebar; k.throat=Throat.Ribbon; k.cloth=0x3a2f34; k.girth=1.06f; break;
+                case "Ben Ortega": k.star=true; k.beard=Beard.Moustache; k.throat=Throat.Bandana; k.cloth=0x33557a; k.style=Hair.Short; break;
+                case "Lottie Vance": k.style=Hair.Updo; k.puff=k.flower=true; k.cloth=0xc98a3a; k.throat=Throat.Lace; k.eyes=0x4f7a4a; break;
+                case "Fitch Malloy": k.garters=true; k.throat=Throat.Bow; k.cloth=0x33262e; k.shirt=linen; k.coat=0xa04438; k.girth=.90f; k.style=Hair.Slick; k.beard=Beard.Handlebar; break;
+                case "Doc Marlow": k.wear=Wear.Frock; k.glasses=true; k.throat=Throat.Ribbon; k.cloth=0x5a2a34; k.beard=Beard.Full; k.style=Hair.Slick; break;
+                case "Horace Whitcomb": k.wear=Wear.Frock; k.girth=1.20f; k.belly=1; k.beard=Beard.Chops; k.chain=true; k.throat=Throat.Bow; k.cloth=0x6a2f3a; k.style=Hair.Thin; k.boots=0x2c2628; break;
+                case "Josephine Bell": k.style=Hair.Updo; k.throat=Throat.Lace; k.cloth=0xd9b04a; k.girth=1.05f; break;
+                case "Luis Ortega": k.coat=0x7a8a92; k.shirt=0xf0e9da; k.garters=true; k.cloth=0x5a2a34; k.throat=Throat.Bow; k.style=Hair.Slick; k.beard=Beard.Handlebar; k.apron=0xf2eee2; break;
+                case "Cyrus Webb": k.glasses=true; k.garters=true; k.throat=Throat.Ribbon; k.cloth=0x3a4a5a; k.rolled=true; k.style=Hair.Curly; k.beard=Beard.Moustache; k.girth=.92f; break;
+                case "Reverend Dunn": k.wear=Wear.Frock; k.throat=Throat.Clerical; k.style=Hair.Thin; k.beard=Beard.Chops; k.cloth=k.coat; k.boots=0x2c2628; break;
+                case "Grace Holloway": k.throat=Throat.Buttoned; k.cloth=0xd8c47a; k.puff=true; break;
+                case "Walter Pike": k.wear=Wear.Sack; k.beard=Beard.Handlebar; k.throat=Throat.Ribbon; k.cloth=0x241f28; k.girth=1.08f; k.belly=.5f; k.style=Hair.Short; k.chain=true; break;
+                case "Li Jun": k.wear=Wear.Tunic; k.throat=Throat.Buttoned; k.style=Hair.Slick; k.cloth=0x7c2f3a; break;
+                case "Li Mei": k.throat=Throat.Buttoned; k.style=Hair.Bun; k.cloth=0xd9b04a; k.flower=true; k.girth=.94f; break;
+                case "Hattie Tully": k.woman=true; k.wear=Wear.Vest; k.throat=Throat.Bandana; k.cloth=0x7a3a5a; k.style=Hair.Braid; k.rolled=true; break;
+                case "Otis Grady": k.wear=Wear.Sack; k.throat=Throat.Bow; k.cloth=0x4a6a5a; k.girth=1.10f; k.belly=.6f; k.style=Hair.Slick; k.beard=Beard.Moustache; break;
+                case "Sam Pruitt": k.wear=Wear.Shirt; k.braces=true; k.style=Hair.Shaggy; k.rolled=true; k.girth=.92f; break;
+                case "Nell Boone": k.style=Hair.Braids; k.apron=linen; k.pinafore=k.puff=true; k.cloth=0xc9503f; k.throat=Throat.Buttoned; k.girth=.92f; break;
+                case "Pete Hanlon": k.wear=Wear.Shirt; k.braces=true; k.beard=Beard.Long; k.girth=1.04f; k.style=Hair.Shaggy; break;
+                case "Cal Jessup": k.rolled=true; k.throat=Throat.Bandana; k.cloth=0x8a2f2a; k.girth=1.12f; k.beard=Beard.Stubble; break;
+                case "Rose Webb": k.throat=Throat.Ribbon; k.cloth=0xa8443a; k.style=Hair.LowBun; k.glasses=true; k.eyes=0x4f7a4a; k.girth=.95f; break;
+                case "Dolores Ortega": k.apron=0xd8c8a0; k.rolled=true; k.style=Hair.LowBun; k.girth=1.12f; k.cloth=0x2f6a6a; k.throat=Throat.Open; break;
+                case "Percival Lane": k.wear=Wear.Sack; k.throat=Throat.Bow; k.cloth=0xb04a3a; k.beard=Beard.Handlebar; k.style=Hair.Slick; k.girth=.93f; break;
+                case "Adeline Frost": k.cloth=0xb9707a; k.puff=true; k.throat=Throat.Lace; k.girth=.94f; break;
             }
-            else
-            {
-                m.Post(0,0,.50f,.09f,.265f,p.pants,12); m.Post(0,0,.565f,.07f,.278f,Leather,12); m.Box(0,.60f,-.278f,.12f,.09f,.04f,Brass);
-                // Shirt front between the edges of a vest or coat.
-                m.Box(0,.84f,-.262f,.17f,.42f,.045f,p.shirt); foreach(int s in new[]{-1,1}) { m.Box(s*.105f,.86f,-.268f,.05f,.40f,.05f,Mix(p.coat,Ink,.25f),0,0,s*7); } for(int i=0;i<3;i++) m.Box(0,.72f+i*.11f,-.288f,.03f,.03f,.02f,Ink);
-                m.Post(0,0,.985f,.09f,.262f,p.shirt,12); m.Box(0,.965f,-.275f,.17f,.07f,.05f,Mix(p.coat,0x8c2f2a,.6f)); m.Box(0,.965f,-.29f,.05f,.06f,.05f,0x5f2320);
-                if(p.apron) { m.Box(0,.74f,-.300f,.38f,.62f,.035f,who==6 || who==5?0x6b4632:0xe3dac4); m.Box(0,.47f,-.295f,.44f,.32f,.035f,who==6 || who==5?0x5a392a:0xd6ccb4); }
-            }
-            m.Rock(0,1.31f,0,.325f,.366f,.314f,p.skin,12);
-            m.Rock(0,1.345f,.10f,.345f,.382f,.295f,p.hair,12); m.Rock(0,1.50f,-.02f,.30f,.20f,.28f,p.hair,12);
-            if(p.dress) { m.Rock(0,1.36f,.34f,.16f,.16f,.14f,p.hair,10); foreach(int s in new[]{-1,1}) m.Rock(s*.27f,1.34f,-.06f,.09f,.24f,.16f,p.hair,10); }
-            for(int i=-1;i<=1;i+=2) { m.Rock(.115f*i,1.305f,-.292f,.030f,.045f,.026f,Ink,8); m.Box(.123f*i,1.385f,-.292f,.10f,.024f,.04f,Mix(p.hair,Ink,.3f),0,0,i*7); m.Rock(.30f*i,1.285f,0,.055f,.072f,.06f,p.skin,8); }
-            m.Rock(0,1.255f,-.315f,.038f,.045f,.05f,Mix(p.skin,0xa04a38,.18f),8); m.Box(0,1.165f,-.292f,.12f,.022f,.03f,Mix(p.skin,0x6a2a24,.6f));
-            if(p.beard) { m.Rock(0,1.09f,-.17f,.215f,.17f,.17f,p.hair,12); m.Box(0,1.205f,-.312f,.24f,.05f,.06f,p.hair); foreach(int s in new[]{-1,1}) m.Rock(s*.235f,1.20f,-.12f,.07f,.14f,.10f,p.hair,8); }
-            if(who==8 || who==9) for(int i=0;i<5;i++) { float t=i*1.25664f; m.Box(-.16f+.03f*(float)Math.Sin(t),.90f+.03f*(float)Math.Cos(t),-.285f,.03f,.055f,.03f,0xe0b659,0,0,-t*57.3f); }
-            return m;
+            return k;
         }
-        public static Model HatOf(int who)
-        {
-            var p=All[who]; var m=new Model{round=true}; int c=p.brim,band=Mix(c,Ink,.55f);
-            switch(p.hat)
-            {
-                case Hat.Rancher: case Hat.Star: m.Post(0,0,1.50f,.045f,.53f,Mix(c,Ink,.08f),16,1.04f); m.Post(0,0,1.53f,.27f,.335f,c,14,.80f); m.Post(0,0,1.54f,.075f,.345f,band,14,.98f); m.Rock(0,1.80f,0,.26f,.05f,.13f,Mix(c,Ink,.12f),10); if(p.hat==Hat.Star) m.Rock(0,1.60f,-.34f,.045f,.045f,.03f,0xe0b659,8); break;
-                case Hat.Flat: m.Post(0,0,1.51f,.04f,.47f,Mix(c,Ink,.08f),16); m.Post(0,0,1.54f,.17f,.335f,c,14,.96f); m.Post(0,0,1.55f,.06f,.345f,band,14); break;
-                case Hat.Bowler: m.Post(0,0,1.51f,.045f,.42f,c,16,1.05f); m.Rock(0,1.58f,0,.335f,.24f,.335f,c,14); m.Post(0,0,1.54f,.06f,.345f,band,14); break;
-                case Hat.Tall: m.Post(0,0,1.51f,.045f,.44f,c,16,1.05f); m.Post(0,0,1.54f,.46f,.305f,c,16,1.06f); m.Post(0,0,1.55f,.08f,.315f,Mix(c,0x7a5a5a,.5f),16); break;
-                case Hat.Straw: m.Post(0,0,1.49f,.10f,.60f,c,16,.62f); m.Post(0,0,1.57f,.18f,.33f,Mix(c,0xffffff,.1f),14,.78f); m.Post(0,0,1.57f,.05f,.345f,0x8a3f34,14); break;
-                case Hat.Bonnet: m.Rock(0,1.44f,.06f,.40f,.40f,.36f,c,14); m.Post(0,-.12f,1.60f,.07f,.42f,Mix(c,0xffffff,.12f),14); m.Rod(P(0,1.46f,-.10f),P(0,1.54f,-.38f),.42f,.47f,Mix(c,0xffffff,.12f),14); m.Rock(0,1.30f,-.02f,.34f,.36f,.30f,p.skin,12); m.Box(0,1.02f,-.27f,.16f,.07f,.05f,c); break;
-                case Hat.Cap: m.Post(0,0,1.50f,.15f,.335f,c,14,1.05f); m.Post(0,0,1.64f,.03f,.36f,Mix(c,0xffffff,.08f),14); m.Post(0,0,1.51f,.05f,.345f,0x201c24,14); m.Box(0,1.515f,-.36f,.36f,.03f,.20f,0x201c24,12); m.Box(0,1.585f,-.35f,.12f,.07f,.03f,Brass); break;
-            }
-            return m;
-        }
-        public static Model Limb(int who,bool arm)
-        {
-            var p=All[who]; var m=new Model{round=true};
-            if(arm) { int sleeve=p.dress || who==6 || who==20?p.coat:who%3==0?p.coat:Mix(p.shirt,p.coat,.25f); m.Post(0,0,-.32f,.39f,.105f,sleeve,8,1.13f); m.Post(0,0,-.355f,.06f,.112f,Mix(sleeve,0xffffff,.3f),8); m.Rock(0,-.432f,0,.10f,.12f,.10f,p.skin,8); }
-            else { int c=p.dress?Mix(p.coat,Ink,.5f):p.pants; m.Box(0,-.21f,0,.18f,.45f,.205f,c); m.Box(0,-.43f,-.039f,.20f,.205f,.285f,Leather); m.Box(0,-.546f,-.042f,.21f,.047f,.285f,Ink); }
-            return m;
-        }
-        // Both legs with the knees bent, for chairs and benches.
-        public static Model Seated(int who)
-        {
-            var p=All[who]; var m=new Model{round=true}; int c=p.dress?p.coat:p.pants;
-            if(p.dress) { m.Rod(P(0,.50f,.02f),P(0,.47f,-.40f),.27f,.25f,c,12); m.Rod(P(0,.50f,-.36f),P(0,.12f,-.44f),.24f,.27f,c,12); }
-            foreach(int s in new[]{-1,1}) { if(!p.dress) { m.Rod(P(s*.125f,.53f,.02f),P(s*.13f,.52f,-.36f),.105f,.10f,c,9); m.Rod(P(s*.13f,.53f,-.35f),P(s*.13f,.14f,-.37f),.10f,.09f,c,9); } m.Box(s*.13f,.115f,-.40f,.20f,.17f,.30f,Leather); m.Box(s*.13f,.022f,-.40f,.21f,.045f,.30f,Ink); }
-            return m;
-        }
-        // For pictures: all in one piece, standing.
-        public static Model Figure(int who)
-        {
-            var m=Body(who); void Join(Model part,float x,float y,float roll) { float c=(float)Math.Cos(roll),s=(float)Math.Sin(roll); int first=m.points.Count; for(int i=0;i<part.points.Count;i++) { V v=part.points[i],n=part.normals[i]; m.points.Add(P(v.X*c-v.Y*s+x,v.X*s+v.Y*c+y,v.Z)); m.normals.Add(P(n.X*c-n.Y*s,n.X*s+n.Y*c,n.Z)); } m.colors.AddRange(part.colors); m.surface.AddRange(part.surface); m.part.AddRange(part.part); }
-            Join(HatOf(who),0,0,0); foreach(int s in new[]{-1,1}) { Join(Limb(who,true),s*.315f,.955f,s*.15f); Join(Limb(who,false),s*.124f,.581f,0); }
-            return m;
-        }
+        const int Ink=0x33262e;
+        // All in one piece, standing, for pictures.
+        public static Model Figure(int who) => All[who].dog?DogBody():Figures.Whole(Looks[who]);
         public static Model DogBody()
         {
             const int coat=0xa87440,pale=0xe6d3ac; var m=new Model{round=true};

@@ -247,6 +247,7 @@ namespace DryCreek
             float dt=Mathf.Min(.1f,Time.deltaTime);
             AudioTick(dt);
             if(sandbox) ApplyDev();
+            if(Input.GetKeyDown(KeyCode.F9)) Snapshot();
             if(Input.GetKeyDown(KeyCode.F2) && naming==null && summaryTime<=0)
             {
                 if(designing) EndBuild();

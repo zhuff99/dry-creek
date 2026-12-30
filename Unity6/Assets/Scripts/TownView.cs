@@ -15,10 +15,13 @@ namespace DryCreek
         int townPlaced;
         public bool TownPlaced => townPlaced==raising.Length;
 
-        Mesh Stock(string name,Func<Model> build)
+        // Shapes that take a while to sculpt are started ahead of time, so nobody walks in late.
+        static readonly Dictionary<string,Task<Baked>> sculpting=new();
+        static void Sculpt(string name,Func<Model> build) { if(!stock.ContainsKey(name) && !sculpting.ContainsKey(name)) sculpting[name]=Task.Run(()=>Share(Bake(build()))); }
+        static Mesh Stock(string name,Func<Model> build)
         {
             if(stock.TryGetValue(name,out var mesh) && mesh) return mesh;
-            mesh=new Mesh{name=name,hideFlags=HideFlags.DontSave}; Upload(mesh,Share(Bake(build()))); stock[name]=mesh; return mesh;
+            mesh=new Mesh{name=name,hideFlags=HideFlags.DontSave}; Upload(mesh,sculpting.TryGetValue(name,out var ready)?ready.Result:Share(Bake(build()))); sculpting.Remove(name); stock[name]=mesh; return mesh;
         }
         Transform Stand(string name,Mesh mesh,Transform parent,Vector3 at,int mode=0)
         {
@@ -29,6 +32,7 @@ namespace DryCreek
 
         void RaiseTown()
         {
+            for(int i=0;i<Townsfolk.All.Length;i++) if(!Townsfolk.All[i].dog) foreach(var (name,build) in Shapes(i)) Sculpt("Folk "+i+" "+name,build);
             int lots=Town.Lots.Length;
             raised=new Transform[lots+TownBuild.StreetParts+1]; panes=new Transform[lots];
             if(raising!=null) return;
@@ -70,7 +74,7 @@ namespace DryCreek
         // ---- People ----
         sealed class Folk
         {
-            public Transform root,body,hat,bent; public readonly Transform[] arms=new Transform[2],legs=new Transform[4];
+            public Transform root,body,head,hat,lids,skirt,bent; public readonly Transform[] arms=new Transform[2],elbows=new Transform[2],legs=new Transform[4],knees=new Transform[2];
             public float step; public Vector3 last; public bool shown;
         }
         readonly Folk[] folk=new Folk[Townsfolk.All.Length];
@@ -78,6 +82,14 @@ namespace DryCreek
         // Where somebody is standing, or null when they can't be seen.
         public Vector3? Seen(int who) => folk[who]!=null && folk[who].shown?folk[who].root.position:null;
 
+        static IEnumerable<(string name,Func<Model> build)> Shapes(int who)
+        {
+            var k=Townsfolk.Looks[who];
+            yield return ("body",()=>Figures.Body(k)); yield return ("skirt",()=>Figures.Skirt(k)); yield return ("head",()=>Figures.Head(k)); yield return ("lids",()=>Figures.Lids(k)); yield return ("seated",()=>Figures.Seated(k));
+            if(k.hat!=Townsfolk.Hat.None) yield return ("hat",()=>Figures.Hat(k));
+            for(int i=0;i<2;i++) { int s=2*i-1; yield return ("arm"+i,()=>Figures.Arm(k,s,1)); yield return ("forearm"+i,()=>Figures.Arm(k,s,2)); }
+            yield return ("thigh",()=>Figures.Leg(k,1,1)); yield return ("shin",()=>Figures.Leg(k,1,4));
+        }
         Folk Meet(int i)
         {
             if(folk[i]!=null) return folk[i];
@@ -88,14 +100,17 @@ namespace DryCreek
                 f.body=Stand("Dog",Stock(key+"body",Townsfolk.DogBody),f.root,Vector3.zero);
                 for(int k=0;k<4;k++) f.legs[k]=Stand("Leg",Stock(key+"leg",Townsfolk.DogLeg),f.root,new((k%2*2-1)*.09f,.375f,k<2?-.2f:.24f)); return f;
             }
-            f.body=Stand("Body",Stock(key+"body",()=>Townsfolk.Body(i)),f.root,Vector3.zero);
-            if(p.hat!=Townsfolk.Hat.None) f.hat=Stand("Hat",Stock(key+"hat",()=>Townsfolk.HatOf(i)),f.body,Vector3.zero);
+            var look=Townsfolk.Looks[i]; var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(i)) shapes[name]=build;
+            Transform Part(string name,Transform parent,Vector3 at) => Stand(name,Stock(key+name,shapes[name]),parent,at);
+            f.body=Part("body",f.root,Vector3.zero); f.skirt=Part("skirt",f.body,Vector3.zero); f.head=Part("head",f.body,Vector3.up*Figures.Neck);
+            f.lids=Part("lids",f.head,Vector3.zero); f.lids.gameObject.SetActive(false); if(look.hat!=Townsfolk.Hat.None) f.hat=Part("hat",f.head,Vector3.zero);
             for(int k=0;k<2;k++)
             {
-                f.arms[k]=Stand("Arm",Stock(key+"arm",()=>Townsfolk.Limb(i,true)),f.body,new((k*2-1)*.315f,.955f,0));
-                f.legs[k]=Stand("Leg",Stock(key+"leg",()=>Townsfolk.Limb(i,false)),f.root,new((k*2-1)*.124f,.581f,0));
+                int s=2*k-1;
+                f.arms[k]=Part("arm"+k,f.body,new(s*Figures.ArmX(look),Figures.ArmY,0)); f.elbows[k]=Part("forearm"+k,f.arms[k],new(0,Figures.Elbow,0));
+                f.legs[k]=Part("thigh",f.root,new(s*Figures.LegX,Figures.Hip,0)); f.knees[k]=Part("shin",f.legs[k],new(0,Figures.Knee,0));
             }
-            f.bent=Stand("Seated legs",Stock(key+"seated",()=>Townsfolk.Seated(i)),f.root,Vector3.zero); f.bent.gameObject.SetActive(false);
+            f.bent=Part("seated",f.root,Vector3.zero); f.bent.gameObject.SetActive(false);
             return f;
         }
 
@@ -114,13 +129,13 @@ namespace DryCreek
                 if(!show) { if(f!=null && f.shown) { f.shown=false; f.root.gameObject.SetActive(false); } continue; }
                 f=Meet(i); if(!f.shown) { f.shown=true; f.root.gameObject.SetActive(true); f.last=at; f.root.SetPositionAndRotation(at,Quaternion.Euler(0,turn+180,0)); }
                 var p=Townsfolk.All[i]; float moved=dt>0?(at-f.last).magnitude/dt:0; f.last=at; bool walking=n.walking && moved>.05f;
-                float tall=(inside?1.12f:1)*Grown(p); f.root.localScale=new(tall,tall,bed && p.dress?tall*.75f:tall);
+                float tall=(inside?1.12f:1)*Grown(p); f.root.localScale=Vector3.one*tall;
                 var gap=pos-at; gap.y=0; bool sits=seat>=0 || !inside && !n.walking && Sits(n),watch=!bed && !sits && (listening==i || !walking && n.act==Act.Stand && gap.sqrMagnitude<5) && gap.sqrMagnitude>.05f;
                 var facing=watch?Quaternion.LookRotation(-gap):Quaternion.Euler(0,turn+180,0);
                 if(bed) f.root.SetPositionAndRotation(at,Quaternion.LookRotation(Vector3.down,Vector3.forward));
                 else f.root.SetPositionAndRotation(at,dt<=0?facing:Quaternion.Slerp(f.root.rotation,facing,1-Mathf.Exp(-dt*7)));
                 f.step+=dt*(walking?7.4f:0);
-                if(p.dog) Hound(f,n,walking); else Gesture(f,p,n,i,walking && listening!=i,sits,bed,seat);
+                if(p.dog) Hound(f,n,walking); else Gesture(f,p,n,i,walking && listening!=i,sits,bed,watch);
             }
         }
         static float Grown(Townsfolk.Person p) => p.child?.74f:p.dress?.97f:1;
@@ -128,11 +143,11 @@ namespace DryCreek
         // Back onto the bench from where they walked up to it.
         static Vector3 Sitting(Townsfolk.Now n) => Sits(n)?Quaternion.Euler(0,n.heading,0)*Vector3.back*.36f:Vector3.zero;
 
-        void Gesture(Folk f,Townsfolk.Person p,Townsfolk.Now n,int i,bool walking,bool sits,bool bed,int seat)
+        void Gesture(Folk f,Townsfolk.Person p,Townsfolk.Now n,int i,bool walking,bool sits,bool bed,bool watch)
         {
             float t=Time.time+i*1.7f,l=0,r=0,spread=6,lean=0,stride=0,twist=0;
             // Arms swing forward with a positive angle.
-            if(walking) { stride=Mathf.Sin(f.step)*31; l=-stride*.8f; r=stride*.8f; }
+            if(walking) { stride=Mathf.Sin(f.step)*(Townsfolk.Looks[i].dress?19:30); l=-stride*.8f; r=stride*.8f; }
             else switch(n.act)
             {
                 case Act.Sweep: l=52+Mathf.Sin(t*2.2f)*14; r=38+Mathf.Sin(t*2.2f)*14; spread=-9; twist=Mathf.Sin(t*2.2f)*16; lean=7; break;
@@ -152,8 +167,21 @@ namespace DryCreek
                 default: { float talk=Mathf.Max(0,Mathf.Sin(t*.37f)); r=talk*(34+22*Mathf.Sin(t*2.9f)); l=talk*(12+14*Mathf.Sin(t*2.3f+1)); twist=Mathf.Sin(t*.31f)*8; break; }
             }
             f.body.localRotation=Quaternion.Euler(-lean,twist,0); f.body.localPosition=Vector3.up*(walking?Mathf.Abs(Mathf.Sin(f.step))*.035f:bed?0:Mathf.Sin(t*1.6f)*.006f);
-            f.arms[0].localRotation=Quaternion.Euler(l,0,-spread); f.arms[1].localRotation=Quaternion.Euler(r,0,spread);
-            f.bent.gameObject.SetActive(sits); for(int k=0;k<2;k++) { f.legs[k].gameObject.SetActive(!sits); f.legs[k].localRotation=Quaternion.Euler((k==0?1:-1)*stride,0,0); }
+            // The angles above aim the hand. The elbow takes up part of the reach.
+            for(int k=0;k<2;k++)
+            {
+                float aim=k==0?l:r,bend=bed?6:walking?16+Mathf.Max(0,aim)*.5f:Mathf.Clamp(9+aim*.62f,9,82);
+                f.arms[k].localRotation=Quaternion.Euler(aim-bend*.5f,0,(k==0?-1:1)*spread); f.elbows[k].localRotation=Quaternion.Euler(bend,0,0);
+                // The knee folds as the leg comes through.
+                float side=k==0?1:-1,fold=walking?6+Mathf.Max(0,Mathf.Cos(f.step)*side)*46:Mathf.Max(0,side*stride)*.8f;
+                f.legs[k].gameObject.SetActive(!sits); f.legs[k].localRotation=Quaternion.Euler(side*stride+(walking?fold*.32f:0),0,0); f.knees[k].localRotation=Quaternion.Euler(-fold,0,0);
+            }
+            f.bent.gameObject.SetActive(sits); f.skirt.gameObject.SetActive(!sits && !bed);
+            // The head stays level, looks about, and nods along.
+            bool intent=n.act is Act.Eat or Act.Read or Act.Work or Act.Tend or Act.Saw or Act.Hammer && !walking,preach=n.act==Act.Preach;
+            float glance=bed?0:watch?-twist:(Mathf.PerlinNoise(t*.17f,i*3.1f)-.5f)*(intent || preach?26:64)-twist*.6f,nod=bed?0:lean*.6f-(intent?13:0)+Mathf.Sin(t*.9f)*2;
+            f.head.localRotation=Quaternion.Euler(nod,glance,bed?0:Mathf.Sin(t*.43f)*3);
+            bool shut=bed && n.act==Act.Sleep || Blinking(t); if(f.lids.gameObject.activeSelf!=shut) f.lids.gameObject.SetActive(shut);
             if(f.hat && f.hat.gameObject.activeSelf==(place==Place.Indoors)) f.hat.gameObject.SetActive(place!=Place.Indoors);
         }
         void Hound(Folk f,Townsfolk.Now n,bool walking)
@@ -193,7 +221,7 @@ namespace DryCreek
                 // Rooms upstairs are out of sight.
                 int mine=0; for(int i=0;i<who;i++) if(Townsfolk.All[i].home==visiting && !Townsfolk.All[i].dog) mine++;
                 if(!Town.Lots[visiting].Home || mine>=room.beds.Count) return false;
-                var b=room.beds[mine]; float size=b.up; at=new(b.x,.50f,b.z-.50f*size); bed=true;
+                var b=room.beds[mine]; float size=b.up; at=new(b.x,.62f,b.z-.50f*size); bed=true;
                 covers[mine].gameObject.SetActive(true); return true;
             }
             var list=want=='w'?room.work:want=='s'?room.seats:room.stand;

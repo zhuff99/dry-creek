@@ -174,9 +174,9 @@ namespace DryCreek
         int devStop;
         void DevPanel()
         {
-            float x=Width/2-452,y=Height/2-306;
+            float x=Width/2-452,y=Height/2-333;
             Fill(new Rect(0,0,Width,Height),new Color(.05f,.03f,.02f,.53f));
-            Frame(x,y,904,612);
+            Frame(x,y,904,666);
             Text(x+27,y+16,440,"Developer tools",29,Gold,true);
             Text(x+428,y+22,448,state.Season+"  "+state.SeasonDay+"     /     Day "+state.day+"     /     "+Clock()+"     /     $"+state.cash,17,Ivory,false,TextAnchor.MiddleRight);
             Text(x+27,y+63,862,"TEST RANCH     •     Saving is off. Leaving test mode discards all changes made here.",16,Ocean,true);
@@ -253,9 +253,10 @@ namespace DryCreek
             }
             if(Key(2,5,"Reset to demo ranch","›")) DemoRanch();
             WeatherControls(x+26,y+437);
-            Center(y+485,devNote,15,Gold);
-            if(Button(new(x+26,y+535,418,49),wasTitle?"Discard test and return to title":"Discard test and resume ranch","›")) { LeaveDev(); return; }
-            if(Button(new(x+457,y+535,417,49),"Play test ranch","F2")) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
+            PictureControls(x+26,y+491);
+            Center(y+544,devNote,15,Gold);
+            if(Button(new(x+26,y+590,418,49),wasTitle?"Discard test and return to title":"Discard test and resume ranch","›")) { LeaveDev(); return; }
+            if(Button(new(x+457,y+590,417,49),"Play test ranch","F2")) { devOpen=false; view.Equip(tool,false); view.Draw(state,pos,face,false,false,0); }
         }
     }
 }

@@ -72,7 +72,7 @@ namespace DryCreek
             Make("Steer skull",Local(Outskirts.Skull),OnGround(6.3f,-39.6f));
             Make("Dry Creek",Country.Water(),Vector3.zero,null,1);
             var camp=Country.Sites[Country.Camp];
-            Gus=Make("Gus",Landmarks.Prospector(),OnGround(camp.x+.6f,camp.z+1.6f));
+            Gus=Stand("Gus",Stock("Gus",Landmarks.Prospector),root,OnGround(camp.x+.6f,camp.z+1.6f));
             Gus.rotation=Quaternion.Euler(0,30,0);
             campFire=new Transform[6];
             for(int i=0;i<campFire.Length;i++)

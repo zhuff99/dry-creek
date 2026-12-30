@@ -70,8 +70,9 @@ namespace DryCreek
                     Require(river.clip!=null,"river audio");
                     imported=GodotRanch.Read("{\"version\":1,\"day\":5,\"state\":{\"money\":99,\"inventory\":[{\"item\":\"watering_can\",\"charge\":5},{\"item\":\"hoe\"}],\"farm\":{}}}");
                     title=hasSave=true; break;
-                case 10: ScreenCapture.CaptureScreenshot("title.png"); break;
+                case 10: ScreenCapture.CaptureScreenshot("title.png"); Snapshot(); break;
                 case 12: title=hasSave=false; break;
+                case 14: Require(!framing && System.IO.File.Exists(lastPicture) && new System.IO.FileInfo(lastPicture).Length>10000,"F9 saves a picture"); System.IO.File.Delete(lastPicture); noticeUntil=0; break;
                 case 15: ScreenCapture.CaptureScreenshot("homestead.png"); break;
                 case 18:
                     Use(-4.6f,.42f);

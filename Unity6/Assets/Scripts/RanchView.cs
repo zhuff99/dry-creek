@@ -10,7 +10,7 @@ namespace DryCreek
     {
         readonly Camera camera;
         readonly Light sun;
-        readonly Transform root, player, body, head, held, rotor;
+        readonly Transform root, player, body, head, held, rotor, lids, sheathed;
         public Jump jump;
         readonly Transform[] arms = new Transform[2], legs = new Transform[2], smoke = new Transform[7];
         readonly Transform[] elbows=new Transform[2], knees=new Transform[2], boots=new Transform[2];
@@ -83,15 +83,21 @@ namespace DryCreek
             player=new GameObject("Rancher").transform;
             player.SetParent(root,false);
             CreateAmbience();
-            body=Make("Cowboy",FarmModels.Body(false),Vector3.zero,player);
-            head=Make("Head and hat",FarmModels.Head(),Vector3.up*FarmModels.Neck,body);
+            var look=Figures.Rancher;
+            Transform Part(string name,Func<Model> build,Vector3 at,Transform parent) => Stand(name,Stock("Rancher "+name,build),parent,at);
+            body=Part("Cowboy",()=>Figures.Body(look),Vector3.zero,player);
+            head=Part("Head",()=>Figures.Head(look),Vector3.up*Figures.Neck,body);
+            Part("Hat",()=>Figures.Hat(look),Vector3.zero,head);
+            lids=Part("Eyelids",()=>Figures.Lids(look),Vector3.zero,head); lids.gameObject.SetActive(false);
+            sheathed=Part("Holstered revolver",()=>Figures.Grip(look),Vector3.zero,body);
             for(int i=0;i<2;i++)
             {
-                arms[i]=Make("Sleeve",FarmModels.Limb(true,1),new((2*i-1)*.315f,.955f,0),body);
-                elbows[i]=Make("Cuff",FarmModels.Limb(true,2),new(0,-.22f,0),arms[i]);
-                legs[i]=Make("Thigh",FarmModels.Limb(false,1),new((2*i-1)*.124f,.581f,0),player);
-                knees[i]=Make("Knee",FarmModels.Limb(false,2),new(0,-.25f,0),legs[i]);
-                boots[i]=Make("Boot",FarmModels.Limb(false,3),new(0,-.21f,0),knees[i]);
+                int s=2*i-1;
+                arms[i]=Part("Sleeve "+i,()=>Figures.Arm(look,s,1),new(s*Figures.ArmX(look),Figures.ArmY,0),body);
+                elbows[i]=Part("Forearm "+i,()=>Figures.Arm(look,s,2),new(0,Figures.Elbow,0),arms[i]);
+                legs[i]=Part("Thigh "+i,()=>Figures.Leg(look,s,1),new(s*Figures.LegX,Figures.Hip,0),player);
+                knees[i]=Part("Shin "+i,()=>Figures.Leg(look,s,2),new(0,Figures.Knee,0),legs[i]);
+                boots[i]=Part("Boot "+i,()=>Figures.Leg(look,s,3),new(0,Figures.Ankle,0),knees[i]);
             }
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.21f,0),elbows[0]);
             CreateSidearm();
