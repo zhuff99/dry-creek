@@ -13,9 +13,9 @@ namespace DryCreek
         sealed class Figure
         {
             public Transform root; public readonly Transform[] part=new Transform[Pieces];
-            public Tool[] wearing,wanted; public (string key,Func<Model> build)[] cloth; public readonly Transform[] hem=new Transform[2]; public bool saddled;
+            public Tool[] wearing,wanted; public (string key,Func<Model> build)[] cloth; public readonly Transform[] hem=new Transform[2]; public bool saddled; public Human person; public Renderer[] old; public Transform gun; public Mesh hatted;
         }
-        Figure doll; Camera mirror; RenderTexture glass;
+        Figure doll; float dollAt; Camera mirror; RenderTexture glass;
         // The figure as last drawn by Mirror.
         public Texture Reflection => glass;
 
@@ -101,7 +101,7 @@ namespace DryCreek
                 else if(build!=null) f.part[i].GetComponent<MeshFilter>().sharedMesh=Stock(key,build);
                 if(i==Brim || i==Tail) f.part[i].gameObject.SetActive(build!=null);
             }
-            f.wearing=f.wanted; return true;
+            f.wearing=f.wanted; if(f.person!=null) f.person.Dress(f.wearing); return true;
         }
         // True once the rancher in the world has everything on.
         public bool Dressed => Same(ranch.worn,cowboy.wearing);
@@ -117,7 +117,7 @@ namespace DryCreek
             if(doll==null)
             {
                 var stand=new GameObject("Mirror").transform; stand.SetParent(root,false);
-                doll=Assemble(stand,worn,5); foreach(var t in stand.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=RanchGame.PhotoLayer;
+                doll=Assemble(stand,worn,5); if(human!=null && Embody(doll,worn)!=null) { foreach(var r in doll.person.skin) foreach(var m in r.sharedMaterials) m.SetFloat("_Mode",5); doll.gun.GetComponent<Renderer>().sharedMaterial=materials[5]; if(!human.Shown) Swap(doll,false); } foreach(var t in stand.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=RanchGame.PhotoLayer;
                 for(int i=0;i<2;i++) { int s=2*i-1; doll.part[Thigh+i].localRotation=Quaternion.Euler(0,s*-5,s*1.5f); }
                 stand.gameObject.SetActive(false);
                 mirror=new GameObject("Mirror camera").AddComponent<Camera>(); mirror.transform.SetParent(root,false); mirror.transform.SetPositionAndRotation(new(0,.90f,-10),Quaternion.identity);
@@ -130,8 +130,8 @@ namespace DryCreek
             doll.part[Trunk].localPosition=Vector3.up*breath*.004f; doll.part[Face].localRotation=Quaternion.Euler(breath*1.4f,Mathf.Sin(Time.time*.43f)*5,0);
             doll.part[Lashes].gameObject.SetActive(Blinking(Time.time+1.7f));
             for(int i=0;i<2;i++) { int s=2*i-1; doll.part[Sleeve+i].localRotation=Quaternion.Euler(3+breath,0,s*(9+breath*.6f)); doll.part[Forearm+i].localRotation=Quaternion.Euler(11,0,0); }
-            doll.part[Sheath].gameObject.SetActive(worn[(int)Worn.Sidearm]!=Tool.None && worn[(int)Worn.Belt]!=Tool.None);
-            doll.root.gameObject.SetActive(true); mirror.Render(); doll.root.gameObject.SetActive(false);
+            bool slung=worn[(int)Worn.Sidearm]!=Tool.None && worn[(int)Worn.Belt]!=Tool.None; doll.part[Sheath].gameObject.SetActive(slung); if(doll.gun) doll.gun.gameObject.SetActive(slung); Settle(doll);
+            doll.root.gameObject.SetActive(true); if(doll.person?.Shown==true) { doll.person.Travel(0,0,Mathf.Min(.05f,Time.time-dollAt)); doll.person.Cover(doll.part[Brim]); } dollAt=Time.time; mirror.Render(); doll.root.gameObject.SetActive(false);
             return on;
         }
         void DropMirror() { if(!glass) return; if(mirror) mirror.targetTexture=null; glass.Release(); UnityEngine.Object.Destroy(glass); glass=null; }

@@ -70,7 +70,7 @@ namespace DryCreek
         void CreateWorld()
         {
             riding=livery=false;
-            view=new RanchView(cam,state);
+            view=new RanchView(cam,state); view.Realistic(prefs.realistic);
             InitAnimals();
             Change(Place.Ranch,Vector3.zero,Vector3.back);
         }
@@ -415,7 +415,7 @@ namespace DryCreek
             Mirror();
         }
 
-        const float JogPace=4.2f,StrollPace=1.75f;
+        const float JogPace=3.8f,StrollPace=1.5f;
         bool sprinting;
         Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)

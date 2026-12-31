@@ -17,7 +17,7 @@ namespace DryCreek
     public class Preferences
     {
         public float master=1,music=.7f,effects=1,turn=1,zoom=1,size=1,day=1;
-        public bool invert,overhead,walk,fullscreen=true,vsync=true;
+        public bool invert,overhead,walk,fullscreen=true,vsync=true,realistic=true;
         public DevChoices dev=new();
 
         public void Tidy()
@@ -150,6 +150,7 @@ namespace DryCreek
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)) { prefs.day=lengths[i]; Play("Move1"); }
             }
             Text(right,row+82,378,"Hold T to hurry time along at any setting.",15,Muted);
+            prefs.realistic=Toggle(right,row+124,"Realistic rancher",prefs.realistic); view.Realistic(prefs.realistic);
             if(GUI.changed || sliding>=0) ApplyPrefs();
 
             float base_=y+h-110;

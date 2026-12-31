@@ -838,7 +838,7 @@ namespace DryCreek
                     state.testSky=Sky.Clear; state.minutes=730;
                     Require(view.Following && LookMode && !mouseCaptured && cam.fieldOfView==54 &&
                         Resources.Load<Shader>("FrontierSky").isSupported,"third person starts outdoors without capturing test cursor");
-                    CheckTravel(Require); CheckFooting(Require);
+                    CheckTravel(Require); CheckBody(Require); CheckFooting(Require);
                     Change(Place.Ranch,new(0,0,-7),Vector3.forward);
                     noticeUntil=bannerUntil=0; break;
                 case 946: ScreenCapture.CaptureScreenshot("third-ranch.png"); break;
@@ -1166,8 +1166,34 @@ namespace DryCreek
                 // A second at a jog, then a second at a walk. A sprint still works from either.
                 float Second(bool walk,bool fast) { prefs.walk=walk; pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath; for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,fast); return -8-pos.z; }
                 float jog=Second(false,false),walk=Second(true,false),run=Second(true,true); prefs.walk=false;
-                require(jog>3.7f && jog<4.3f && walk>1.6f && walk<1.8f && run>5.7f,"jog, walk and sprint at "+fps+" Hz, "+jog+" "+walk+" "+run);
+                require(jog>3.4f && jog<3.9f && walk>1.4f && walk<1.55f && run>5.7f,"jog, walk and sprint at "+fps+" Hz, "+jog+" "+walk+" "+run);
             }
+        }
+
+        // The body does what it is told: feet stay where they are put down, and hands stay on the handle.
+        void CheckBody(Action<bool,string> require)
+        {
+            var body=view.Person; require(body!=null && body.Bound,"the rancher has a body");
+            const float dt=1f/60; Vector3 wasAt=pos,wasFace=face; face=Vector3.back; pos=new(0,0,-9);
+            foreach(float speed in new[]{1.5f,3.8f})
+            {
+                view.Equip(Tool.None,false); var last=new Vector3[2]; float least=9; var slides=new System.Collections.Generic.List<(float high,float slide)>();
+                for(int i=0;i<150;i++)
+                {
+                    pos.z=-9-(i*speed*dt)%9; view.Draw(state,pos,face,true,false,dt);
+                    for(int k=0;k<2;k++) { var at=body.foot[k].position; at.y-=Country.Ground(at.x,at.z); if(i>60 && (at-last[k]).magnitude<.5f) { slides.Add((at.y,Mathf.Abs(at.z-last[k].z)/dt)); least=Mathf.Min(least,at.y); } last[k]=at; }
+                }
+                float sum=0; int n=0; foreach(var (high,slide) in slides) if(high<least+.012f) { sum+=slide; n++; }
+                Debug.Log($"Planted feet at {speed} m/s slide {sum/n:0.00} m/s, lowest ankle {least:0.000}"); require(n>4 && sum/n<speed*.22f && least>.05f && least<.13f,$"feet stay put at {speed} m/s, {sum/n} {least}");
+            }
+            foreach(var item in new[]{Tool.Hoe,Tool.Axe,Tool.Pick,Tool.Scythe})
+            {
+                view.Equip(item,false); for(int i=0;i<30;i++) view.Draw(state,pos,face,false,false,dt); view.Swing(); float worst=0;
+                for(int i=0;i<50;i++) { view.Draw(state,pos,face,false,false,dt); worst=Mathf.Max(worst,Mathf.Max(view.gripMiss.x,view.gripMiss.y)); }
+                require(worst<.015f,"both hands stay on the "+item+", "+worst);
+            }
+            view.Realistic(false); view.Draw(state,pos,face,false,false,dt); require(!body.Shown,"the old rancher can still be chosen"); view.Realistic(true); require(body.Shown,"and the new one again");
+            pos=wasAt; face=wasFace; view.Equip(tool,armed);
         }
 
         // Everything solid is solid, and anything low enough can be climbed.

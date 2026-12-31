@@ -163,7 +163,8 @@ namespace DryCreek
             if(!riding)
             {
                 workLeft=Mathf.Max(0,workLeft-dt);
-                var work=Stroke();
+                var work=Stroke(); toil=work;
+                if(Real && !gunShown) held.localPosition=Vector3.zero;
                 float air=jump.tuck;
                 float insert=Mathf.Clamp01(1-(loadWait-.22f)/Mathf.Max(.05f,loadDuration));
                 skeleton.Combat(raise,sinceShot,load,.24f+.53f*insert,hitTime);

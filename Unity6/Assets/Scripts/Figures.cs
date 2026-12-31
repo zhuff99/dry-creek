@@ -40,7 +40,7 @@ namespace DryCreek
         // ---- Head ----
         // The same cut of clothing is used for individual inventory items
         // and for a dressed figure. Fit it to the skeleton only at assembly.
-        public const float Waist=.81f,Shoulder=1.252f,HeadJoint=1.45f,Upper=.37f,Lower=.33f,Reach=.30f,GripY=.276f;
+        public const float Waist=.81f,Shoulder=1.252f,HeadJoint=1.45f,Upper=.37f,Lower=.33f,Reach=.30f,GripY=.276f,HatBand=1.442f-Neck;
         public static float HeadWidth(Look k) => k.child?.61f:.485f;
         public static float HeadHeight(Look k) => k.child?.70f:.602f;
         public static Model Tailor(Model m,float x,float y,float z,float oy=0)

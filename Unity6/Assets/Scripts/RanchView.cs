@@ -22,7 +22,7 @@ namespace DryCreek
         readonly Transform[] ghost=new Transform[6];
         readonly MaterialPropertyBlock hurt=new();
         bool sightGap;
-        readonly Renderer[] avatar;
+        Renderer[] avatar;
         readonly Figure cowboy;
         readonly Biped skeleton;
         float pulse;
@@ -92,7 +92,7 @@ namespace DryCreek
             skeleton=new Biped(player,body,head,arms,elbows,legs,knees,boots,true);
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),Vector3.zero,skeleton.hand[0]);
             CreateSidearm();
-            avatar=player.GetComponentsInChildren<Renderer>(true);
+            avatar=player.GetComponentsInChildren<Renderer>(true); CreateBody();
             for(int i=0;i<ghost.Length;i++)
             {
                 if(i+1==(int)Piece.Foundation) continue;
@@ -425,7 +425,7 @@ namespace DryCreek
             Pose(pos,moving,aiming,running,dt);
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);
-            DressRancher();
+            DressRancher(); Embody(pos,dt);
             if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
             if(!outdoors) return;
             DrawCountry(light,pos,dt); DrawWildGround(pos,preview); DrawWild(light,pos,dt);
@@ -452,7 +452,7 @@ namespace DryCreek
                 if(Application.isPlaying) UnityEngine.Object.Destroy(obj);
                 else UnityEngine.Object.DestroyImmediate(obj);
             }
-            skeleton.Dispose();
+            skeleton.Dispose(); human?.Dispose(); doll?.person?.Dispose();
             foreach(var person in folk) person?.rig?.Dispose();
             DropMirror(); if(root) Release(root.gameObject);
             foreach(var mesh in meshes) Release(mesh);

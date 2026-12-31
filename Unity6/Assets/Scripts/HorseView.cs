@@ -70,7 +70,7 @@ namespace DryCreek
             }
 
             // Endpoints move independently with the head and the rider's hands.
-            public void Reins(Transform[] sleeves=null,bool oneHand=false)
+            public void Reins(Transform[] sleeves=null,bool oneHand=false,Human rider=null)
             {
                 if(reins==null) return;
                 void Strap(int index,Vector3 a,Vector3 b)
@@ -83,7 +83,7 @@ namespace DryCreek
                 {
                     int sign=2*i-1;
                     var bit=head.TransformPoint(new Vector3(sign*.122f,-.17f,-.325f));
-                    var grip=sleeves==null?body.TransformPoint(new Vector3(sign*.04f,1.68f,-.27f)):
+                    var grip=rider!=null?rider.Palm(oneHand?1:i):sleeves==null?body.TransformPoint(new Vector3(sign*.04f,1.68f,-.27f)):
                         sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-Figures.GripY,0));
                     var bend=(bit+grip)*.5f+root.right*(sign*.055f)-root.up*(sleeves==null?.22f:.085f);
                     Strap(2*i,bit,bend); Strap(2*i+1,bend,grip);
@@ -254,7 +254,7 @@ namespace DryCreek
                 var reins=Quaternion.Euler(38-mount.Bob*40+24*jump.tuck+s*mount.Bank*8,0,-s*14);
                 arms[i].localRotation=GunArm(i,reins,Smooth(aimed)*Smooth(reach),Smooth(loading)*Smooth(reach),Smooth(reach),0);
             }
-            mount.Reins(elbows,gunShown);
+            if(!Real) mount.Reins(elbows,gunShown);
         }
 
         // Turns the camera away from the rancher, toward the livery corral.
