@@ -13,6 +13,7 @@ namespace DryCreek
         public static Model Edge(Model m,Tool tool,int level)
         {
             if(tool!=DryCreek.Tool.Axe && tool!=DryCreek.Tool.Pick && tool!=DryCreek.Tool.Scythe) return m;
+            if(m.stands!=null) { for(int i=0;i<m.stands.Count;i++) { var s=m.stands[i]; m.stands[i]=new(s.kit,s.at,s.turn,s.size,Kits.Wear(level),0); } return m; }
             for(int i=0;i<m.colors.Count;i++)
             {
                 if(m.colors[i]==Steel) m.colors[i]=level==1?0x9c8a7c:level==2?0xb9c6ca:0xeaf6fb;
@@ -26,6 +27,7 @@ namespace DryCreek
         public static Model Tool(Tool tool)
         {
             var m=new Model();
+            if(Kits.Real && Kits.Find(tool,out var kit)) { m.Put(kit,default,0,System.Numerics.Vector3.One); return m; }
             void Handle(float back,float front,float r=.031f)
             {
                 m.Rod(P(0,0,back),P(0,0,front),r*1.12f,r,Ash,9);

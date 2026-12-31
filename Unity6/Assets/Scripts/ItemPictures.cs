@@ -64,11 +64,11 @@ namespace DryCreek
                 var subject=view.Make("Item",model,Vector3.zero,view.World,5);
                 subject.gameObject.layer=PhotoLayer;
                 subject.rotation=turn;
-                var mesh=subject.GetComponent<MeshFilter>().sharedMesh.vertices;
+                var mesh=System.Array.ConvertAll(subject.GetComponentsInChildren<MeshFilter>(),f=>(part:f.transform,points:f.sharedMesh.vertices));
                 // Tight bounds of the turned mesh, not its box.
                 Vector3 low=Vector3.one*99,high=-low;
-                foreach(var v in mesh) { var at=subject.TransformPoint(v); low=Vector3.Min(low,at); high=Vector3.Max(high,at); }
-                if(mesh.Length>0) subject.position-=(low+high)*.5f;
+                foreach(var (part,points) in mesh) foreach(var v in points) { var at=part.TransformPoint(v); low=Vector3.Min(low,at); high=Vector3.Max(high,at); }
+                if(high.x>=low.x) subject.position-=(low+high)*.5f;
                 lens.orthographicSize=Mathf.Max(.1f,Mathf.Max(high.x-low.x,high.y-low.y)*.53f);
                 lens.Render();
                 RenderTexture.active=film;

@@ -17,6 +17,7 @@ Shader "DryCreek/Person"
         _Cutoff ("Hair edge", Float) = 0
         _Shine ("Shine", Float) = .1
         _Brim ("Nothing shows above the hat brim", Vector) = (0,0,0,0)
+        _Wear ("Rust or polish", Color) = (1,1,1,1)
         _Mode ("Mode", Float) = 0
         _Hurt ("Hit flash", Float) = 0
         _SightGap ("Clear the rancher's sight", Float) = 0
@@ -32,7 +33,7 @@ Shader "DryCreek/Person"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); TEXTURE2D(_MaskMap);
         CBUFFER_START(UnityPerMaterial)
-            float4 _Vest,_Sleeve,_Shirt,_Trousers,_Boots,_Brim;
+            float4 _Vest,_Sleeve,_Shirt,_Trousers,_Boots,_Brim,_Wear;
             float _Gear,_Metal,_Fabric,_Cutoff,_Shine,_Mode,_Hurt,_SightGap;
         CBUFFER_END
         #include "Country.hlsl"
@@ -76,7 +77,7 @@ Shader "DryCreek/Person"
                     n=normalize(t*bump.x+b*bump.y+n*bump.z);
                     albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p.uv).rgb;
                     float4 m=SAMPLE_TEXTURE2D(_MaskMap,sampler_BaseMap,p.uv); float front=min(m.r,m.g); m.rg-=front;
-                    if(_Metal>.5) { steel=m.b; rough=max(.18,m.g+front); m=0; front=0; }
+                    if(_Metal>.5) { steel=m.b; rough=max(.18,m.g+front); albedo*=lerp(float3(1,1,1),_Wear.rgb,.3+.7*steel); m=0; front=0; }
                     float dyed=saturate(m.r+m.g+m.b+m.a+front); skin=(1-dyed)*(1-step(.5,_Metal+_Fabric));
                     float3 dye=_Vest.rgb*m.r+_Sleeve.rgb*m.g+_Shirt.rgb*front+_Trousers.rgb*m.b+_Boots.rgb*m.a;
                     albedo=albedo*(1-dyed)+dye*albedo.g*4.67;
@@ -85,6 +86,7 @@ Shader "DryCreek/Person"
                 if(_Mode>4.5)
                 {
                     float lit=saturate(dot(n,normalize(float3(-.45,.75,-.6)))*.6+.4),glint=pow(saturate(dot(n,normalize(float3(-.35,.6,-.9)))),20)*(_Shine+steel*.5);
+                    if(_Metal>.5) albedo=pow(max(albedo,0),.82)*1.25;
                     return half4(albedo*(float3(.36,.36,.46)+float3(1.18,1.06,.88)*lit)+glint,1);
                 }
                 albedo=lerp(albedo,float3(2,.32,.16),_Hurt);

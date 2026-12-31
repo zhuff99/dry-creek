@@ -45,6 +45,7 @@ namespace DryCreek
                         V p=m.points[i],n=m.normals[i];
                         m.points[i]=P(p.Z,p.Y,p.X); m.normals[i]=P(n.Z,n.Y,n.X);
                     }
+                    for(int i=0;m.stands!=null && i<m.stands.Count;i++) { var s=m.stands[i]; m.stands[i]=new(s.kit,P(s.at.Z,s.at.Y,s.at.X),(float)Math.PI/2-s.turn,s.size,s.tone,s.pale); }
                     break;
                 case Country.Bridge: Bridge(m); break;
                 case Country.Homestead: Homestead(m); break;

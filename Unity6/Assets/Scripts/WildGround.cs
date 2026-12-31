@@ -13,10 +13,10 @@ namespace DryCreek
         {
             public Vector3 middle; public Task<Growing[]> work; public bool up;
             public readonly MeshRenderer[] stand=new MeshRenderer[3]; public readonly int[][] corners=new int[3][];
-            public readonly Dictionary<Plot,(int mesh,int from,int count)[]> where=new(); public readonly List<Plot> gone=new();
+            public Bed bed; public readonly Dictionary<Plot,(int mesh,int from,int count)[]> where=new(); public readonly List<Plot> gone=new();
         }
         // Trees, everything else, and the far version of both.
-        sealed class Growing { public Baked shape; public List<(Plot plot,int from,int count)> parts=new(); }
+        sealed class Growing { public Baked shape; public readonly List<Stood> stands=new(); public readonly List<Plot> of=new(); public List<(Plot plot,int from,int count)> parts=new(); }
         readonly List<Thicket> thickets=new(); readonly Dictionary<Plot,(Thicket patch,Obstacle kind)> rooted=new();
 
         static bool Untouched(Plot p,Obstacle kind) => p.obstacle==kind && p.hits==0 && p.piece==Piece.None && !p.tilled;
@@ -47,7 +47,9 @@ namespace DryCreek
                 {
                     bool tree=Growth.Tree(copy.obstacle) && copy.obstacle!=Obstacle.Stump; if(k<2 && tree!=(k==0)) continue;
                     Model m; if(k<2) m=FarmModels.Tile(copy); else { m=new Model(); GrowthModels.Build(m,copy,true); }
-                    var b=Bake(m); if(b==null) continue; var at=new Vector3(copy.x,0,copy.z);
+                    // Real things are one lot for the whole patch, near or far.
+                    if(k<2 && m.stands!=null) foreach(var s in m.stands) { all[0].stands.Add(new(s.kit,s.at+new System.Numerics.Vector3(copy.x,0,copy.z),s.turn,s.size,s.tone,s.pale)); all[0].of.Add(plot); }
+                    var b=Bake(m); if(b==null || b.points.Length==0) continue; var at=new Vector3(copy.x,0,copy.z);
                     g.parts.Add((plot,points.Count,b.points.Length)); foreach(var p in b.points) points.Add(p+at); normals.AddRange(b.normals); colors.AddRange(b.colors);
                 }
                 if(points.Count==0) continue;
@@ -59,6 +61,7 @@ namespace DryCreek
         void Raise(Thicket t)
         {
             var all=t.work.Result; t.work=null; t.up=true;
+            if(all[0].stands.Count>0) { var o=new GameObject("Wild stand"); o.transform.SetParent(layers[0],false); Furnish(o.transform,all[0].stands.ToArray(),all[0].of.ToArray()); t.bed=bedOf[o.transform]; }
             for(int k=0;k<3;k++)
             {
                 if(all[k].shape==null) continue;
@@ -72,7 +75,7 @@ namespace DryCreek
         // Takes one plot's share out of the patch, so it can be drawn on its own or not at all.
         void Pull(Thicket t,Plot p)
         {
-            if(!t.where.TryGetValue(p,out var parts)) return; t.where.Remove(p);
+            Uproot(t.bed,p); if(!t.where.TryGetValue(p,out var parts)) return; t.where.Remove(p);
             foreach(var (k,from,count) in parts)
             {
                 var c=t.corners[k]; for(int i=from;i<from+count;i++) c[i]=0;

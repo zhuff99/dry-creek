@@ -55,7 +55,9 @@ namespace DryCreek
             public float Top(float a,float b)
             {
                 a-=x; b-=z; if(a*a+b*b>Wide*Wide*1.2f) return float.MinValue;
-                float c=(float)Math.Cos(turn),s=(float)Math.Sin(turn); V p=P((a*c+b*s)/w,0,(b*c-a*s)/d);
+                float c=(float)Math.Cos(turn),s=(float)Math.Sin(turn);
+                if(Kits.Real) { float up_=Kits.Height(Kits.Cut(kind),(a*c+b*s)/(w*Kits.Fill),(b*c-a*s)/(d*Kits.Fill)); return up_<-1.5f?float.MinValue:y+up_*h*Kits.Fill; }
+                V p=P((a*c+b*s)/w,0,(b*c-a*s)/d);
                 var cut=cuts[kind]; float up=1.3f;
                 for(;up>-.6f;up-=.12f) { p.Y=up; if(Reach(cut,p,out _)<1) break; }
                 if(up<=-.6f) return float.MinValue;
@@ -89,6 +91,7 @@ namespace DryCreek
 
         public static void Draw(Model m,Set s,int fine=-1)
         {
+            if(Kits.Real) { m.Put(Kits.Cut(s.kind),P(s.x,s.y,s.z),s.turn,P(s.w,s.h,s.d)*Kits.Fill,s.tone); return; }
             float size=Math.Max(s.w,Math.Max(s.h,s.d)); if(fine<0) fine=size>1.05f?3:size>.24f?2:1;
             var (at,tri)=balls[fine]; var cut=cuts[s.kind]; float c=(float)Math.Cos(s.turn),q=(float)Math.Sin(s.turn);
             var p=new V[at.Length]; var n=new V[at.Length]; V scale=P(s.w,s.h,s.d),mid=P(s.x,s.y,s.z);

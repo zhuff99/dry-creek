@@ -13,6 +13,7 @@ namespace DryCreek
         // The second half of each list is the light version of the same tiles, for a distance.
         static Task<Baked>[] baking;
         static Mesh[] land;
+        static Stood[][] grown;
         MeshRenderer[] plates;
         const float Close=46;
         static Texture2D paint;
@@ -42,7 +43,7 @@ namespace DryCreek
             Shader.SetGlobalVector("_CountryBox",new Vector4(Country.West,Country.South,1/(Country.MapWidth*Country.Texel),1/(Country.MapHeight*Country.Texel)));
             Shader.SetGlobalVector("_TownBox",new Vector4(Country.TownX+Town.West,Country.TownX+Town.East,Country.TownZ+Town.South,Country.TownZ+Town.North));
             int count=Country.ChunksWide*Country.ChunksDeep*2; plates=new MeshRenderer[count];
-            land??=new Mesh[count];
+            land??=new Mesh[count]; grown??=new Stood[count][];
             baking??=new Task<Baked>[count];
             for(int i=0;i<Country.Sites.Length;i++)
             {
@@ -122,17 +123,17 @@ namespace DryCreek
             if(!land[k])
             {
                 land[k]=new Mesh{name="Country "+k,hideFlags=HideFlags.DontSave};
-                Upload(land[k],baking[k].Result); land[k].UploadMeshData(true);
+                Upload(land[k],baking[k].Result); land[k].UploadMeshData(true); grown[k]=baking[k].Result?.stands;
                 sharedCorners+=land[k].vertexCount; baking[k]=null;
             }
             var obj=new GameObject("Country "+k);
             obj.transform.SetParent(layers[0],false);
             obj.AddComponent<MeshFilter>().sharedMesh=land[k];
-            plates[k]=obj.AddComponent<MeshRenderer>(); plates[k].sharedMaterial=materials[0]; Focus(k,lastFocus);
+            plates[k]=obj.AddComponent<MeshRenderer>(); plates[k].sharedMaterial=materials[0]; Furnish(obj.transform,grown[k]); Focus(k,lastFocus);
         }
         void LetGo(int k)
         {
-            baking[k]=null; if(plates[k]) { UnityEngine.Object.Destroy(plates[k].gameObject); plates[k]=null; }
+            baking[k]=null; grown[k]=null; if(plates[k]) { UnityEngine.Object.Destroy(plates[k].gameObject); plates[k]=null; }
             if(land[k]) { sharedCorners-=land[k].vertexCount; UnityEngine.Object.Destroy(land[k]); land[k]=null; }
         }
         public static long sharedCorners;
@@ -168,7 +169,7 @@ namespace DryCreek
                     at=at+1&size-1;
                 }
             }
-            var small=new Baked{points=new Vector3[used],normals=new Vector3[used],colors=new Color32[used],triangles=index};
+            var small=new Baked{points=new Vector3[used],normals=new Vector3[used],colors=new Color32[used],triangles=index,stands=b.stands};
             for(int i=0;i<used;i++) { small.points[i]=b.points[keep[i]]; small.normals[i]=b.normals[keep[i]]; small.colors[i]=b.colors[keep[i]]; }
             return small;
         }

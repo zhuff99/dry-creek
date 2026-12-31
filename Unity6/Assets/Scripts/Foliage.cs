@@ -230,13 +230,25 @@ namespace DryCreek
         }
 
         // One bark, one leaf color and one of the shapes for every spot.
+        // Everything below plants the real thing when there is one, picked and turned by where it stands.
+        const float Tall=1.45f;     // The drawn trees were a third shorter than real ones.
+        static readonly Kit[] oaks={Kit.Oak1,Kit.Oak3,Kit.Tall1,Kit.Oak2,Kit.Oak3,Kit.Oak1,Kit.Oak2},pines={Kit.Fir1,Kit.Pine1,Kit.Fir2,Kit.Pine2,Kit.Fir3,Kit.Pine3,Kit.Fir1,Kit.Fir2},bare={Kit.Snag1,Kit.Snag2,Kit.Snag3,Kit.Snag2};
+        static T Pick<T>(T[] of,float x,float z) => of[Math.Min(of.Length-1,(int)(N(x,z,23)*of.Length))];
+        static (Kit kit,V size) Oak(float x,float z,float h) { var k=Pick(oaks,x,z); float tall=h*3.2f*Tall*(.92f+.16f*N(x,z,24))*(k==Kit.Oak2?.80f:k==Kit.Tall1?1.12f:1),wide=tall*(k==Kit.Tall1?.82f:k==Kit.Oak2?.86f:1); return (k,P(wide,tall,wide)); }
+        static (Kit kit,V size) Conifer(float x,float z,float h) { float tall=h*3.45f*Tall*1.2f*(.92f+.2f*N(x,z,24)); return (Pick(pines,x,z),P(tall*1.05f,tall,tall*1.05f)); }
+        static (Kit kit,V size) Bare(float x,float z,float h) { var k=Pick(bare,x,z); float tall=h*2.4f*Tall*(k==Kit.Snag1?.85f:k==Kit.Snag2?1.35f:1); return (k,P(tall,tall,tall)); }
+        static V Saguaro(float s) => P(3.1f*s,3.1f*s,3.1f*s);
+        static int Around(float hue,float spread,float warm) { int C(float v) => (int)(128*Clay.Clamp(v,.3f,1.9f)); float b=1+(hue-.5f)*spread; return C(b*(1+warm*(hue-.5f)))<<16|C(b)<<8|C(b*(1-warm*(hue-.5f))); }
+
         public static void Tree(Model m,float x,float z,float h,float detail=1)
         {
+            if(Kits.Real) { var (k,size)=Oak(x,z,h); m.Put(k,P(x,0,z),N(x,z,21)*6.28f,size,Around(N(x,z,22),.34f,.5f)); return; }
             int tier=Tier(detail),kind=(int)(N(x,z,23)*5.99f); float hue=N(x,z,22);
             m.Stamp(Kept(100+kind*4+tier,k => Cottonwood(k,kind,tier)),P(x,0,z),N(x,z,21)*6.28f,h,h*(.92f+.16f*N(x,z,24)),Tint(Mix(0x27452a,0x3d5527,hue),Mix(0x8fb045,0xb6bd4c,hue),(hue-.5f)*.12f));
         }
         public static void Evergreen(Model m,float x,float z,float h,float detail=1)
         {
+            if(Kits.Real) { var (k,size)=Conifer(x,z,h); m.Put(k,P(x,0,z),N(x,z,21)*6.28f,size,Around(N(x,z,22),.30f,.25f)); return; }
             int tier=Tier(detail),kind=(int)(N(x,z,23)*3.99f); float hue=N(x,z,22);
             m.Stamp(Kept(200+kind*4+tier,k => Pine(k,kind,tier)),P(x,0,z),N(x,z,21)*6.28f,h,h*(.92f+.2f*N(x,z,24)),Tint(Mix(0x18352f,0x213c30,hue),Mix(0x5f9378,0x7da070,hue)));
         }
@@ -248,6 +260,11 @@ namespace DryCreek
         static readonly Dictionary<int,V> crowns=new();
         public static V Crown(Country.Flora kind,float x,float z,float size,float detail)
         {
+            if(Kits.Real)
+            {
+                var (k,wide)=kind==Country.Flora.Tree?Oak(x,z,size):kind==Country.Flora.Pine?Conifer(x,z,size):kind==Country.Flora.Snag?Bare(x,z,size):(Kit.Cactus1,Saguaro(size));
+                V tip=Kits.Top(k)*wide; double r=N(x,z,21)*6.28f; float cos=(float)Math.Cos(r),sin=(float)Math.Sin(r); return P(tip.X*cos-tip.Z*sin,tip.Y,tip.X*sin+tip.Z*cos);
+            }
             int tier=Tier(detail),pick; Model m; float tall=size;
             if(kind==Country.Flora.Tree) { pick=100+(int)(N(x,z,23)*5.99f)*4+tier; int k=(pick-100)/4; m=Kept(pick,q => Cottonwood(q,k,tier)); tall*=.92f+.16f*N(x,z,24); }
             else if(kind==Country.Flora.Pine) { pick=200+(int)(N(x,z,23)*3.99f)*4+tier; int k=(pick-200)/4; m=Kept(pick,q => Pine(q,k,tier)); tall*=.92f+.2f*N(x,z,24); }
@@ -256,11 +273,13 @@ namespace DryCreek
             V top; lock(crowns) if(!crowns.TryGetValue(pick,out top)) { top=m.points[0]; foreach(var p in m.points) if(p.Y>top.Y) top=p; crowns[pick]=top; }
             float a=N(x,z,21)*6.28f,c=(float)Math.Cos(a),s=(float)Math.Sin(a); return P((top.X*c-top.Z*s)*size,top.Y*tall,(top.X*s+top.Z*c)*size);
         }
-        public static void Dead(Model m,float x,float z,float h) => Set(m,300,4,Snag,x,z,h,Tint(0,0,(N(x,z,22)-.5f)*.2f));
-        public static void Birch(Model m,float x,float z,float n) { int leaf=Mix(0x9fae3e,0xe6ae38,n); Set(m,310,3,Aspen,x,z,1,Tint(Mix(0x465a28,leaf,.22f),Mix(leaf,0xf8dd7e,.35f))); }
-        public static void Brush(Model m,float x,float z,float s,bool far=false) { float hue=N(x,z,22); Set(m,far?420:320,5,(k,i) => Sage(k,i,far),x,z,s,Tint(Mix(0x4d5d47,0x5a6141,hue),Mix(0xb5bf95,0xb0ae72,hue))); }
-        public static void Cactus(Model m,float x,float z,float s,bool far=false) => Set(m,far?430:330,6,(k,i) => Saguaro(k,i,far),x,z,s,Tint(0,0,(N(x,z,22)-.5f)*.16f));
-        public static void Prickly(Model m,float x,float z,float s,bool far=false) => Set(m,far?440:340,4,(k,i) => Pear(k,i,far),x,z,s,Tint(0,0,(N(x,z,22)-.5f)*.16f));
-        public static void Fallen(Model m,float x,float z,float turn) => Set(m,350,4,Log,x,z,1,Tint(0,0,(N(x,z,22)-.5f)*.14f),turn);
+        public static void Dead(Model m,float x,float z,float h) { if(Kits.Real) { var (k,size)=Bare(x,z,h); m.Put(k,P(x,0,z),N(x,z,21)*6.28f,size,Around(N(x,z,22),.3f,.1f),.35f); } else Set(m,300,4,Snag,x,z,h,Tint(0,0,(N(x,z,22)-.5f)*.2f)); }
+        public static void Birch(Model m,float x,float z,float n) { if(Kits.Real) { float tall=3.9f+.9f*n; m.Put(Kit.Oak3,P(x,0,z),N(x,z,21)*6.28f,P(tall*.72f,tall,tall*.72f),Mix(0x9a8c5a,0xd8a848,n),1); return; } int leaf=Mix(0x9fae3e,0xe6ae38,n); Set(m,310,3,Aspen,x,z,1,Tint(Mix(0x465a28,leaf,.22f),Mix(leaf,0xf8dd7e,.35f))); }
+        public static void Brush(Model m,float x,float z,float s,bool far=false) { if(Kits.Real) { Shrub(m,x,z,.92f*s,Mix(0xb0a898,0x9c9a7c,N(x,z,22)),.55f); return; } float hue=N(x,z,22); Set(m,far?420:320,5,(k,i) => Sage(k,i,far),x,z,s,Tint(Mix(0x4d5d47,0x5a6141,hue),Mix(0xb5bf95,0xb0ae72,hue))); }
+        public static void Cactus(Model m,float x,float z,float s,bool far=false) { if(Kits.Real) m.Put(Kit.Cactus1,P(x,0,z),N(x,z,21)*6.28f,Saguaro(s)*P(1,.86f+.28f*N(x,z,24),1),Mix(0x6a8c50,0x7f9560,N(x,z,22))); else Set(m,far?430:330,6,(k,i) => Saguaro(k,i,far),x,z,s,Tint(0,0,(N(x,z,22)-.5f)*.16f)); }
+        public static void Prickly(Model m,float x,float z,float s,bool far=false) { if(Kits.Real) m.Put(Kit.Pear1,P(x,-.05f*s,z),N(x,z,21)*6.28f,P(.80f,.86f,.80f)*s,Mix(0x68904e,0x86955a,N(x,z,22))); else Set(m,far?440:340,4,(k,i) => Pear(k,i,far),x,z,s,Tint(0,0,(N(x,z,22)-.5f)*.16f)); }
+        public static void Fallen(Model m,float x,float z,float turn) { if(Kits.Real) { bool big=N(x,z,23)<.5f; m.Put(big?Kit.Log2:Kit.Log1,P(x,big?.26f:.20f,z),turn,big?P(1.38f,.40f,.40f):P(1.38f,.21f,.24f),Around(N(x,z,22),.3f,.2f)); } else Set(m,350,4,Log,x,z,1,Tint(0,0,(N(x,z,22)-.5f)*.14f),turn); }
+        // A bush by its height. Pale leaves are sagebrush, green ones mesquite.
+        public static void Shrub(Model m,float x,float z,float tall,int tone,float pale=0) { var k=(Kit)((int)Kit.Bush1+Math.Min(5,(int)(N(x,z,23)*6))); float wide=tall*(1.25f+.35f*N(x,z,24)); m.Put(k,P(x,-.02f,z),N(x,z,21)*6.28f,P(wide,tall*(.85f+.3f*N(x,z,25)),wide),tone,pale); }
     }
 }

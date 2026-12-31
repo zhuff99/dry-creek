@@ -17,6 +17,9 @@ namespace DryCreek
         // One per triangle, like colors.
         public readonly List<byte> surface = new();
         public readonly List<ushort> part = new();
+        // Real models that stand among the triangles.
+        public List<Stood> stands;
+        public void Put(Kit kit,V at,float turn,V size,int tone=0x808080,float pale=0) => (stands??=new()).Add(new(kit,at+offset,turn,size,tone,pale));
         public V offset;
         public float sway;      // Above 0, everything added is foliage.
         public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
@@ -121,6 +124,7 @@ namespace DryCreek
         {
             shape++; float c=(float)Math.Cos(turn),s=(float)Math.Sin(turn);
             V Spin(V v) => P(v.X*c-v.Z*s,v.Y,v.X*s+v.Z*c);
+            if(from.stands!=null) foreach(var k in from.stands) Put(k.kit,at+Spin(P(k.at.X*size,k.at.Y*tall,k.at.Z*size)),k.turn+turn,P(k.size.X*size,k.size.Y*tall,k.size.Z*size),k.tone,k.pale);
             for(int i=0;i<from.points.Count;i++) { V p=from.points[i]; points.Add(at+offset+Spin(P(p.X*size,p.Y*tall,p.Z*size))); normals.Add(Spin(from.normals[i])); }
             for(int i=0;i<from.colors.Count;i++) { colors.Add(paint(from.colors[i],from.surface[i])); surface.Add(from.surface[i]); part.Add(shape); }
         }

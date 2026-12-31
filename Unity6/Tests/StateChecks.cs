@@ -159,6 +159,36 @@ static class StateChecks
         for(int i=0;i<list.Count;i++) if(!held[i] && list[i].gap>worst && !(Country.Ranch(list[i].min.X,list[i].min.Z) && RanchLand.Shore((list[i].min.X+list[i].max.X)*.5f,(list[i].min.Z+list[i].max.Z)*.5f)<1)) { worst=list[i].gap; where=(list[i].min+list[i].max)*.5f; }
         return worst;
     }
+    // The same places again, with real models in them instead of drawn ones.
+    static void Planted()
+    {
+        Kits.Real=true;
+        try
+        {
+            int none=0,twice=0,high=0,deep=0,stones=0,off=0,count_=0;
+            foreach(var g in Country.Wild)
+            {
+                if(g.kind is Country.Flora.Tufts or Country.Flora.Reeds or Country.Flora.Yucca) continue;
+                var near=new Model(); Country.Stand(near,g); var far=new Model(); Country.Stand(far,g,true); int n=near.stands?.Count??0,f=far.stands?.Count??0; count_+=f;
+                bool rock=g.kind is Country.Flora.Red or Country.Flora.Grey; if(n+f==0) none++; if(!rock && n>0) twice++;
+                if(far.stands!=null) foreach(var s in far.stands)
+                {
+                    float gap=s.at.Y-Country.Ground(s.at.X,s.at.Z); if(!Kits.Rock(s.kit) && s.kit is not (Kit.Log1 or Kit.Log2)) { if(gap>.02f) high++; if(gap<-.1f-.35f*s.size.Y) { deep++; Console.WriteLine($"      {g.kind} {s.kit} {gap:0.00} of {s.size.Y:0.0} at {g.x:0},{g.z:0}"); } }
+                    if(!(s.size.X>0 && s.size.Y>0 && s.size.Z>0)) off++;
+                }
+            }
+            Check(count_>1500 && none==0,$"Everything growing wild has a real model ({count_}, {none} without)"); Check(twice==0,"Real models are placed once, not once per distance"); Check(high==0 && deep==0 && off==0,$"Real trees stand in the ground ({high} floating, {deep} buried, {off} flat)");
+            foreach(Obstacle o in Enum.GetValues(typeof(Obstacle)))
+            {
+                if(o==Obstacle.None) continue; var whole=FarmModels.Tile(new Plot{x=7,z=-31,obstacle=o}); var hurt=FarmModels.Tile(new Plot{x=7,z=-31,obstacle=o,hits=Math.Max(1,Growth.Of(o).hits-1)});
+                Check(whole.stands!=null && hurt.stands!=null,o+" has a real model"); if(Growth.Tree(o) && o!=Obstacle.Stump) Check(hurt.stands[hurt.stands.Count-1].pale!=whole.stands[whole.stands.Count-1].pale,o+" shows the axe");
+                foreach(var s in GrowthModels.Rocks(new Plot{x=7,z=-31,obstacle=o})) { stones++; float top=s.Top(s.x,s.z); Check(top>s.y-s.h && top<=s.y+s.h,o+" can be stood on where it is drawn"); }
+            }
+            Check(stones>5,"Ranch rocks measured");
+            foreach(var tool in new[]{Tool.Hoe,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Hammer,Tool.Saw,Tool.Water}) Check(ItemModels.Tool(tool).stands?.Count==1,tool+" is a real tool");
+        }
+        finally { Kits.Real=false; }
+    }
     static void Seated()
     {
         var bad=new SortedDictionary<string,(int n,float worst,V at)>();
@@ -472,7 +502,7 @@ static class StateChecks
         if(all || part=="talk") { Clothes(); Talk(); }
         if(all || part=="town") TownLife();
         if(all || part=="ranch") Ranch();
-        if(all || part=="land") { Wild(); Seated(); }
+        if(all || part=="land") { Wild(); Seated(); Planted(); }
         Console.WriteLine(count + " checks passed" + (failed>0?", "+failed+" FAILED.":"."));
         return failed>0?1:0;
     }

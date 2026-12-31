@@ -246,9 +246,9 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 
 Scanned and modelled art replaces shapes drawn in code, from free libraries where they have good Western pieces and Blender where they don't. Everything stays true to the 1880s and is credited.
 
-- Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world.
-- Next: trees and bushes, then boulders and cliffs.
-- Then: horses, cattle and wildlife; barrels, chairs, tables, lanterns and tools; crops; the buildings themselves; Gus the prospector and Biscuit the dog.
+- Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world. Trees, bushes, cactus, boulders, logs, stumps and the seven tools.
+- Next: grass, weeds, flowers, reeds, yucca and crops, which now look the most drawn.
+- Then: horses, cattle and wildlife; barrels, chairs, tables and lanterns; the water; cliffs; the buildings themselves; Gus the prospector and Biscuit the dog.
 
 ### Next up, in this order
 

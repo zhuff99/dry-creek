@@ -15,7 +15,7 @@ namespace DryCreek
         Vector3 lastStep;
         float turn,turnStep,drive,brakeLean,braceWeight,loadDuration,hitTime=2,hitSide,idleClock;
         float stow;
-        MeshRenderer equipment;
+        MeshRenderer equipment,realTool;
         internal bool FreeHands => !equipment.enabled && stow>.92f;
         internal Biped PlayerRig=>skeleton;
         Vector3 motion=Vector3.back;
@@ -54,7 +54,7 @@ namespace DryCreek
             held.localScale=Vector3.one;
             held.localPosition=Vector3.zero;
             equipment.enabled=true;
-            Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)));
+            var m=FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)); Fill(held.GetComponent<MeshFilter>().sharedMesh,m); Furnish(held,Things(m)); realTool=null; foreach(Transform c in held) if(c.name=="Real thing") realTool=c.GetComponent<MeshRenderer>();
             colt.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut && ranch.Armed);
         }
 
@@ -141,7 +141,7 @@ namespace DryCreek
             bool putAway=!gunShown && !gunOut && !riding && carrying && !longTool && workLeft<=0 &&
                 (running || jump.airborne || talkBlend>.25f);
             stow=dt<=0 || gunShown || workLeft>0?0:Mathf.MoveTowards(stow,putAway?1:0,dt*8);
-            equipment.enabled=stow<.55f;
+            equipment.enabled=stow<.55f; if(realTool) realTool.enabled=equipment.enabled;
 
             // Recoil is a stiff spring, stepped finely so it behaves the same at any frame rate.
             for(float left=Mathf.Min(dt,.1f);left>0;left-=.004f)

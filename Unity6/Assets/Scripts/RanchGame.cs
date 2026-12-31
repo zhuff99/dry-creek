@@ -49,6 +49,7 @@ namespace DryCreek
         void Awake()
         {
             capture = Array.IndexOf(Environment.GetCommandLineArgs(),"-homeCheck")>=0;
+            RanchView.Unpack();
             state = capture ? RanchState.Start() : LoadState();
             // Checks run without a sound.
             if(capture) AudioListener.pause=true;

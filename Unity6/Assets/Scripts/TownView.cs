@@ -40,11 +40,13 @@ namespace DryCreek
             if(mode!=0) r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; return obj.transform;
         }
 
+        // The trees and stones that belong to each part of town.
+        static Stood[][] shade;
         void RaiseTown()
         {
             for(int i=0;i<Townsfolk.All.Length;i++) if(!Townsfolk.All[i].dog) foreach(var (name,build) in Shapes(i)) Sculpt("Folk "+i+" "+name,build);
             int lots=Town.Lots.Length;
-            raised=new Transform[lots+TownBuild.StreetParts+1]; panes=new Transform[lots];
+            raised=new Transform[lots+TownBuild.StreetParts+1]; panes=new Transform[lots]; shade??=new Stood[raised.Length][];
             if(raising!=null) return;
             raising=new Task<(Baked,Baked)>[raised.Length];
             for(int i=0;i<raising.Length;i++)
@@ -68,9 +70,9 @@ namespace DryCreek
                 Mesh Put(string key,bool lit)
                 {
                     if(stock.TryGetValue(key,out var m) && m) return m;
-                    m=new Mesh{name=key,hideFlags=HideFlags.DontSave}; Upload(m,lit?raising[i].Result.lit:raising[i].Result.walls); m.UploadMeshData(true); return stock[key]=m;
+                    m=new Mesh{name=key,hideFlags=HideFlags.DontSave}; Upload(m,lit?raising[i].Result.lit:raising[i].Result.walls); m.UploadMeshData(true); if(!lit) shade[i]=raising[i].Result.walls?.stands; return stock[key]=m;
                 }
-                raised[i]=Stand(name,Put(name,false),town,Vector3.zero); townPlaced++;
+                raised[i]=Stand(name,Put(name,false),town,Vector3.zero); Furnish(raised[i],shade[i]); townPlaced++;
                 if(i<panes.Length)
                 {
                     panes[i]=Stand("Lamplight",Put(name+" windows",true),town,Vector3.zero);

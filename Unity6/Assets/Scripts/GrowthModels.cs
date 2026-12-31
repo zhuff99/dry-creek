@@ -19,6 +19,13 @@ namespace DryCreek
             {
                 if(p.hits==0) return;
                 m.offset=default;
+                if(Kits.Real)
+                {
+                    // Painted into the bark, so it follows the trunk wherever that leans.
+                    int k=m.stands.Count-1; var s=m.stands[k]; m.stands[k]=new(s.kit,s.at,s.turn,s.size,s.tone,s.pale>.9f?1+done:s.pale>0?2+done:-done);
+                    for(int i=0;i<3+p.hits;i++) { double way=i*2.4+n*6; float far_=r*1.5f+m.Rand(.05f,.35f); m.Box(far_*(float)Math.Cos(way),.02f,far_*(float)Math.Sin(way),.08f,.02f,.05f,Cut,0,i*37); }
+                    return;
+                }
                 // A cut opening on the near side, with chips below.
                 m.Box(0,y,-r*.72f,r*(1+done*.7f),.07f+.10f*done,r*.75f,Cut);
                 m.Box(0,y,-r*.98f,r*.7f,.05f,r*.3f,Heart);
@@ -32,13 +39,13 @@ namespace DryCreek
                     m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,.40f+n*.12f,far?.1f:.5f); Notch(.2f,.1f); break;
                 case Obstacle.Elder:
                     m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.34f+n*.16f,far?.1f:1.15f); m.offset=default; if(far) break;
-                    Roots(m,.22f,.75f,.62f,5,n);
+                    if(!Kits.Real) Roots(m,.22f,.75f,.62f,5,n);
                     Notch(.55f,.36f); break;
                 case Obstacle.Giant: Giant(m,a,b,n,far); Notch(.72f,.62f); break;
                 case Obstacle.Pine: m.offset=P(-a,0,-b); Outskirts.Pine(m,a,b,.92f+n*.32f,far?.1f:1); Notch(.4f,.16f); break;
                 case Obstacle.Snag: m.offset=P(-a,0,-b); Outskirts.Snag(m,a,b,.85f+n*.25f); Notch(.45f,.16f); break;
                 case Obstacle.Aspen: Aspen(m,p,n); Notch(.45f,.10f); break;
-                case Obstacle.Stump: if(far) m.Post(0,0,0,.46f,.36f,Bark,7); else Stump(m,done,n); break;
+                case Obstacle.Stump: if(Kits.Real) { float tall=(.44f+.12f*n)*(1-done*.5f),wide=.60f+.10f*n; m.Put(n<.5f?Kit.Stump1:Kit.Stump2,P(0,-.02f,0),n*40,P(wide,tall,wide),0xa08c68); } else if(far) m.Post(0,0,0,.46f,.36f,Bark,7); else Stump(m,done,n); break;
                 case Obstacle.Stone: case Obstacle.Rubble: case Obstacle.Slab: case Obstacle.Boulder: case Obstacle.Outcrop:
                     foreach(var s in Rocks(p)) if(!far) Stones.Draw(m,s); else if(Math.Max(s.w,s.h)>.22f) Stones.Draw(m,s,s.w>.6f?1:0);
                     if(far) break;
@@ -51,8 +58,8 @@ namespace DryCreek
                     }
                     else if(p.obstacle==Obstacle.Slab) Cracks(m,p,.72f,.42f); else if(p.obstacle==Obstacle.Boulder) Cracks(m,p,.85f,.56f);
                     break;
-                case Obstacle.Brush: Brush(m,p,far); break;
-                case Obstacle.Thicket: if(far) Foliage.Brush(m,0,0,1.5f,true); else Thicket(m,1-done*.55f); break;
+                case Obstacle.Brush: if(Kits.Real) { m.offset=P(-a,0,-b); Foliage.Shrub(m,a,b,(.50f+.35f*n)*(1-done*.45f),Mix(0x90885a,0xb09a58,RanchLand.Noise(p.x,p.z,9))); m.offset=default; break; } Brush(m,p,far); break;
+                case Obstacle.Thicket: if(Kits.Real) { m.offset=P(-a,0,-b); for(int i=0;i<3;i++) Foliage.Shrub(m,a+.26f*(float)Math.Cos(i*2.1f+n*6),b+.26f*(float)Math.Sin(i*2.1f+n*6),(1.15f-.16f*i+.3f*n)*(1-done*.5f),0x86845f); m.offset=default; } else if(far) Foliage.Brush(m,0,0,1.5f,true); else Thicket(m,1-done*.55f); break;
                 case Obstacle.Pear: m.offset=P(-a,0,-b); Foliage.Prickly(m,a,b,1.12f+n*.4f-done*.4f,far); m.offset=default; m.Rock(.3f,.06f,-.2f,.1f,.09f,.1f,0xa38a71,5); break;
             }
             m.offset=default;
@@ -100,7 +107,7 @@ namespace DryCreek
 
         static void Giant(Model m,float a,float b,float n,bool far)
         {
-            m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.95f+n*.18f,far?.3f:1.75f); m.offset=default; if(far) return;
+            m.offset=P(-a,0,-b); Frontier.Tree(m,a,b,1.95f+n*.18f,far?.3f:1.75f); m.offset=default; if(far || Kits.Real) return;
             Roots(m,.36f,1.35f,1.30f,8,n);
             for(int i=0;i<9;i++) Frontier.Grass(m,m.Rand(-1.35f,1.35f),m.Rand(-1.35f,1.35f),m.Rand(1,1.7f),0x64803a);
         }

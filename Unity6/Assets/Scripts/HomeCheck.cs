@@ -841,7 +841,7 @@ namespace DryCreek
                     CheckTravel(Require); CheckBody(Require); CheckFooting(Require);
                     Change(Place.Ranch,new(0,0,-7),Vector3.forward);
                     noticeUntil=bannerUntil=0; break;
-                case 946: ScreenCapture.CaptureScreenshot("third-ranch.png"); break;
+                case 946: Require(Kits.Real && view.WildDrawn>200,"real trees and rocks in view"); ScreenCapture.CaptureScreenshot("third-ranch.png"); break;
                 case 947:
                     Change(Place.Ranch,new(-4.6f,0,.32f),Vector3.back);
                     Require(Vector3.Distance(pos,cam.transform.position)<4,"camera pulls forward by the cabin wall"); break;

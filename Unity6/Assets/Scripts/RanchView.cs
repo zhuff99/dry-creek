@@ -40,7 +40,7 @@ namespace DryCreek
         public RanchView(Camera cam, RanchState state, bool preview=false)
         {
             ranch=state;
-            camera=cam;
+            camera=cam; Unpack(); RenderPipelineManager.beginContextRendering+=BeforeDrawing;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
             foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
@@ -93,7 +93,7 @@ namespace DryCreek
             skeleton=new Biped(player,body,head,arms,elbows,legs,knees,boots,true);
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),Vector3.zero,skeleton.hand[0]);
             CreateSidearm();
-            avatar=player.GetComponentsInChildren<Renderer>(true); CreateBody(); SendForFolk();
+            avatar=Array.FindAll(player.GetComponentsInChildren<Renderer>(true),r=>r.name!="Real thing"); CreateBody(); SendForFolk();
             for(int i=0;i<ghost.Length;i++)
             {
                 if(i+1==(int)Piece.Foundation) continue;
@@ -132,7 +132,7 @@ namespace DryCreek
 
         static void Fill(Mesh mesh, Model model) => Upload(mesh,Bake(model));
 
-        sealed class Baked { public Vector3[] points,normals; public Color32[] colors; public int[] triangles; }
+        sealed class Baked { public Vector3[] points,normals; public Color32[] colors; public int[] triangles; public Stood[] stands; }
         static void Upload(Mesh mesh,Baked b)
         {
             mesh.Clear();
@@ -145,7 +145,7 @@ namespace DryCreek
         // Touches nothing of Unity's, so it can run in the background.
         static Baked Bake(Model model)
         {
-            if(model.points.Count==0) return null;
+            if(model.points.Count==0 && model.stands==null) return null;
             var v=new Vector3[model.points.Count];
             var normals=new Vector3[v.Length];
             var colors=new Color32[v.Length];
@@ -175,7 +175,7 @@ namespace DryCreek
                 if(kind<=Model.Leaf) face=((face.y<0?-face:face)*.45f+Vector3.up).normalized;
                 normals[i]=normals[i+1]=normals[i+2]=face;
             }
-            return new Baked{points=v,normals=normals,colors=colors,triangles=triangles};
+            return new Baked{points=v,normals=normals,colors=colors,triangles=triangles,stands=model.stands?.ToArray()};
         }
 
         public Transform Make(string name, Model model, Vector3 pos, Transform parent=null, int mode=0)
@@ -190,6 +190,7 @@ namespace DryCreek
             var renderer=obj.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=materials[mode];
             if(mode!=0) renderer.shadowCastingMode=ShadowCastingMode.Off;
+            Furnish(obj.transform,Things(model),null,mode==5?RanchGame.PhotoLayer:-1);
             return obj.transform;
         }
 
@@ -252,7 +253,7 @@ namespace DryCreek
                 tile=Make("Plot "+p.x+", "+p.z,FarmModels.Tile(p,ranch),Spot(p));
                 tiles.Add(p,tile);
             }
-            else Fill(tile.GetComponent<MeshFilter>().sharedMesh,FarmModels.Tile(p,ranch));
+            else { var m=FarmModels.Tile(p,ranch); Fill(tile.GetComponent<MeshFilter>().sharedMesh,m); Furnish(tile,Things(m)); }
             MillSails(p,tile);
             var renderer=tile.GetComponent<MeshRenderer>();
             if(Growth.Tree(p.obstacle) && p.obstacle!=Obstacle.Stump)
@@ -453,6 +454,7 @@ namespace DryCreek
                 if(Application.isPlaying) UnityEngine.Object.Destroy(obj);
                 else UnityEngine.Object.DestroyImmediate(obj);
             }
+            RenderPipelineManager.beginContextRendering-=BeforeDrawing; beds.Clear(); bedOf.Clear();
             skeleton.Dispose(); human?.Dispose(); doll?.person?.Dispose();
             foreach(var c in counter) c?.Dispose(); foreach(var person in folk) { person?.rig?.Dispose(); person?.person?.Dispose(); }
             DropMirror(); if(root) Release(root.gameObject);

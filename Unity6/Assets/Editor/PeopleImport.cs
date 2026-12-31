@@ -12,7 +12,7 @@ sealed class PeopleImport : AssetPostprocessor
     bool Guns => assetPath.StartsWith("Assets/Resources/Guns/");
     bool Motion => assetPath.StartsWith(Folder+"Motion/");
 
-    public override uint GetVersion()=>8;
+    public override uint GetVersion()=>9;
 
     void OnPreprocessModel()
     {
@@ -46,8 +46,16 @@ sealed class PeopleImport : AssetPostprocessor
 
     // Scanned ground, rock and timber. Their bumps are read as plain numbers.
     bool Surface => assetPath.StartsWith("Assets/Resources/Surfaces/");
+    // Real trees, rocks and tools. Leaves are cut out by their alpha, which must hold its area as the picture shrinks.
+    bool Wild => assetPath.StartsWith("Assets/Resources/Wild/");
     void OnPreprocessTexture()
     {
+        if(Wild)
+        {
+            var w=(TextureImporter)assetImporter; bool bump=assetPath.Contains("_normal"),leaf=assetPath.Contains("_leaf"); w.textureType=bump?TextureImporterType.NormalMap:TextureImporterType.Default; w.sRGBTexture=!bump && !assetPath.Contains("_mask");
+            w.maxTextureSize=2048; w.mipmapEnabled=true; w.streamingMipmaps=false; w.anisoLevel=leaf?4:8; w.wrapMode=leaf?TextureWrapMode.Clamp:TextureWrapMode.Repeat; w.textureCompression=TextureImporterCompression.CompressedHQ;
+            w.alphaIsTransparency=false; if(leaf) { w.mipMapsPreserveCoverage=true; w.alphaTestReferenceValue=.45f; } return;
+        }
         if(Surface) { var s=(TextureImporter)assetImporter; s.sRGBTexture=assetPath.Contains("color"); s.wrapMode=TextureWrapMode.Repeat; s.anisoLevel=8; s.mipmapEnabled=true; s.streamingMipmaps=false; s.textureCompression=TextureImporterCompression.CompressedHQ; return; }
         if(!Mine && !Guns) return;
         var t=(TextureImporter)assetImporter; bool bumps=assetPath.Contains("normal"); t.textureType=bumps?TextureImporterType.NormalMap:TextureImporterType.Default;
