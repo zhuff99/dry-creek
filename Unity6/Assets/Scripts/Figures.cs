@@ -40,7 +40,7 @@ namespace DryCreek
         // ---- Head ----
         // The same cut of clothing is used for individual inventory items
         // and for a dressed figure. Fit it to the skeleton only at assembly.
-        public const float Waist=.81f,Shoulder=1.252f,HeadJoint=1.45f,Upper=.37f,Lower=.33f,Reach=.30f,GripY=.276f,HatBand=1.442f-Neck;
+        public const float Waist=.81f,Shoulder=1.252f,HeadJoint=1.45f,Upper=.37f,Lower=.33f,Reach=.30f,GripY=.276f,HatBand=1.442f-Neck,HatWide=.246f,HatDeep=.260f,HatMiddle=.012f;
         public static float HeadWidth(Look k) => k.child?.61f:.485f;
         public static float HeadHeight(Look k) => k.child?.70f:.602f;
         public static Model Tailor(Model m,float x,float y,float z,float oy=0)
@@ -351,7 +351,7 @@ namespace DryCreek
                 case Townsfolk.Hat.Rancher: case Townsfolk.Hat.Star:
                 {
                     // Felt, with the brim rolled up at the sides, a pinched front and a crease along the crown.
-                    Brim(1.442f,.222f,.405f,.452f,.016f,Dark(c,.07f),a => { float s=Math.Abs(Sin(a)); return .098f*s*s*s-.030f*Math.Abs(Cos(a)); });
+                    Brim(1.442f,.222f,.388f,.400f,.016f,Dark(c,.07f),a => { float s=Math.Abs(Sin(a)); return .098f*s*s*s-.030f*Math.Abs(Cos(a)); });
                     new Clay().Form(new[]{(1.432f,.012f,.246f,.260f),(1.500f,.014f,.240f,.254f),(1.590f,.018f,.220f,.240f),(1.668f,.022f,.198f,.222f),(1.722f,.026f,.150f,.182f)})
                         .Bone(P(0,1.775f,-.180f),P(0,1.748f,.190f),.058f,.050f,-.045f).Eggs(.182f,1.690f,-.150f,.066f,.078f,.082f,-.055f).Cast(m,c,.023f);
                     Band(1.452f,.040f,.247f,.261f,band); m.Box(-.238f,1.474f,-.060f,.014f,.036f,.040f,Brass,0,-16);
@@ -360,18 +360,18 @@ namespace DryCreek
                 }
                 case Townsfolk.Hat.Flat:
                     if(k.child) { new Clay().Egg(0,1.505f,.014f,.278f,.150f,.280f).Egg(0,1.470f,-.215f,.155f,.022f,.100f,.03f).Slice(P(0,1.440f,0),P(0,-1,0),.015f).Cast(m,c,.022f); m.Ball(0,1.655f,.014f,.018f,.012f,.018f,Dark(c)); Band(1.440f,.024f,.250f,.256f,Dark(c,.22f)); break; }
-                    Brim(1.446f,.222f,k.woman?.372f:.392f,k.woman?.385f:.400f,.015f,Dark(c,.07f),a => .012f-.010f*Cos(a));
+                    Brim(1.446f,.222f,k.woman?.350f:.362f,k.woman?.352f:.362f,.015f,Dark(c,.07f),a => .012f-.010f*Cos(a));
                     new Clay().Form(new[]{(1.436f,.012f,.250f,.264f),(1.560f,.012f,.250f,.264f),(1.662f,.012f,.240f,.254f)}).Egg(0,1.680f,.012f,.180f,.018f,.190f,-.02f).Cast(m,c,.024f); Band(1.454f,.044f,.253f,.267f,k.woman?k.cloth:band);
                     if(k.woman) { m.Ball(.205f,1.500f,-.165f,.042f,.036f,.036f,Pale(k.cloth,.35f)); m.Ball(.236f,1.474f,-.120f,.032f,.028f,.030f,k.cloth); }
                     break;
                 case Townsfolk.Hat.Bowler:
-                    Brim(1.446f,.222f,.330f,.350f,.017f,Dark(c,.05f),a => .042f*Sin(a)*Sin(a)-.006f);
+                    Brim(1.446f,.222f,.318f,.328f,.017f,Dark(c,.05f),a => .042f*Sin(a)*Sin(a)-.006f);
                     new Clay().Form(new[]{(1.436f,.012f,.246f,.260f),(1.500f,.012f,.244f,.257f)}).Egg(0,1.505f,.012f,.242f,.170f,.255f,.02f).Slice(P(0,1.436f,0),P(0,-1,0)).Cast(m,c,.024f); Band(1.454f,.044f,.248f,.262f,band); break;
                 case Townsfolk.Hat.Tall:
-                    Brim(1.446f,.222f,.335f,.352f,.016f,c,a => .050f*Sin(a)*Sin(a)-.008f);
+                    Brim(1.446f,.222f,.322f,.330f,.016f,c,a => .050f*Sin(a)*Sin(a)-.008f);
                     new Clay().Form(new[]{(1.436f,.012f,.244f,.258f),(1.560f,.014f,.228f,.240f),(1.700f,.016f,.230f,.242f),(1.815f,.018f,.246f,.258f)}).Cast(m,c,.026f); Band(1.454f,.066f,.243f,.257f,Mix(c,0x8a6a6a,.42f)); break;
                 case Townsfolk.Hat.Straw:
-                    Brim(1.452f,.215f,.480f,.492f,.018f,c,a => -.040f+.008f*Sin(a*5)); for(int i=0;i<3;i++) { float r=.29f+i*.062f; m.Sheet(36,3,Dark(c,.16f),(u,v) => { float a=u*6.28318f,t=(r-.215f)/(.480f-.215f),b=v*6.28318f; return P(r*Sin(a),1.4605f+(-.040f+.008f*Sin(a*5))*t*t+.0035f*Sin(b),.012f-(r+.012f)*Cos(a)+.0035f*Cos(b)); }); }
+                    Brim(1.452f,.215f,.430f,.432f,.018f,c,a => -.040f+.008f*Sin(a*5)); for(int i=0;i<3;i++) { float r=.28f+i*.050f; m.Sheet(36,3,Dark(c,.16f),(u,v) => { float a=u*6.28318f,t=(r-.215f)/(.430f-.215f),b=v*6.28318f; return P(r*Sin(a),1.4605f+(-.040f+.008f*Sin(a*5))*t*t+.0035f*Sin(b),.012f-(r+.012f)*Cos(a)+.0035f*Cos(b)); }); }
                     new Clay().Form(new[]{(1.440f,.012f,.246f,.258f),(1.510f,.012f,.234f,.246f),(1.590f,.014f,.186f,.198f),(1.622f,.014f,.120f,.130f)}).Cast(m,Pale(c,.12f),.024f); Band(1.456f,.036f,.245f,.258f,k.cloth); break;
                 case Townsfolk.Hat.Bonnet:
                 {

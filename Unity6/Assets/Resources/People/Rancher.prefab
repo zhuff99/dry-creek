@@ -2382,6 +2382,8 @@ MonoBehaviour:
   tucked: {fileID: -1950551938885514244, guid: 9e0e64ff958f8fc4aabac1bade575c04, type: 2}
   holster: {fileID: 8797732771945928161}
   crown: {fileID: 1497778407466200650}
+  skull: {x: 0.17510569, y: -0.10815202, z: 0.108006015}
+  acts: []
 --- !u!4 &5332636299131480400 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -9110426224956995231, guid: 34c9314639f5e6c409e2a57ac928639f, type: 3}

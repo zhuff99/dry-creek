@@ -26,6 +26,7 @@ namespace DryCreek
         public readonly Renderer[] skin;
         public Transform Holster=>cast.holster;
         public Transform Crown=>cast.crown;
+        public Vector3 Skull=>cast.skull;
         public float Phase=>phase;
         public bool Bound=>graph.IsValid() && cast.animator.isHuman && hips;
 
@@ -186,7 +187,7 @@ namespace DryCreek
         public void Cover(Transform hat)
         {
             var plane=new Vector4(0,0,0,0);
-            if(hat.gameObject.activeSelf) { Vector3 up=hat.up,at=hat.TransformPoint(new Vector3(0,Figures.HatBand,0))+up*.018f; plane=new(up.x,up.y,up.z,-Vector3.Dot(up,at)); }
+            if(hat.gameObject.activeSelf) { Vector3 up=hat.up,at=hat.TransformPoint(new Vector3(0,Figures.HatBand,0))+up*.001f; plane=new(up.x,up.y,up.z,-Vector3.Dot(up,at)); }
             foreach(var m in hair) m.SetVector("_Brim",plane);
         }
         public bool Shown { get=>root.gameObject.activeSelf; set=>root.gameObject.SetActive(value); }

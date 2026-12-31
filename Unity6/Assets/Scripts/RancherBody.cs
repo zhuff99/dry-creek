@@ -42,12 +42,15 @@ namespace DryCreek
         static void Settle(Figure f)
         {
             var mesh=f.part[Brim].GetComponent<MeshFilter>().sharedMesh; if(f.person==null || !f.person.Shown || !mesh || mesh==f.hatted) return; f.hatted=mesh;
-            Fit(f.part[Brim],mesh);
+            Fit(f.part[Brim],mesh,f.person);
         }
-        static void Fit(Transform hat,Mesh mesh)
+        // Made to measure: a finger's width of felt around the head, and a crown just tall enough to clear it.
+        static void Fit(Transform hat,Mesh mesh,Human person)
         {
-            const float size=.44f; var tilt=Quaternion.Euler(5,0,0); var shape=mesh.bounds; hat.localRotation=tilt; hat.localScale=Vector3.one*size;
-            hat.localPosition=new Vector3(0,-.086f,.006f)-tilt*new Vector3(shape.center.x,Figures.HatBand,shape.center.z)*size;
+            const float felt=.006f; var head=person.Skull; var shape=mesh.bounds; bool bonnet=shape.min.y<Figures.HatBand-.2f;
+            var size=new Vector3((head.x*.5f+felt)/Figures.HatWide,bonnet?.43f:Mathf.Clamp(.104f/(shape.max.y-Figures.HatBand),.375f,.50f),((head.z-head.y)*.5f+felt)/Figures.HatDeep);
+            var tilt=Quaternion.Euler(5,0,0); hat.localRotation=tilt; hat.localScale=size;
+            hat.localPosition=new Vector3(0,-.086f,(head.y+head.z)*.5f)-tilt*Vector3.Scale(new Vector3(0,Figures.HatBand,Figures.HatMiddle),size);
         }
         // The rancher from before is still here, for anybody who would rather have that one.
         public void Realistic(bool on)

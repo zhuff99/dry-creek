@@ -83,6 +83,39 @@ static class FolkImport
             skin.sharedMesh=mesh; skin.sharedMaterials=looks.ToArray(); int sex=woman?1:0; cast.gaits=known[sex].gaits; cast.acts=known[sex].acts; cast.idle=known[sex].idle; cast.idle.SampleAnimation(body,0);
             PrefabUtility.SaveAsPrefabAsset(body,Made+who.name+".prefab"); Debug.Log($"MEASURE {who.name}: {mesh.triangles.Length/3} faces, scalp {scalp.y:0.000}, head {headBone.position.y:0.000}"); UnityEngine.Object.DestroyImmediate(body);
         }
+        AssetDatabase.SaveAssets(); Heads();
+    }
+    // Sews one or two outfits again without touching anybody else's: -mend "Li Mei,Tobias Reed"
+    public static void Mend()
+    {
+        var args=Environment.GetCommandLineArgs(); int k=Array.IndexOf(args,"-mend"); var names=(k<0?"Li Mei,Tobias Reed,Cal Jessup":args[k+1]).Split(','); var gear=AssetDatabase.LoadAssetAtPath<Material>("Assets/People/Rocketbox/gear.mat");
+        foreach(var who in Cast.Where(c=>names.Contains(c.name)))
+        {
+            var body=(GameObject)UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Folder+who.body+".fbx")); var skin=body.GetComponentInChildren<SkinnedMeshRenderer>(); var tack=new Tack(skin,skin.sharedMesh.subMeshCount);
+            Wear(tack,who,body.GetComponent<Animator>(),skin,who.body.Contains("Child")?.82f:1,who.body.Contains("Female")); tack.Sew("Outfit",gear,out var cloth); cloth.name=who.name+" outfit";
+            var worn=AssetDatabase.LoadAllAssetsAtPath("Assets/People/Rocketbox/Folk.asset").OfType<Mesh>().First(m=>m.name==cloth.name); worn.Clear(); worn.vertices=cloth.vertices; worn.normals=cloth.normals; worn.tangents=cloth.tangents; worn.colors32=cloth.colors32; worn.uv=cloth.uv; worn.boneWeights=cloth.boneWeights; worn.bindposes=cloth.bindposes; worn.triangles=cloth.triangles; worn.RecalculateBounds(); EditorUtility.SetDirty(worn); UnityEngine.Object.DestroyImmediate(body); Debug.Log($"MEASURE mended {who.name}, {worn.vertexCount} of {cloth.vertexCount} points, {worn.bounds}");
+        }
+        AssetDatabase.SaveAssets();
+    }
+    // Measures every head where a hat sits, above the ears, so that no two people have to share a size.
+    [MenuItem("People/Measure heads")] public static void Heads()
+    {
+        foreach(var id in AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Resources/People"}))
+        {
+            string path=AssetDatabase.GUIDToAssetPath(id); var whole=PrefabUtility.LoadPrefabContents(path); var cast=whole.GetComponent<DryCreek.Performer>();
+            if(cast && cast.crown)
+            {
+                var skin=cast.body; var baked=new Mesh(); skin.BakeMesh(baked,true); var at=baked.vertices; float wide=0,fore=0,aft=0;
+                for(int s=0;s<baked.subMeshCount;s++) if(skin.sharedMaterials[s].name.EndsWith("head")) foreach(int i in baked.GetIndices(s))
+                {
+                    var p=cast.crown.InverseTransformPoint(skin.transform.TransformPoint(at[i])); if(p.y<-.10f || p.y>-.05f) continue;
+                    if(p.y<-.09f) { fore=Mathf.Min(fore,p.z); continue; } wide=Mathf.Max(wide,Mathf.Abs(p.x)*2); fore=Mathf.Min(fore,p.z); aft=Mathf.Max(aft,p.z);
+                }
+                cast.skull=new(Mathf.Clamp(wide,.145f,.200f),Mathf.Clamp(fore,-.120f,-.085f),Mathf.Clamp(aft,.090f,.112f)); PrefabUtility.SaveAsPrefabAsset(whole,path);
+                Debug.Log($"MEASURE {cast.name}: head {wide*100:0.0} wide, {fore*100:0.0}..{aft*100:0.0}; hat for {cast.skull*100}"); UnityEngine.Object.DestroyImmediate(baked);
+            }
+            PrefabUtility.UnloadPrefabContents(whole);
+        }
         AssetDatabase.SaveAssets();
     }
     static string Short(string n)=>n.StartsWith("idle_look")?"look":n.StartsWith("idle")?"idle":n=="gestic_talk_neutral_01"?"talk1":n=="gestic_talk_neutral_02"?"talk2":n=="gestic_talk_relaxed_01"?"talk3":n.StartsWith("gestic_listen")?"listen":n.StartsWith("sit_chair")?"sit":n.StartsWith("sit_table")?"table":n=="work_table"?"work":n=="work_mid"?"busy":n.StartsWith("news")?"read":n.StartsWith("drink")?"drink":"wave";
@@ -136,7 +169,10 @@ static class FolkImport
         {
             // Two were modelled with nothing under their caps.
             Tack.Ink=who.scalp; var skull=At(HumanBodyBones.Head)+new Vector3(0,woman?.100f:.108f,woman?.010f:.012f); var half=woman?new Vector3(.079f,.112f,.098f):new Vector3(.080f,.112f,.100f);
-            tack.Sheet(40,12,(u,v)=>{ float q=u*turn,h=v*Mathf.PI*.56f; return (skull+new Vector3(Mathf.Sin(h)*Mathf.Sin(q)*half.x,Mathf.Cos(h)*half.y,Mathf.Sin(h)*Mathf.Cos(q)*half.z),1+.22f*Mathf.Sin(q*31+v*4)*v+.15f*Mathf.Sin(q*13),head); });
+            // Combed back from the brow, and long enough behind to meet the hair they do have.
+            float Lock(float q,float v)=>1+(.011f*Mathf.Sin(q*23+Mathf.Sin(q*5)*2)+.007f*Mathf.Sin(q*41+1.7f))*Mathf.Sin(Mathf.Min(1,v*1.6f)*Mathf.PI*.5f);
+            tack.Sheet(168,18,(u,v)=>{ float q=u*turn,back=Mathf.SmoothStep(0,1,Mathf.Clamp01(-Mathf.Cos(q)*1.8f)),h=v*Mathf.PI*(.56f+.17f*back),low=Mathf.Max(0,h-Mathf.PI*.5f),r=(low>0?1-.10f*low:Mathf.Sin(h))*Lock(q,v); return (skull+new Vector3(r*Mathf.Sin(q)*half.x,Mathf.Cos(h)*half.y,r*Mathf.Cos(q)*half.z),1+.30f*Mathf.Sin(q*23+Mathf.Sin(q*5)*2)*v+.18f*Mathf.Sin(q*41+1.7f),head); });
+            if(woman) tack.Sheet(72,16,(u,v)=>{ float q=u*turn,h=v*Mathf.PI,twist=q*9+v*7,r=Mathf.Sin(h)*(1+.030f*Mathf.Sin(twist)); return (skull+new Vector3(r*Mathf.Sin(q)*.037f,.004f+r*Mathf.Cos(q)*-.034f,-half.z-.012f+Mathf.Cos(h)*.028f),1+.35f*Mathf.Sin(twist),head); });
         }
         var neck=At(HumanBodyBones.Neck);
         if(who.scarf>=0)

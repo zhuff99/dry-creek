@@ -30,7 +30,7 @@ namespace DryCreek
             // A hat stays whole when somebody walks between you and the camera, the same as the head in it.
             if(real) { var whole=new MaterialPropertyBlock(); whole.SetFloat("_Open",.001f); f.hat.GetComponent<Renderer>().SetPropertyBlock(whole); } else f.hat.GetComponent<Renderer>().SetPropertyBlock(null);
             f.hat.GetComponent<Renderer>().forceRenderingOff=real && OwnHat(f); f.hat.SetParent(real?f.person.Crown:f.head,false);
-            if(real) Fit(f.hat,f.hat.GetComponent<MeshFilter>().sharedMesh); else { f.hat.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); f.hat.localScale=Vector3.one; }
+            if(real) Fit(f.hat,f.hat.GetComponent<MeshFilter>().sharedMesh,f.person); else { f.hat.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); f.hat.localScale=Vector3.one; }
         }
 
         void Enact(Folk f,Townsfolk.Now n,int i,bool walking,bool watch,bool listening,float covered,float far,Vector3 you,float dt,bool reset)
@@ -105,7 +105,7 @@ namespace DryCreek
             var stand=new GameObject("Sitter").transform; stand.SetParent(root,false); stand.position=new(0,-60,0); var p=Townsfolk.All[who];
             var h=Human.Create(coming[who].asset as Performer,stand,1); if(h==null) { UnityEngine.Object.Destroy(stand.gameObject); return null; }
             h.Do("idle",2); h.Travel(0,0,0); h.Face(0,0,.3f); var look=Townsfolk.Looks[who];
-            if(look.hat!=Townsfolk.Hat.None && !(p.name is "Walter Pike" or "Elias Boone")) { var hat=Stand("Hat",Stock("Folk "+who+" hat",()=>Figures.Hat(look)),h.Crown,Vector3.zero,5); Fit(hat,hat.GetComponent<MeshFilter>().sharedMesh); h.Cover(hat); }
+            if(look.hat!=Townsfolk.Hat.None && !(p.name is "Walter Pike" or "Elias Boone")) { var hat=Stand("Hat",Stock("Folk "+who+" hat",()=>Figures.Hat(look)),h.Crown,Vector3.zero,5); Fit(hat,hat.GetComponent<MeshFilter>().sharedMesh,h); h.Cover(hat); }
             foreach(var r in stand.GetComponentsInChildren<Renderer>()) { r.gameObject.layer=RanchGame.PhotoLayer; if(r is SkinnedMeshRenderer) foreach(var m in r.sharedMaterials) m.SetFloat("_Mode",5); }
             var lens=new GameObject("Portrait camera").AddComponent<Camera>(); lens.enabled=false; lens.orthographic=true; lens.orthographicSize=.27f; lens.cullingMask=1<<RanchGame.PhotoLayer; lens.clearFlags=CameraClearFlags.SolidColor; lens.backgroundColor=new Color(.70f,.55f,.39f,1); lens.allowHDR=false; lens.nearClipPlane=.1f; lens.farClipPlane=6;
             var at=h.head.position+Vector3.up*.075f; var from=Quaternion.Euler(0,24,0)*Vector3.back; lens.transform.SetPositionAndRotation(at+from*3,Quaternion.LookRotation(-from));

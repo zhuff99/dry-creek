@@ -2095,6 +2095,7 @@ MonoBehaviour:
   tucked: {fileID: 0}
   holster: {fileID: 0}
   crown: {fileID: 7826507352178360703}
+  skull: {x: 0.14818646, y: -0.10425416, z: 0.09}
   acts:
   - name: idle
     clip: {fileID: -5892610580037966610, guid: 912bdb6f516df4f47a4f5b09347baf2e, type: 2}

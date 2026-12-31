@@ -15,6 +15,7 @@ namespace DryCreek
         public SkinnedMeshRenderer body,belt,boots,scarf;
         public Mesh plain,tucked;            // The body with its trousers over its boots, and inside them.
         public Transform holster,crown;      // Where the revolver and the hat go.
+        public Vector3 skull=new(.174f,-.107f,.108f); // The head where a hat sits: how wide, and how far to the front and back of the peg.
         // Other things people do, and how high the hips are while they do them.
         [Serializable] public sealed class Act { public string name; public AnimationClip clip; public float hips; }
         public Act[] acts;

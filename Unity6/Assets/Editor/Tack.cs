@@ -68,12 +68,15 @@ sealed class Tack
     // Cloth laid against the front of the chest.
     public void Drape(int across,int down,float off,Func<float,float,(float x,float y,float shade)> cut)
     {
-        int start=points.Count,n=across+1;
+        int start=points.Count,n=across+1; var lost=new List<int>();
         for(int j=0;j<=down;j++) for(int i=0;i<=across;i++)
         {
-            var (x,y,shade)=cut(i/(float)across,j/(float)down); Feel(new(x,y,.5f),Vector3.back,out var hit,out var bones);
+            var (x,y,shade)=cut(i/(float)across,j/(float)down); if(!Feel(new(x,y,.5f),Vector3.back,out var hit,out var bones) || hit.z<-.06f) lost.Add(points.Count);
             points.Add(hit+Vector3.forward*off); paint.Add(Dyed(shade)); weights.Add(bones);
         }
+        // Where the coat hangs open there is nothing to lie on. The cloth goes straight across from whatever is nearest.
+        var held=Enumerable.Range(start,n*(down+1)).Except(lost).ToArray();
+        foreach(int i in lost) { int by=held.OrderBy(k=>((Vector2)points[k]-(Vector2)points[i]).sqrMagnitude).First(); points[i]=new(points[i].x,points[i].y,points[by].z); weights[i]=weights[by]; }
         for(int j=0;j<down;j++) for(int i=0;i<across;i++) { int a=start+j*n+i,b=a+n; index.AddRange(new[]{a,b,a+1,a+1,b,b+1}); }
     }
     // Cloth that hangs by itself.
