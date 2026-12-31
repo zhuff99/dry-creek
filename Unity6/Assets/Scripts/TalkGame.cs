@@ -153,9 +153,13 @@ namespace DryCreek
         {
             if(who!=Townsfolk.All.Length-1 && !portraits.ContainsKey(who) && !sittings.ContainsKey(who)) sittings[who]=Task.Run(()=>Figures.Bust(who==Conversations.Gus?Figures.Gus:Townsfolk.Looks[who]));
         }
+        bool portraitsReal=true;
         void TakePortrait()
         {
-            if(talk<0 || portraits.ContainsKey(talk)) return;
+            if(talk<0) return;
+            if(portraitsReal!=prefs.realistic) { portraitsReal=prefs.realistic; portraits.Clear(); sittings.Clear(); }
+            if(portraits.ContainsKey(talk)) return;
+            var taken=view.Portrait(talk,236,284); if(taken) { photos.Add(taken); portraits[talk]=taken; return; }
             Sitting(talk); if(!sittings.TryGetValue(talk,out var figure) || !figure.IsCompleted) return;
             sittings.Remove(talk); Texture2D whole=null;
             Pictures(take => whole=take(figure.Result,Quaternion.Euler(-4,0,0)*Quaternion.Euler(0,-22,0)),380);

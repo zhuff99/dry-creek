@@ -5,7 +5,7 @@ namespace DryCreek
     // How the rancher stands, walks and handles the revolver. Every pose blends into the next.
     public sealed partial class RanchView
     {
-        Transform drum,hammer,muzzle;
+        Transform colt,drum,hammer,muzzle;
         readonly Transform[] gunSmoke=new Transform[5];
         readonly float[] smokeAge=new float[5];
         bool gunOut,gunShown;       // Wanted in hand, and actually drawn there.
@@ -40,8 +40,8 @@ namespace DryCreek
         void CreateSidearm()
         {
             equipment=held.GetComponent<MeshRenderer>();
-            drum=Make("Cylinder",Sidearm.Drum(),new(0,Sidearm.Bore,Sidearm.DrumZ),held);
-            hammer=Make("Hammer",Sidearm.Hammer(),new(Sidearm.HammerPin.X,Sidearm.HammerPin.Y,Sidearm.HammerPin.Z),held);
+            colt=Forge("Revolver",0,held,Vector3.zero);
+            drum=Forge("Cylinder",1,colt,On(Sidearm.DrumPin)); hammer=Forge("Hammer",2,colt,On(Sidearm.HammerPin));
             muzzle=Make("Muzzle flash",Sidearm.Flash(),new(0,Sidearm.Bore,Sidearm.Muzzle),held,2);
             muzzle.gameObject.SetActive(false);
             for(int i=0;i<gunSmoke.Length;i++) { gunSmoke[i]=Puff("Gun smoke",0xe8e2da,root); gunSmoke[i].gameObject.SetActive(false); }
@@ -51,11 +51,11 @@ namespace DryCreek
         void ShowHeld()
         {
             gunShown=gunOut;
-            held.localScale=Vector3.one*(gunOut?.415f:1);
+            held.localScale=Vector3.one;
             held.localPosition=Vector3.zero;
             equipment.enabled=true;
             Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)));
-            drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut && ranch.Armed);
+            colt.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut && ranch.Armed);
         }
 
         public void Equip(Tool t,bool gun)
@@ -158,7 +158,7 @@ namespace DryCreek
             drum.localRotation=Quaternion.Euler(0,0,drumTurn);
             bool lit=gunShown && sinceShot<.055f;
             muzzle.gameObject.SetActive(lit);
-            if(lit) { muzzle.localRotation=Quaternion.Euler(0,0,drumGoal*1.7f); muzzle.localScale=Vector3.one*(1.25f-sinceShot*9); }
+            if(lit) { muzzle.localRotation=Quaternion.Euler(0,0,drumGoal*1.7f); muzzle.localScale=Vector3.one*(.52f-sinceShot*3.7f); }
 
             if(!riding)
             {
@@ -242,7 +242,7 @@ namespace DryCreek
                 Pour(work.pour);
             }
             else { PoseHand(raise,load); Pour(0); }
-            if(gunShown) held.localPosition=held.localRotation*new Vector3(-.013f,.043f,-.069f);
+            if(gunShown) held.localPosition=held.localRotation*-On(Sidearm.Hold);
             DriftSmoke(dt);
         }
 

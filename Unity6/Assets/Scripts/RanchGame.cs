@@ -58,7 +58,7 @@ namespace DryCreek
             cam=GetComponent<Camera>();
             sound=gameObject.AddComponent<AudioSource>();
             sound.playOnAwake=false;
-            gun=Revolver.Read();
+            gun=Revolver.Read(); RanchView.LoadGuns();
             LoadPrefs();
             InitHud();
             InitAudio();

@@ -96,7 +96,7 @@ namespace DryCreek
             f.brows.localRotation=Quaternion.Euler(0,0,lead*accent*3.4f);
             bool shut=bed || Blinking(t);
             if(f.lids.gameObject.activeSelf!=shut) f.lids.gameObject.SetActive(shut);
-            if(f.hat) f.hat.gameObject.SetActive(place!=Place.Indoors);
+            if(f.hat) f.hat.gameObject.SetActive(place!=Place.Indoors || NeverBareheaded(f));
         }
 
     }

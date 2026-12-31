@@ -12,6 +12,8 @@ Shader "DryCreek/Person"
         _Trousers ("Trousers", Color) = (.25,.3,.4,1)
         _Boots ("Boots", Color) = (.4,.25,.15,1)
         _Gear ("Painted by its points instead", Float) = 0
+        _Metal ("Steel and wood", Float) = 0
+        _Fabric ("Mostly cloth", Float) = 0
         _Cutoff ("Hair edge", Float) = 0
         _Shine ("Shine", Float) = .1
         _Brim ("Nothing shows above the hat brim", Vector) = (0,0,0,0)
@@ -31,7 +33,7 @@ Shader "DryCreek/Person"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); TEXTURE2D(_MaskMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _Vest,_Sleeve,_Shirt,_Trousers,_Boots,_Brim;
-            float _Gear,_Cutoff,_Shine,_Mode,_Hurt,_SightGap;
+            float _Gear,_Metal,_Fabric,_Cutoff,_Shine,_Mode,_Hurt,_SightGap;
         CBUFFER_END
         #include "Country.hlsl"
         struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 tangent:TANGENT; float2 uv:TEXCOORD0; float4 color:COLOR; };
@@ -65,7 +67,7 @@ Shader "DryCreek/Person"
             half4 Frag(Pixel p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
                 Trim(p.pos.xy,p.uv,p.world);
-                float3 n=normalize(p.normal)*IS_FRONT_VFACE(side,1,-1),albedo; float skin=0;
+                float3 n=normalize(p.normal)*IS_FRONT_VFACE(side,1,-1),albedo; float skin=0,steel=0,rough=1;
                 if(_Gear>.5) albedo=lerp(p.paint.rgb,_Vest.rgb*p.paint.rgb*4.67,p.paint.a);
                 else
                 {
@@ -74,14 +76,15 @@ Shader "DryCreek/Person"
                     n=normalize(t*bump.x+b*bump.y+n*bump.z);
                     albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p.uv).rgb;
                     float4 m=SAMPLE_TEXTURE2D(_MaskMap,sampler_BaseMap,p.uv); float front=min(m.r,m.g); m.rg-=front;
-                    float dyed=saturate(m.r+m.g+m.b+m.a+front); skin=1-dyed;
+                    if(_Metal>.5) { steel=m.b; rough=max(.18,m.g+front); m=0; front=0; }
+                    float dyed=saturate(m.r+m.g+m.b+m.a+front); skin=(1-dyed)*(1-step(.5,_Metal+_Fabric));
                     float3 dye=_Vest.rgb*m.r+_Sleeve.rgb*m.g+_Shirt.rgb*front+_Trousers.rgb*m.b+_Boots.rgb*m.a;
                     albedo=albedo*(1-dyed)+dye*albedo.g*4.67;
                 }
                 float3 w=p.world,toEye=normalize(_WorldSpaceCameraPos-w);
                 if(_Mode>4.5)
                 {
-                    float lit=saturate(dot(n,normalize(float3(-.45,.75,-.6)))*.6+.4),glint=pow(saturate(dot(n,normalize(float3(-.35,.6,-.9)))),20)*_Shine;
+                    float lit=saturate(dot(n,normalize(float3(-.45,.75,-.6)))*.6+.4),glint=pow(saturate(dot(n,normalize(float3(-.35,.6,-.9)))),20)*(_Shine+steel*.5);
                     return half4(albedo*(float3(.36,.36,.46)+float3(1.18,1.06,.88)*lit)+glint,1);
                 }
                 albedo=lerp(albedo,float3(2,.32,.16),_Hurt);
@@ -96,6 +99,8 @@ Shader "DryCreek/Person"
                 // Light goes a little way into skin and comes out red.
                 float3 key=lerp(saturate(facing*.92+.08).xxx,saturate(float3(facing*.80+.20,facing*.90+.10,facing*.93+.07)),skin)*shade;
                 float3 half_=normalize(sun.direction+toEye); float gloss=pow(saturate(dot(n,half_)),skin>.5?22:16)*_Shine;
+                // Steel takes its light from the sky and the ground around it.
+                float3 round_=reflect(-toEye,n); if(steel>.01) gloss=lerp(gloss,pow(saturate(dot(n,half_)),lerp(150,18,rough))*lerp(1.5,.4,rough),steel);
                 if(inside)
                 {
                     float fire=saturate(1-distance(w,float3(2.96,1,2.48))/5.4),candle=saturate(1-distance(w,float3(2.95,1.55,-.1))/2.85),windowLight=saturate(1-distance(w,float3(-2.42,2,3.4))/5);
@@ -107,7 +112,8 @@ Shader "DryCreek/Person"
                     return half4(albedo*((indirect+warm)*ao.indirectAmbientOcclusion+direct*key)+direct*key*gloss,1);
                 }
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion*lerp(.72,1,smoothstep(0,.7,up));
-                float3 color=albedo*(ambient+sun.color*key)+sun.color*key*gloss;
+                float3 color=albedo*(ambient+sun.color*key)*(1-steel*.55)+sun.color*key*gloss;
+                color+=steel*albedo*lerp(bounce,sky*1.25,smoothstep(-.25,.35,round_.y))*ao.indirectAmbientOcclusion*1.5;
                 color+=albedo*sky*pow(1-saturate(dot(n,toEye)),3)*saturate(n.y*.6+.5)*.75;
                 color*=1-_FrontWind.w*.18;
                 float lantern=saturate(1-distance(w,_Lamp.xyz)/3.7);

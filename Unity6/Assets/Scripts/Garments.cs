@@ -44,7 +44,7 @@ namespace DryCreek
         static Model Side()
         {
             var m=new Model(); void Lay(Model part,V at) { for(int i=0;i<part.points.Count;i++) { V p=part.points[i]+at,n=part.normals[i]; m.points.Add(P(p.Z,p.Y,-p.X)); m.normals.Add(P(n.Z,n.Y,-n.X)); } m.colors.AddRange(part.colors); m.surface.AddRange(part.surface); m.part.AddRange(part.part); }
-            Lay(Sidearm.Frame(),default); Lay(Sidearm.Drum(),P(0,Sidearm.Bore,Sidearm.DrumZ)); Lay(Sidearm.Hammer(),Sidearm.HammerPin); return m;
+            Lay(Sidearm.Whole(),default); return m;
         }
         // Only the triangles that pass, judged by their middle and color.
         static Model Keep(Model from,Func<V,int,bool> pass)

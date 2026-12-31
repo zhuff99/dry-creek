@@ -92,7 +92,7 @@ namespace DryCreek
             skeleton=new Biped(player,body,head,arms,elbows,legs,knees,boots,true);
             held=Make("In hand",FarmModels.Held(Tool.Hoe,false),Vector3.zero,skeleton.hand[0]);
             CreateSidearm();
-            avatar=player.GetComponentsInChildren<Renderer>(true); CreateBody();
+            avatar=player.GetComponentsInChildren<Renderer>(true); CreateBody(); SendForFolk();
             for(int i=0;i<ghost.Length;i++)
             {
                 if(i+1==(int)Piece.Foundation) continue;
@@ -426,7 +426,7 @@ namespace DryCreek
             DrawHorse(dt);
             if(riding && mount!=null) Ride(face);
             DressRancher(); Embody(pos,dt);
-            if(place==Place.Indoors) DrawFolk(pos,light,dt,listening);
+            if(place==Place.Indoors) DrawFolk(pos,light,dt,listening); else DrawClerk(pos,dt);
             if(!outdoors) return;
             DrawCountry(light,pos,dt); DrawWildGround(pos,preview); DrawWild(light,pos,dt);
             // Nobody can see the windmill from town.
@@ -453,7 +453,7 @@ namespace DryCreek
                 else UnityEngine.Object.DestroyImmediate(obj);
             }
             skeleton.Dispose(); human?.Dispose(); doll?.person?.Dispose();
-            foreach(var person in folk) person?.rig?.Dispose();
+            foreach(var c in counter) c?.Dispose(); foreach(var person in folk) { person?.rig?.Dispose(); person?.person?.Dispose(); }
             DropMirror(); if(root) Release(root.gameObject);
             foreach(var mesh in meshes) Release(mesh);
             foreach(var mat in materials) Release(mat);

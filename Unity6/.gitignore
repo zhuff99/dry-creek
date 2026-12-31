@@ -17,3 +17,7 @@
 *.unitypackage
 *.pdb
 *.mdb
+
+# Recordings of the townsfolk as downloaded. The trimmed ones the game uses are in Moves.asset.
+/Assets/People/Rocketbox/Motion/Folk/
+/Assets/People/Rocketbox/Motion/Folk.meta

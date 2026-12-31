@@ -9,9 +9,10 @@ sealed class PeopleImport : AssetPostprocessor
 {
     const string Folder="Assets/People/Rocketbox/";
     bool Mine => assetPath.StartsWith(Folder);
+    bool Guns => assetPath.StartsWith("Assets/Resources/Guns/");
     bool Motion => assetPath.StartsWith(Folder+"Motion/");
 
-    public override uint GetVersion()=>4;
+    public override uint GetVersion()=>7;
 
     void OnPreprocessModel()
     {
@@ -20,7 +21,7 @@ sealed class PeopleImport : AssetPostprocessor
         m.animationType=ModelImporterAnimationType.Human; m.avatarSetup=ModelImporterAvatarSetup.CreateFromThisModel;
         m.materialImportMode=Motion?ModelImporterMaterialImportMode.None:ModelImporterMaterialImportMode.ImportViaMaterialDescription; m.importCameras=m.importLights=m.importBlendShapes=false;
         m.importAnimation=Motion; m.isReadable=!Motion; m.optimizeGameObjects=false;
-        if(Motion) { m.resampleCurves=true; m.animationCompression=ModelImporterAnimationCompression.Off; }
+        if(Motion) { m.resampleCurves=true; m.animationCompression=ModelImporterAnimationCompression.Off; if(assetPath.Contains("/Folk/")) { m.animationCompression=ModelImporterAnimationCompression.Optimal; m.animationRotationError=.35f; m.animationPositionError=.35f; m.animationScaleError=1; } }
     }
 
     // The bodies come with four levels of detail. Only the finest is used.
@@ -38,17 +39,17 @@ sealed class PeopleImport : AssetPostprocessor
         foreach(var c in clips)
         {
             // Travel is taken out of the pose, since the game moves the body. Height stays in.
-            c.loopTime=true; c.loopPose=c.name.Length>0 && !assetPath.Contains("start") && !assetPath.Contains("stop") && !assetPath.Contains("_to_"); c.lockRootPositionXZ=false; c.lockRootHeightY=true; c.keepOriginalPositionY=true; c.lockRootRotation=true; c.keepOriginalOrientation=true;
+            c.loopTime=true; c.loopPose=c.name.Length>0 && !assetPath.Contains("start") && !assetPath.Contains("stop") && !assetPath.Contains("_to_"); c.lockRootPositionXZ=false; if(assetPath.Contains("/Folk/")) c.lastFrame=Mathf.Min(c.lastFrame,c.firstFrame+16*30); c.lockRootHeightY=true; c.keepOriginalPositionY=true; c.lockRootRotation=true; c.keepOriginalOrientation=true;
         }
         m.clipAnimations=clips;
     }
 
     void OnPreprocessTexture()
     {
-        if(!Mine) return;
+        if(!Mine && !Guns) return;
         var t=(TextureImporter)assetImporter; bool bumps=assetPath.Contains("normal"); t.textureType=bumps?TextureImporterType.NormalMap:TextureImporterType.Default;
-        t.maxTextureSize=2048; t.mipmapEnabled=true; t.streamingMipmaps=false; t.anisoLevel=4; t.alphaIsTransparency=assetPath.Contains("opacity"); t.textureCompression=TextureImporterCompression.CompressedHQ; t.sRGBTexture=!bumps && !assetPath.Contains("mask");
-        if(assetPath.Contains("opacity")) t.mipMapsPreserveCoverage=true;
+        t.maxTextureSize=2048; t.mipmapEnabled=true; t.streamingMipmaps=false; t.anisoLevel=4; t.alphaIsTransparency=assetPath.Contains("opacity") || assetPath.Contains("_hair"); t.textureCompression=TextureImporterCompression.CompressedHQ; t.sRGBTexture=!bumps && !assetPath.Contains("mask");
+        if(assetPath.Contains("opacity") || assetPath.Contains("_hair")) t.mipMapsPreserveCoverage=true;
     }
 
     [MenuItem("Dry Creek/Rebuild the rancher's body")]
@@ -144,7 +145,7 @@ sealed class PeopleImport : AssetPostprocessor
     }
 
     // The true speed is how fast a planted foot goes back under the hips. In step means the feet are furthest apart together.
-    static DryCreek.Performer.Gait Study(string name,AnimationClip clip,Animator a)
+    internal static DryCreek.Performer.Gait Study(string name,AnimationClip clip,Animator a)
     {
         const int n=240; Transform hips=a.GetBoneTransform(HumanBodyBones.Hips); var toe=new[]{a.GetBoneTransform(HumanBodyBones.RightToes),a.GetBoneTransform(HumanBodyBones.LeftToes)}; var foot=new[]{a.GetBoneTransform(HumanBodyBones.RightFoot),a.GetBoneTransform(HumanBodyBones.LeftFoot)};
         var z=new float[2,n+1]; var y=new float[2,n+1]; float c=0,s=0,low=9,high=-9;

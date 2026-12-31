@@ -20,7 +20,7 @@ namespace DryCreek
         readonly PlayableGraph graph;
         readonly AnimationMixerPlayable mixer;
         readonly AnimationClipPlayable[] clips;
-        float pace,phase,clock;
+        float pace,phase,clock; readonly Performer.Act[] acts; readonly float[] doing,since; int act=-1;
         readonly Material[] hair;
         readonly Material cloth,strap,shaft,kerchief;
         public readonly Renderer[] skin;
@@ -29,11 +29,8 @@ namespace DryCreek
         public float Phase=>phase;
         public bool Bound=>graph.IsValid() && cast.animator.isHuman && hips;
 
-        public static Human Create(Transform actor,float scale)
-        {
-            var prefab=Resources.Load<Performer>("People/Rancher");
-            return prefab?new Human(UnityEngine.Object.Instantiate(prefab),actor,scale):null;
-        }
+        public static Human Create(Transform actor,float scale) => Create(Resources.Load<Performer>("People/Rancher"),actor,scale);
+        public static Human Create(Performer prefab,Transform actor,float scale) => prefab?new Human(UnityEngine.Object.Instantiate(prefab),actor,scale):null;
         Human(Performer cast,Transform actor,float scale)
         {
             this.cast=cast; root=cast.transform; root.SetParent(actor,false); root.localRotation=Quaternion.Euler(0,180,0); root.localScale=Vector3.one*scale;
@@ -57,13 +54,14 @@ namespace DryCreek
                 var side=Vector3.Cross(along[k],across[k]); inward[k]=Vector3.Dot(tip-middle,side)>=0?side:-side;
                 palm[k]=middle*.86f+inward[k]*(.030f/root.lossyScale.x);
             }
-            Material Own(Renderer r) { var all=r.sharedMaterials; for(int i=0;i<all.Length;i++) all[i]=new Material(all[i]){hideFlags=HideFlags.DontSave}; r.sharedMaterials=all; return all[0]; }
-            cloth=Own(cast.body); strap=Own(cast.belt); shaft=Own(cast.boots); kerchief=Own(cast.scarf); hair=new[]{cast.body.sharedMaterials[1],cast.body.sharedMaterials[2]}; skin=new Renderer[]{cast.body,cast.belt,cast.boots,cast.scarf};
+            foreach(var t in root.GetComponentsInChildren<Transform>()) for(int i=0;i<featureNames.Length;i++) if(t.name.EndsWith(featureNames[i])) { feature[i]=t; rested[i]=t.localPosition; turned[i]=t.localRotation; }
+            Material Own(Renderer r) { if(!r) return null; var all=r.sharedMaterials; for(int i=0;i<all.Length;i++) all[i]=new Material(all[i]){hideFlags=HideFlags.DontSave}; r.sharedMaterials=all; return all[0]; }
+            cloth=Own(cast.body); strap=Own(cast.belt); shaft=Own(cast.boots); kerchief=Own(cast.scarf); hair=cast.body.sharedMaterials; skin=Array.FindAll(new Renderer[]{cast.body,cast.belt,cast.boots,cast.scarf},r=>r);
             graph=PlayableGraph.Create("Rancher recordings"); graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            mixer=AnimationMixerPlayable.Create(graph,cast.gaits.Length+1); clips=new AnimationClipPlayable[cast.gaits.Length+1];
+            acts=cast.acts??new Performer.Act[0]; doing=new float[acts.Length]; since=new float[acts.Length]; int own=cast.gaits.Length+1; mixer=AnimationMixerPlayable.Create(graph,own+acts.Length); clips=new AnimationClipPlayable[own+acts.Length];
             for(int i=0;i<clips.Length;i++)
             {
-                clips[i]=AnimationClipPlayable.Create(graph,i==0?cast.idle:cast.gaits[i-1].clip); clips[i].SetApplyFootIK(true); clips[i].SetSpeed(0);
+                clips[i]=AnimationClipPlayable.Create(graph,i==0?cast.idle:i<own?cast.gaits[i-1].clip:acts[i-own].clip); clips[i].SetApplyFootIK(true); clips[i].SetSpeed(0);
                 mixer.ConnectInput(i,clips[i],0,i==0?1:0);
             }
             AnimationPlayableOutput.Create(graph,"Body",a).SetSourcePlayable(mixer); graph.Play();
@@ -90,10 +88,48 @@ namespace DryCreek
             if(pace<.06f && speed>0) phase=.12f;
             phase=Mathf.Repeat(phase+covered/stride,1);
             for(int i=0;i<clips.Length;i++) mixer.SetInputWeight(i,0);
-            mixer.SetInputWeight(high,1-w); mixer.SetInputWeight(high+1,w);
+            float busy=0; for(int i=0;i<acts.Length;i++) { doing[i]=dt<=0?(i==act?1:0):Mathf.MoveTowards(doing[i],i==act?1:0,dt*2.8f); since[i]+=dt; busy+=doing[i]; }
+            float free=1-Mathf.Clamp01(busy); mixer.SetInputWeight(high,(1-w)*free); mixer.SetInputWeight(high+1,w*free);
+            for(int i=0;i<acts.Length;i++) if(doing[i]>0) { int k=g.Length+1+i; float s=Mathf.Clamp01(doing[i]); mixer.SetInputWeight(k,s*s*(3-2*s)/Mathf.Max(1,busy)); clips[k].SetTime(Mathf.Repeat(since[i],acts[i].clip.length)); }
             clips[0].SetTime(Mathf.Repeat(clock,cast.idle.length));
             for(int i=0;i<g.Length;i++) clips[i+1].SetTime(Mathf.Repeat(phase+g[i].lead,1)*g[i].clip.length);
             graph.Evaluate(0);
+        }
+
+        // Something other than walking or standing about, by its name. Nothing goes back to that.
+        public void Do(string name,float from=0)
+        {
+            int next=name==null?-1:Array.FindIndex(acts,a=>a.name==name); if(next==act) return;
+            act=next; if(act>=0 && doing[act]<=0) since[act]=from;
+        }
+        public bool Doing(string name) => act>=0 && acts[act].name==name;
+
+        // The bones of the face: lids, jaw, lower lip and brows.
+        static readonly string[] featureNames={"LEyeBlinkTop","REyeBlinkTop","LEyeBlinkBottom","REyeBlinkBottom","MJaw","LInnerEyebrow","RInnerEyebrow","LEye","REye"};
+        readonly Transform[] feature=new Transform[9]; readonly Vector3[] rested=new Vector3[9]; readonly Quaternion[] turned=new Quaternion[9];
+        // The other working recording of the men has their hands up at their faces.
+        public bool Gentle => acts.Length>0 && acts[0].clip.name[0]=='f';
+        public bool HasFace => feature[0] && feature[4];
+        // Shut runs from 0 to 1, as do the open mouth and the raised brows.
+        public void Face(float shut,float mouth,float brows)
+        {
+            for(int i=0;i<7;i++) if(feature[i]) { feature[i].localPosition=rested[i]; feature[i].localRotation=turned[i]; }
+            var right=root.right; float size=root.lossyScale.x;
+            if(shut>0) for(int i=0;i<4;i++) if(feature[i] && feature[7+i%2]) feature[i].RotateAround(feature[7+i%2].position,right,(i<2?LidTop:-LidLow)*shut);
+            if(mouth>0 && feature[4]) feature[4].RotateAround(feature[4].position,right,JawDrop*mouth);
+            if(brows>0) for(int i=5;i<7;i++) if(feature[i]) feature[i].position+=root.up*(.004f*brows*size);
+        }
+        internal static float LidTop=34,LidLow=8,JawDrop=9;
+        // What is worn over the clothes comes off for bed, and boots would only tent the quilt.
+        bool undressed;
+        public void Undress(bool off) { if(undressed==off) return; undressed=off; if(cast.belt) cast.belt.enabled=!off; for(int k=0;k<2;k++) foot[k].localScale=Vector3.one*(off?.3f:1); }
+        // Brings a hand to a point without closing it.
+        public void Hand(int k,Vector3 at,Vector3 elbow,float w) => Reach(upper[k],fore[k],hand[k],at,elbow,w);
+        // Hips on a seat and boots on the floor.
+        public void Sit(Vector3 seat,float floor)
+        {
+            Vector3 a=foot[0].position,b=foot[1].position,shift=seat-hips.position; shift.y=0; var r0=foot[0].rotation; var r1=foot[1].rotation; float ankle=.098f*root.lossyScale.x;
+            hips.position=seat; a+=shift; b+=shift; a.y=b.y=floor+ankle; Reach(thigh[0],shin[0],foot[0],a,null,1); Reach(thigh[1],shin[1],foot[1],b,null,1); foot[0].rotation=r0; foot[1].rotation=r1;
         }
 
         // Turn the upper body, a third at each joint of the back.

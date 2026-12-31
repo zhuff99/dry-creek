@@ -7,7 +7,7 @@ namespace DryCreek
     // reins, unseen, and this body does the walking and brings its hands to the same places.
     public sealed partial class RanchView
     {
-        const float Stature=.93f;
+        const float Stature=.93f,GripSlant=22;
         Human human;
         Vector3 bodyAt;
         float bodyPace,sidestep;
@@ -28,7 +28,7 @@ namespace DryCreek
             var old=Array.FindAll(f.root.GetComponentsInChildren<Renderer>(true),r=>r.transform!=f.part[Brim] && !(held && r.transform.IsChildOf(held)));
             var on=Human.Create(f.root,Stature); if(on==null) return null;
             f.person=on; f.old=old; on.Dress(worn);
-            f.gun=Make("Revolver in the holster",FarmModels.Held(Tool.None,true),new(0,-Sidearm.Bore*.415f,.030f),on.Holster); f.gun.localScale=Vector3.one*.415f;
+            f.gun=Forge("Revolver in the holster",on.Holster,new(0,.002f,-.046f));
             Swap(f,true); return on;
         }
         static void Swap(Figure f,bool real)
@@ -42,14 +42,18 @@ namespace DryCreek
         static void Settle(Figure f)
         {
             var mesh=f.part[Brim].GetComponent<MeshFilter>().sharedMesh; if(f.person==null || !f.person.Shown || !mesh || mesh==f.hatted) return; f.hatted=mesh;
-            const float size=.44f; var tilt=Quaternion.Euler(5,0,0); var shape=mesh.bounds; var hat=f.part[Brim]; hat.localRotation=tilt; hat.localScale=Vector3.one*size;
+            Fit(f.part[Brim],mesh);
+        }
+        static void Fit(Transform hat,Mesh mesh)
+        {
+            const float size=.44f; var tilt=Quaternion.Euler(5,0,0); var shape=mesh.bounds; hat.localRotation=tilt; hat.localScale=Vector3.one*size;
             hat.localPosition=new Vector3(0,-.086f,.006f)-tilt*new Vector3(shape.center.x,Figures.HatBand,shape.center.z)*size;
         }
         // The rancher from before is still here, for anybody who would rather have that one.
         public void Realistic(bool on)
         {
             if(human==null || human.Shown==on) return;
-            Swap(cowboy,on); held.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); if(doll?.person!=null) Swap(doll,on);
+            Swap(cowboy,on); held.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); if(doll?.person!=null) Swap(doll,on); furnished=-1; foreach(var f in folk) if(f?.person!=null) Swap(f,on);
         }
 
         void Embody(Vector3 pos,float dt)
@@ -85,13 +89,16 @@ namespace DryCreek
             if(!riding) human.Lean(Quaternion.AngleAxis(brakeLean*(1-spine),player.right));
 
             human.Look(Quaternion.AngleAxis(-pitched*Smooth(aimed)*.6f,player.right)*-player.forward,.72f);
+            human.Face(Blinking(Time.time)?1:0,0,0);
             human.Cover(cowboy.part[Brim]);
             Vector3 ahead=-player.forward,shift=(human.shoulder[0].position+human.shoulder[1].position-arms[0].position-arms[1].position)*.5f;
             if(gunShown)
             {
                 float up=Mathf.Max(raise,Mathf.Max(load,1-ready)); if(riding) up=1;
-                human.Grip(0,skeleton.hand[0].position,held.up,-held.forward,-player.right*.6f-Vector3.up,up,1);
-                held.rotation=Quaternion.LookRotation(-human.Along(0),human.Across(0)); held.position=human.Palm(0)+held.rotation*new Vector3(-.013f,.043f,-.069f);
+                // The grip slants, so the fist sits back from the line of the barrel.
+                var slant=Quaternion.Euler(-GripSlant,0,0); var fist=held.rotation*slant;
+                human.Grip(0,skeleton.hand[0].position,fist*Vector3.up,fist*Vector3.back,-player.right*.6f-Vector3.up,up,1);
+                held.rotation=Quaternion.LookRotation(-human.Along(0),human.Across(0))*Quaternion.Inverse(slant); held.position=human.Palm(0)-held.rotation*On(Sidearm.Hold);
                 float help=riding?1:Mathf.Max(braceWeight*raise,load);
                 human.Grip(1,skeleton.hand[1].position,riding?Vector3.up:held.up,riding?ahead:-held.forward+player.right*-.5f,player.right*.6f-Vector3.up,help,help*.8f);
             }

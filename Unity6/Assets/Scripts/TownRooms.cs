@@ -49,11 +49,13 @@ namespace DryCreek
             m.Box(x,.63f,z-.28f*size,w+.02f,.16f,l*.70f,quilt); for(int i=0;i<3;i++) for(int j=0;j<4;j++) m.Box(x-w*.31f+i*w*.31f,.715f,z-l*.38f+j*l*.165f,w*.23f,.012f,l*.12f,(i+j)%2==0?Linen:Mix(quilt,Gold,.45f)); m.Box(x,.70f,z+.24f*size,w+.03f,.05f,.18f,Linen);
             r.beds.Add((x,z,0,size)); r.quilts.Add(quilt); r.solids.Add(new(x,z,w/2+.18f,l/2+.2f));
         }
+        // From the middle of a bed to its headboard.
+        public const float Crown=1.125f;
         // The quilt drawn up over whoever is in the bed. Measured from the middle of the bed.
-        public static Model Tucked(int who,int quilt,float size,float scale)
+        public static Model Tucked(int who,int quilt,float size,float scale,float tall=0)
         {
-            var m=new Model{round=true}; float k=scale,wide=1.25f*size/2+.02f,foot=-1.07f*size,chin=-.5f*size+1.03f*k;
-            float High(float x,float t) { float a=x/(.56f*k),arch=a*a<1?(float)Math.Sqrt(1-a*a):0; return Math.Max(.725f,.62f+.36f*k/1.12f*arch*(.72f+.28f*Math.Min(1,t*2.6f))); }
+            var m=new Model{round=true}; float k=scale,wide=1.25f*size/2+.02f,foot=-1.07f*size,chin=tall>0?Crown*size-.12f-.33f:-.5f*size+1.03f*k;
+            float High(float x,float t) { float a=x/(.56f*k),arch=a*a<1?(float)Math.Sqrt(1-a*a):0; return Math.Max(.725f,.62f+(tall>0?.30f:.36f)*k/1.12f*arch*(.72f+.28f*Math.Min(1,t*2.6f))); }
             const int across=12,along=10; V At(int i,int j) { float x=-wide+2*wide*i/across,t=j/(float)along; return P(x,High(x,t),foot+(chin-foot)*t); }
             for(int i=0;i<across;i++) for(int j=0;j<along;j++)
             {

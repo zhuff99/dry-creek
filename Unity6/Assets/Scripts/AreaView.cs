@@ -50,7 +50,7 @@ namespace DryCreek
             {
                 bool shop=area==Place.Store;
                 Make(shop?"General store":area.ToString(),Rooms.Shop(area),Vector3.zero,parent);
-                int keeper=MainStreet.Keeper(area); Make(Townsfolk.All[keeper].name,MainStreet.Person(keeper),new(0,.26f,2.64f+Rooms.Deep(area)),parent).localScale=Vector3.one*1.12f;
+                int keeper=MainStreet.Keeper(area); clerk[(int)area]=Make(Townsfolk.All[keeper].name,MainStreet.Person(keeper),new(0,.26f,2.64f+Rooms.Deep(area)),parent); clerk[(int)area].localScale=Vector3.one*1.12f;
             }
         }
 

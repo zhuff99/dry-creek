@@ -117,7 +117,7 @@ namespace DryCreek
             if(doll==null)
             {
                 var stand=new GameObject("Mirror").transform; stand.SetParent(root,false);
-                doll=Assemble(stand,worn,5); if(human!=null && Embody(doll,worn)!=null) { foreach(var r in doll.person.skin) foreach(var m in r.sharedMaterials) m.SetFloat("_Mode",5); doll.gun.GetComponent<Renderer>().sharedMaterial=materials[5]; if(!human.Shown) Swap(doll,false); } foreach(var t in stand.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=RanchGame.PhotoLayer;
+                doll=Assemble(stand,worn,5); if(human!=null && Embody(doll,worn)!=null) { foreach(var r in doll.person.skin) foreach(var m in r.sharedMaterials) m.SetFloat("_Mode",5); var shown=new Material(gunmetal){hideFlags=HideFlags.DontSave}; shown.SetFloat("_Mode",5); materials.Add(shown); foreach(var r in doll.gun.GetComponentsInChildren<Renderer>()) r.sharedMaterial=shown; if(!human.Shown) Swap(doll,false); } foreach(var t in stand.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=RanchGame.PhotoLayer;
                 for(int i=0;i<2;i++) { int s=2*i-1; doll.part[Thigh+i].localRotation=Quaternion.Euler(0,s*-5,s*1.5f); }
                 stand.gameObject.SetActive(false);
                 mirror=new GameObject("Mirror camera").AddComponent<Camera>(); mirror.transform.SetParent(root,false); mirror.transform.SetPositionAndRotation(new(0,.90f,-10),Quaternion.identity);

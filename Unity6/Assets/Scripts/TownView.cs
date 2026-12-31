@@ -89,6 +89,7 @@ namespace DryCreek
             public readonly Transform[] boots=new Transform[2];
             public float step,walk,turn,clock,gesture,accent;
             public Vector3 last; public bool shown,seated,asleep;
+            public Human person; public Renderer[] old; public float hands,look,idle,held,due; public Vector3 toward; public int talks;
         }
         readonly Folk[] folk=new Folk[Townsfolk.All.Length];
         public Townsfolk.Now[] now=new Townsfolk.Now[Townsfolk.All.Length];
@@ -129,7 +130,7 @@ namespace DryCreek
             }
             f.rig=new Biped(f.root,f.body,f.head,f.arms,f.elbows,f.legs,f.knees,f.boots,false);
             f.bent=Part("seated",f.root,Vector3.zero); f.bent.gameObject.SetActive(false);
-            return f;
+            Embody(f,i); return f;
         }
 
         static readonly Vector3 townAt=new(Country.TownX,0,Country.TownZ);
@@ -162,6 +163,7 @@ namespace DryCreek
                 var local=f.root.InverseTransformDirection(gap);
                 float gaze=watch?Mathf.Clamp(Mathf.Atan2(-local.x,-local.z)*Mathf.Rad2Deg,-52,52):0;
                 Gesture(f,n,i,walking,watch,listening==i,travel.magnitude/tall,angle,gaze,dt,reset);
+                Enact(f,n,i,walking,watch,listening==i,travel.magnitude,(at-pos).magnitude,pos,dt,reset);
             }
         }
         static float Grown(Townsfolk.Person p) => p.child?.74f:p.dress?.955f:1;
@@ -212,7 +214,7 @@ namespace DryCreek
             if(!Town.Lots[visiting].Home) return;
             for(int who=0,mine=0;who<Townsfolk.All.Length && mine<room.beds.Count;who++)
             {
-                var p=Townsfolk.All[who]; if(p.home!=visiting || p.dog) continue; var b=room.beds[mine]; var tucked=Rooms.Tucked(who,room.quilts[mine],b.up,Grown(p)*1.12f);
+                var p=Townsfolk.All[who]; if(p.home!=visiting || p.dog) continue; var b=room.beds[mine]; var tucked=Rooms.Tucked(who,room.quilts[mine],b.up,Grown(p)*1.12f,Lifelike?Height(p):0);
                 if(mine>=covers.Count) covers.Add(Make("Quilt",tucked,Vector3.zero,parent)); else Fill(covers[mine].GetComponent<MeshFilter>().sharedMesh,tucked);
                 covers[mine].localPosition=new(b.x,0,b.z); covers[mine++].gameObject.SetActive(false);
             }
@@ -229,7 +231,7 @@ namespace DryCreek
                 int mine=0; for(int i=0;i<who;i++) if(Townsfolk.All[i].home==visiting && !Townsfolk.All[i].dog) mine++;
                 if(!Town.Lots[visiting].Home || mine>=room.beds.Count) return false;
                 var b=room.beds[mine]; float size=b.up; at=new(b.x,.62f,b.z-.50f*size); bed=true;
-                covers[mine].gameObject.SetActive(true); return true;
+                if(Lifelike) at=new(b.x,.72f,b.z+Rooms.Crown*size-.12f-Height(Townsfolk.All[who])); covers[mine].gameObject.SetActive(true); return true;
             }
             var list=want=='w'?room.work:want=='s'?room.seats:room.stand;
             if(!taken.TryGetValue(who,out var spot) || spot.kind!=want)

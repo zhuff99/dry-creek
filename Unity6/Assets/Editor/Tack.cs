@@ -27,7 +27,10 @@ sealed class Tack
         }
         hit=from+way*best; bones=pull[near]; return best<99;
     }
-    public static Color32 Dyed(float shade) { byte v=(byte)Mathf.Clamp(128*shade,0,255); return new(v,v,v,255); }
+    // Set, everything is painted this colour for good instead of taking the dye.
+    public static int Ink=-1;
+    public static Color32 Dyed(float shade) { if(Ink>=0) { byte C(int shift)=>(byte)Mathf.Clamp((Ink>>shift&255)*shade,0,255); return new(C(16),C(8),C(0),0); } return Dye(shade); }
+    static Color32 Dye(float shade) { byte v=(byte)Mathf.Clamp(128*shade,0,255); return new(v,v,v,255); }
     public static Color32 Plain(int rgb) => new((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,0);
 
     // A band round a limb or the waist. Each row is a height, how far it stands off, and its shade.
@@ -73,6 +76,28 @@ sealed class Tack
         }
         for(int j=0;j<down;j++) for(int i=0;i<across;i++) { int a=start+j*n+i,b=a+n; index.AddRange(new[]{a,b,a+1,a+1,b,b+1}); }
     }
+    // Cloth that hangs by itself.
+    public void Sheet(int across,int down,Func<float,float,(Vector3 p,float shade,BoneWeight b)> cut)
+    {
+        int start=points.Count,n=across+1;
+        for(int j=0;j<=down;j++) for(int i=0;i<=across;i++) { var (p,shade,b)=cut(i/(float)across,j/(float)down); points.Add(p); paint.Add(Dyed(shade)); weights.Add(b); }
+        for(int j=0;j<down;j++) for(int i=0;i<across;i++) { int a=start+j*n+i,b=a+n; index.AddRange(new[]{a,b,a+1,a+1,b,b+1}); }
+    }
+    // Wire bent round in a ring, for spectacles.
+    public void Ring(Vector3 middle,float wide,float tall,float thick,Color32 color,BoneWeight bones)
+    {
+        const int n=20,m=5; int start=points.Count;
+        for(int i=0;i<=n;i++) for(int j=0;j<=m;j++) { float a=i*2*Mathf.PI/n,b=j*2*Mathf.PI/m; var way=new Vector3(Mathf.Cos(a),Mathf.Sin(a),0); points.Add(middle+new Vector3(way.x*wide,way.y*tall,0)+(way*Mathf.Cos(b)+Vector3.forward*Mathf.Sin(b))*thick); paint.Add(color); weights.Add(bones); }
+        for(int i=0;i<n;i++) for(int j=0;j<m;j++) { int a=start+i*(m+1)+j,b=a+m+1; index.AddRange(new[]{a,b,a+1,a+1,b,b+1}); }
+    }
+    // A lawman's star, flat on the cloth.
+    public void Star(Vector3 middle,Vector3 way,float size,Color32 color,BoneWeight bones)
+    {
+        var turn=Quaternion.LookRotation(way); int k=points.Count; points.Add(middle+way*.007f); paint.Add(color); weights.Add(bones);
+        for(int i=0;i<10;i++) { float a=i*Mathf.PI/5,r=i%2==0?size:size*.42f; points.Add(middle+turn*new Vector3(Mathf.Sin(a)*r,Mathf.Cos(a)*r,.002f)); paint.Add(color); weights.Add(bones); }
+        for(int i=0;i<10;i++) index.AddRange(new[]{k,k+1+i,k+1+(i+1)%10});
+    }
+    public bool Empty=>points.Count==0;
     // A solid piece that is fixed to the bones given.
     public void Solid(Vector3 middle,Vector3 size,Quaternion turn,Color32 color,BoneWeight bones)
     {

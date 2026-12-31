@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using V = System.Numerics.Vector3;
 using DryCreek;
 
@@ -811,11 +812,12 @@ static class StateChecks
         for(int c=0;c<4;c++)
             foreach(var part in new[]{HorseModels.Body(c,true),HorseModels.Neck(c,true),HorseModels.Head(c,true),HorseModels.Tail(c),HorseModels.Thigh(c,true),HorseModels.Shin(c,false)})
                 Check(Sound(part) && part.points.Count>300,"Horse model "+Horse.Coats[c]);
+        Sidearm.Load(System.IO.File.ReadAllBytes(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"../Assets/Resources/Guns/Peacemaker.bytes")));
         for(int i=1;i<RanchState.Names.Length;i++) Check(Sound(ItemModels.Icon((Tool)i)) && ItemModels.Icon((Tool)i).points.Count>30,"Picture of "+RanchState.Names[i]);
         Check(Sound(Frontier.Landscape()),"Smooth normals and surfaces");
         Check(Sound(HorseModels.Rein()),"Reins");
-        foreach(var part in new[]{Sidearm.Frame(),Sidearm.Drum(),Sidearm.Hammer(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
-        Check(Sidearm.Frame().points.Exists(p=>p.Y<-.25f && p.Z>.15f),"Revolver grip shows below the fist");
+        foreach(var part in new[]{Sidearm.Whole(),Sidearm.Flash()}) Check(Sound(part) && part.points.Count>30,"Revolver part");
+        { var colt=Sidearm.Whole().points; float nose=colt.Min(p=>p.Z),butt=colt.Max(p=>p.Z); Check(butt-nose>.27f && butt-nose<.31f && Math.Abs(nose-Sidearm.Muzzle)<.002f,"A revolver the size of a revolver"); }
         // Growth and rock: something of every kind, none of it out of reach for good.
         var wilds=RanchState.Start();
         for(int k=1;k<Growth.Count;k++)

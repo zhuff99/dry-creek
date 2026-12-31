@@ -13,7 +13,7 @@ namespace DryCreek
         public static Model Held(Tool tool, bool gun, int level=1)
         {
             var m=new Model();
-            if(gun) return Sidearm.Frame();
+            if(gun) return new Model();
             if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Edge(ItemModels.Tool(tool),tool,level);
             return m;
         }
