@@ -36,13 +36,14 @@ namespace DryCreek
             f.person.Shown=real; foreach(var r in f.old) if(r) r.forceRenderingOff=real;
             var hat=f.part[Brim]; hat.SetParent(real?f.person.Crown:f.part[Face],false); f.hatted=null;
             if(!real) { hat.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity); hat.localScale=Vector3.one; }
+            Settle(f);
         }
         // The brim rests just above the ears, however tall the hat.
         static void Settle(Figure f)
         {
             var mesh=f.part[Brim].GetComponent<MeshFilter>().sharedMesh; if(f.person==null || !f.person.Shown || !mesh || mesh==f.hatted) return; f.hatted=mesh;
-            const float size=.56f; var tilt=Quaternion.Euler(5,0,0); var shape=mesh.bounds; var hat=f.part[Brim]; hat.localRotation=tilt; hat.localScale=Vector3.one*size;
-            hat.localPosition=new Vector3(0,-.080f,.012f)-tilt*new Vector3(shape.center.x,Figures.HatBand,shape.center.z)*size;
+            const float size=.44f; var tilt=Quaternion.Euler(5,0,0); var shape=mesh.bounds; var hat=f.part[Brim]; hat.localRotation=tilt; hat.localScale=Vector3.one*size;
+            hat.localPosition=new Vector3(0,-.086f,.006f)-tilt*new Vector3(shape.center.x,Figures.HatBand,shape.center.z)*size;
         }
         // The rancher from before is still here, for anybody who would rather have that one.
         public void Realistic(bool on)

@@ -128,8 +128,10 @@ Shader "DryCreek/Person"
             #pragma fragment Nothing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            float4 Cast(Attributes v):SV_POSITION { return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(v.pos.xyz),TransformObjectToWorldNormal(v.normal),_LightDirection))); }
-            half4 Nothing():SV_Target { return 0; }
+            struct Point { float4 pos:SV_POSITION; float3 world:TEXCOORD0; };
+            Point Cast(Attributes v) { Point o; o.world=TransformObjectToWorld(v.pos.xyz); o.pos=ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.world,TransformObjectToWorldNormal(v.normal),_LightDirection))); return o; }
+            // Hair under a hat is not there, so it casts nothing on the crown.
+            half4 Nothing(Point p):SV_Target { clip(-dot(float4(p.world,1),_Brim)); return 0; }
             ENDHLSL
         }
         Pass
