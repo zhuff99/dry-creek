@@ -118,6 +118,22 @@ Shader "DryCreek/Frontier"
                 return o;
             }
 
+            // Scanned surfaces. Each is divided by its own average, so it only adds what the painted colours lack.
+            TEXTURE2D(_TrackMap); TEXTURE2D(_TrackBump); TEXTURE2D(_SoilMap); TEXTURE2D(_SoilBump); TEXTURE2D(_GrassMap); TEXTURE2D(_GrassBump);
+            TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump);
+            SAMPLER(sampler_TrackMap);
+            #define SCAN(map,uv) SAMPLE_TEXTURE2D(map,sampler_TrackMap,uv).rgb
+            // Two patches of the same ground, so that no pattern repeats across a field.
+            float3 Scatter(TEXTURE2D_PARAM(map,s),float2 uv,float mix) { return lerp(SAMPLE_TEXTURE2D(map,s,uv).rgb,SAMPLE_TEXTURE2D(map,s,uv.yx*.83+.37).rgb,mix); }
+            float2 ScatterBump(TEXTURE2D_PARAM(map,s),float2 uv,float mix) { return lerp(SAMPLE_TEXTURE2D(map,s,uv).rg*2-1,SAMPLE_TEXTURE2D(map,s,uv.yx*.83+.37).gr*2-1,mix); }
+            // Laid on from three sides.
+            float3 Around(TEXTURE2D_PARAM(map,s),float3 at,float3 side) { return SAMPLE_TEXTURE2D(map,s,at.zy).rgb*side.x+SAMPLE_TEXTURE2D(map,s,at.xz).rgb*side.y+SAMPLE_TEXTURE2D(map,s,at.xy).rgb*side.z; }
+            float3 AroundBump(TEXTURE2D_PARAM(map,s),float3 at,float3 side)
+            {
+                float2 a=SAMPLE_TEXTURE2D(map,s,at.zy).rg*2-1,b=SAMPLE_TEXTURE2D(map,s,at.xz).rg*2-1,c=SAMPLE_TEXTURE2D(map,s,at.xy).rg*2-1;
+                return float3(0,a.y,a.x)*side.x+float3(b.x,0,b.y)*side.y+float3(c.x,c.y,0)*side.z;
+            }
+
             // Brushed grain that stays on the object when it moves.
             float Grain(float3 at,float3 n)
             {
@@ -168,6 +184,7 @@ Shader "DryCreek/Frontier"
                 return color;
             }
 
+            float3 bareside(float3 n) { float3 s=pow(abs(n)+1e-4,4); return s/dot(s,1); }
             float side_wall(float3 n) { return smoothstep(.55,.2,abs(n.y)); }
 
             half4 Frag(Pixel p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
@@ -233,8 +250,13 @@ Shader "DryCreek/Frontier"
                         max(abs(uv.y+17)-.48,abs(uv.x)-30))):land.r;
                     float ragged=edge+(Noise(uv*2.7+11)-.5)*.34+(fine-.5)*.16;
                     float3 trail=float3(.846,.509,.198),sand=float3(.708,.356,.120);
-                    if(earth) albedo=lerp(albedo,trail,smoothstep(.10,-.10,ragged));
-                    else if(abs(edge)<.45 && w.y<.0245) albedo=lerp(sand,trail,smoothstep(.10,-.10,ragged));
+                    bool meets=!earth && abs(edge)<.45 && w.y<.0245;
+                    float worn=earth || meets?smoothstep(.10,-.10,ragged):smoothstep(.72,.80,p.paint.r);
+                    float3 tone=meets?1:clamp(p.paint/lerp(sand,trail,earth?0:worn),.2,1.5);
+                    float patch=smoothstep(.36,.64,Noise(uv*.43+17));
+                    float3 soil=Scatter(TEXTURE2D_ARGS(_SoilMap,sampler_TrackMap),uv*.36,patch)*1.22,track=Scatter(TEXTURE2D_ARGS(_TrackMap,sampler_TrackMap),uv*.30,patch)*.92;
+                    albedo=earth?lerp(soil*tone,track,worn):lerp(soil,track,worn)*tone;
+                    float2 relief=lerp(ScatterBump(TEXTURE2D_ARGS(_SoilBump,sampler_TrackMap),uv*.36,patch),ScatterBump(TEXTURE2D_ARGS(_TrackBump,sampler_TrackMap),uv*.30,patch),worn);
                     // Packed earth, drifted sand and small stones.
                     albedo*=(.80+.25*broad+.10*mid+.08*fine)*float3(.97,.95,1.02);
                     albedo=lerp(albedo,albedo*float3(.86,.75,.66),smoothstep(.50,.72,Fbm(uv*.13+7))*.8*(ranch?road:smoothstep(-.1,.6,edge)));
@@ -253,16 +275,16 @@ Shader "DryCreek/Frontier"
                         blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
                         // Gusts lay the grass over and show its pale side.
                         blade*=1+.24*(Gust(uv)-.3)*saturate(1.4-reach/70);
-                        albedo=lerp(albedo,blade,turf*.86);
+                        float3 sward=Scatter(TEXTURE2D_ARGS(_GrassMap,sampler_TrackMap),uv*.42,patch)/float3(.293,.250,.113);
+                        albedo=lerp(albedo,blade*lerp(1,sward,.85)*.82,turf*.86);
+                        relief=lerp(relief,ScatterBump(TEXTURE2D_ARGS(_GrassBump,sampler_TrackMap),uv*.42,patch),turf);
                         albedo*=lerp(.70,1,smoothstep(2.1,3.3,abs(Creek(uv))));
                         // Slopes too steep for soil show the layers of stone.
                         float bare=smoothstep(.84,.68,normalize(p.normal+float3(0,1e-5,0)).y);
                         float strata=Noise(float2(w.y*1.7+Noise(uv*.3)*1.6,3.1));
-                        albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*(.8+.35*mid),bare);
+                        albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*.82*lerp(1,Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),w*.16,bareside(p.normal))/float3(.216,.089,.029),.8),bare);
                     }
-                    float gap=.05;
-                    float2 slope=float2(Noise((uv+float2(gap,0))*6.3),Noise((uv+float2(0,gap))*6.3))-Noise(uv*6.3);
-                    n=normalize(n-float3(slope.x,0,slope.y)*.85*saturate(1.3-reach/40));
+                    n=normalize(n+float3(relief.x,0,relief.y)*1.1*saturate(1.35-reach/60));
                 }
                 else if(rock)
                 {
@@ -284,7 +306,8 @@ Shader "DryCreek/Frontier"
                         albedo*=1-.26*streak;
                     }
                     else albedo*=.82+.36*blotch;
-                    albedo*=lerp(1,.84+.32*grit,near);
+                    float3 scan=red?Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),at*.24,side)/float3(.216,.089,.029):Around(TEXTURE2D_ARGS(_StoneMap,sampler_TrackMap),at*.42,side)/float3(.236,.146,.081);
+                    albedo*=lerp(1,min(scan,2.4),red?.80:.95)*.94;
                     // Cracks.
                     float seam=abs(Noise(at.zy*float2(1.9,.55)+3)*side.x+Noise(at.xz*1.3+7)*side.y+Noise(at.xy*float2(1.9,.55)+11)*side.z-.5);
                     albedo*=1-.34*near*smoothstep(.56,.74,Noise(at.xz*.8+at.y*.7+21))*(1-smoothstep(.004,.034,seam));
@@ -294,11 +317,17 @@ Shader "DryCreek/Frontier"
                     albedo=lerp(albedo,settled*(.82+.3*grit),level*(red?.62:.50)*(up<2.4 || red?1:.8));
                     // The foot of a stone is stained by the soil it sits in.
                     albedo=lerp(albedo*float3(.86,.76,.66),albedo,smoothstep(-.04,.26,up+(blotch-.5)*.2));
-                    float2 bump=float2(Noise(at.xy*5+at.z*3+.09),Noise(at.zy*5+at.x*3+.09))-float2(Noise(at.xy*5+at.z*3),Noise(at.zy*5+at.x*3));
-                    n=normalize(n+float3(bump.x,bump.x*.5+bump.y*.5,bump.y)*.9*near);
+                    float3 bump=red?AroundBump(TEXTURE2D_ARGS(_CliffBump,sampler_TrackMap),at*.24,side):AroundBump(TEXTURE2D_ARGS(_StoneBump,sampler_TrackMap),at*.42,side);
+                    n=normalize(n+bump*1.15*near);
                 }
                 else if(!leaf && !IsSoft(p.kind) && !glow)
-                    albedo*=lerp(1,.86+.27*Grain(p.local,abs(n)),saturate(1.4-reach/38));
+                {
+                    // Old timber, with the grain running the long way. Iron and china take much less of it.
+                    float3 side=pow(abs(p.normal),4)+1e-4; side/=dot(side,1); float3 at=p.local*.62;
+                    float most=max(p.paint.r,max(p.paint.g,p.paint.b)),least=min(p.paint.r,min(p.paint.g,p.paint.b)),dyed=smoothstep(.10,.42,(most-least)/(most+.02));
+                    float grain=dot(SCAN(_TimberMap,at.yz)*side.x+SCAN(_TimberMap,at.zx)*side.y+SCAN(_TimberMap,at.yx)*side.z,float3(.3,.59,.11))/.128;
+                    albedo*=lerp(1,clamp(grain,.38,1.55),lerp(.30,.72,dyed)*saturate(1.5-reach/70));
+                }
                 // Layered sandstone on the distant bluffs.
                 if(!inside && !ranch && IsFlat(p.kind) && !earth && up>.3 && p.paint.r>p.paint.b*2.2 && land.r<20 && !(w.x>248 && w.x<388 && w.z>-13 && w.z<67))
                 {

@@ -242,6 +242,14 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 - **Ground.** Real blades of grass, straw on dry land and five kinds of wildflowers in patches. They part around the rancher and change with the seasons. The ranch itself stays dirt until the player plants grass.
 - **Sound.** Birdsong, crickets, cicadas, frogs, owls and far coyotes come from where they are. Boots sound different on dirt, grass, boards, water and snow.
 
+### Real art everywhere
+
+Scanned and modelled art replaces shapes drawn in code, from free libraries where they have good Western pieces and Blender where they don't. Everything stays true to the 1880s and is credited.
+
+- Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world.
+- Next: trees and bushes, then boulders and cliffs.
+- Then: horses, cattle and wildlife; barrels, chairs, tables, lanterns and tools; crops; the buildings themselves; Gus the prospector and Biscuit the dog.
+
 ### Next up, in this order
 
 Agreed on December 30, 2026. One step at a time, each finished before the next.

@@ -43,6 +43,7 @@ namespace DryCreek
             camera=cam;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
+            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
             for(int i=0;i<6;i++)
             {
                 var mat=new Material(shader){hideFlags=HideFlags.DontSave};

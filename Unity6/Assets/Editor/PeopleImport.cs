@@ -12,7 +12,7 @@ sealed class PeopleImport : AssetPostprocessor
     bool Guns => assetPath.StartsWith("Assets/Resources/Guns/");
     bool Motion => assetPath.StartsWith(Folder+"Motion/");
 
-    public override uint GetVersion()=>7;
+    public override uint GetVersion()=>8;
 
     void OnPreprocessModel()
     {
@@ -44,8 +44,11 @@ sealed class PeopleImport : AssetPostprocessor
         m.clipAnimations=clips;
     }
 
+    // Scanned ground, rock and timber. Their bumps are read as plain numbers.
+    bool Surface => assetPath.StartsWith("Assets/Resources/Surfaces/");
     void OnPreprocessTexture()
     {
+        if(Surface) { var s=(TextureImporter)assetImporter; s.sRGBTexture=assetPath.Contains("color"); s.wrapMode=TextureWrapMode.Repeat; s.anisoLevel=8; s.mipmapEnabled=true; s.streamingMipmaps=false; s.textureCompression=TextureImporterCompression.CompressedHQ; return; }
         if(!Mine && !Guns) return;
         var t=(TextureImporter)assetImporter; bool bumps=assetPath.Contains("normal"); t.textureType=bumps?TextureImporterType.NormalMap:TextureImporterType.Default;
         t.maxTextureSize=2048; t.mipmapEnabled=true; t.streamingMipmaps=false; t.anisoLevel=4; t.alphaIsTransparency=assetPath.Contains("opacity") || assetPath.Contains("_hair"); t.textureCompression=TextureImporterCompression.CompressedHQ; t.sRGBTexture=!bumps && !assetPath.Contains("mask");
