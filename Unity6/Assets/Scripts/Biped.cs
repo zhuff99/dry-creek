@@ -202,7 +202,8 @@ namespace DryCreek
                 var delta=hip-target[k];
                 lower=Mathf.Max(lower,delta.y-Mathf.Sqrt(Mathf.Max(.01f,leg*leg-delta.x*delta.x-delta.z*delta.z)));
             }
-            pelvis.localPosition-=Vector3.up*lower;
+            // A back foot that can't quite reach just peels off the ground sooner. The hips only sink for a real drop, as on a slope.
+            pelvis.localPosition-=Vector3.up*Mathf.Max(0,lower-.016f);
             for(int k=0;k<2;k++)
             {
                 var offset=target[k]-pelvis.localPosition-pelvis.localRotation*thigh[k].localPosition;

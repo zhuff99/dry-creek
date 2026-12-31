@@ -258,8 +258,8 @@ namespace DryCreek
                     Change(Place.Ranch,Vector3.zero,Vector3.back);
                     noticeUntil=0; state.minutes=620;
                     float energy=state.energy;
-                    MoveRancher(Vector3.right,.1f,false); float walk=pos.x;
-                    pos=footVelocity=Vector3.zero; MoveRancher(Vector3.right,.1f,true);
+                    MoveRancher(Vector3.right,.5f,false); float walk=pos.x;
+                    pos=footVelocity=Vector3.zero; MoveRancher(Vector3.right,.5f,true);
                     Require(pos.x>walk*1.35f && state.energy==energy,"sprint speed and energy");
                     footVelocity=Vector3.zero; pos=new(3,0,-5.7f);
                     MoveRancher(Vector3.back,.1f,true);
@@ -924,7 +924,7 @@ namespace DryCreek
                 var input=motion>=110 && motion<132?Vector3.left:Vector3.right;
                 MoveRancher(input,dt,run); HorseTick(dt);
                 view.Draw(state,pos,input,true,false,dt,running:sprinting);
-                if(motion==58) Require(view.FreeHands,"free arm swing while sprinting with a tool selected");
+                if(motion==58) Require(view.FreeHands || view.BothHands,"both hands on a long tool, or it is put away, while sprinting");
                 if(motion is 85 or 222) Require(view.jump.height>1.25f,"tucked jump at apex");
                 if(motionPreview ? motion%3==0 : motion is 37 or 58 or 85 or 108 or 116 or 171 or 190 or 222 or 245)
                     ScreenCapture.CaptureScreenshot("motion-"+motion+".png");
@@ -1142,14 +1142,14 @@ namespace DryCreek
                 float dt=1f/fps;
                 pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath;
                 for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,true);
-                require(pos.z< -13.9f && pos.z> -14.5f,"consistent running speed at "+fps+" Hz, "+pos.z);
+                require(pos.z< -13.7f && pos.z> -14.5f,"consistent running speed at "+fps+" Hz, "+pos.z);
                 float z=pos.z;
                 for(int i=0;i<fps/4;i++) MoveRancher(Vector3.zero,dt,false);
-                require(z-pos.z<.48f && footVelocity==Vector3.zero,"braking distance at "+fps+" Hz");
+                require(z-pos.z<.62f && footVelocity==Vector3.zero,"braking distance at "+fps+" Hz");
                 // A second at a jog, then a second at a walk. A sprint still works from either.
                 float Second(bool walk,bool fast) { prefs.walk=walk; pos=new(0,0,-8); footVelocity=Vector3.zero; breath=FullBreath; for(int i=0;i<fps;i++) MoveRancher(TravelInput(1,0),dt,fast); return -8-pos.z; }
                 float jog=Second(false,false),walk=Second(true,false),run=Second(true,true); prefs.walk=false;
-                require(jog>4.1f && jog<4.7f && walk>2.6f && walk<3f && run>5.9f,"jog, walk and sprint at "+fps+" Hz, "+jog+" "+walk+" "+run);
+                require(jog>3.7f && jog<4.3f && walk>1.6f && walk<1.8f && run>5.7f,"jog, walk and sprint at "+fps+" Hz, "+jog+" "+walk+" "+run);
             }
         }
 

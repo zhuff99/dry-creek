@@ -25,7 +25,7 @@ namespace DryCreek
             var look=Townsfolk.Looks[i];
             bool bed=f.asleep,sits=f.seated;
             float style=Mathf.Repeat(i*.618034f+.23f,1);
-            float length=(look.dress?1.36f:1.52f)+style*.15f-.09f*look.age;
+            float length=(look.dress?1.25f:1.33f)+style*.10f-.09f*look.age;
             if(reset)
             {
                 f.clock=i*1.73f; f.step=style; f.turn=f.gesture=f.accent=0;
@@ -77,7 +77,7 @@ namespace DryCreek
                 rig.hand[k].localRotation*=Quaternion.Euler(8*accent,-s*23*accent,s*accent*12);
                 if(f.legs[k].gameObject.activeSelf==sits) f.legs[k].gameObject.SetActive(!sits);
             }
-            if(!sits) rig.Feet(Vector3.back,length/1.62f,0,f.turn*idle,t*.92f,0,!bed && place==Place.Ranch,stride*idle);
+            if(!sits) rig.Feet(Vector3.back,length/1.33f,0,f.turn*idle,t*.92f,0,!bed && place==Place.Ranch,stride*idle);
             f.bent.gameObject.SetActive(sits); f.skirt.gameObject.SetActive(!sits && !bed);
 
             // Glance first, lead the shoulders around a corner, then let the

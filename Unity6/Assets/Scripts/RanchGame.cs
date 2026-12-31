@@ -415,7 +415,7 @@ namespace DryCreek
             Mirror();
         }
 
-        const float JogPace=4.6f,StrollPace=2.9f;
+        const float JogPace=4.2f,StrollPace=1.75f;
         bool sprinting;
         Vector3 footVelocity;
         void MoveRancher(Vector3 move,float dt,bool fast)
@@ -430,7 +430,7 @@ namespace DryCreek
             if(!inside && (footAt-pos).sqrMagnitude>1e-6f) Alight();
             // A slow jog is the usual pace. Rooms and empty lungs slow it to a walk, and Ctrl to a stroll.
             // A walking jump springs forward, so it still carries over a fence.
-            float stroll=prefs.walk?StrollPace:inside || puffed?3.9f:JogPace;
+            float stroll=prefs.walk?StrollPace:inside?2.4f:puffed?3.4f:JogPace;
             float speed=(sprinting?6.5f:careful?3.9f*gun.walk:Jumping?Mathf.Max(4.54f,stroll):stroll)*Wading*(inside?1:Uphill(move));
             // Accelerate the actual motion vector, not just its length. Integrate in
             // short steps so a reversal, a diagonal slide and a stop feel alike at low FPS.
@@ -444,8 +444,8 @@ namespace DryCreek
                 bool reverse=Vector3.Dot(footVelocity,goal)<0;
                 // Commit to a turn faster than a start. Keep the last few
                 // inches of a stop for the planted foot to catch the weight.
-                float rate=view.jump.airborne?(brake?6:15):brake?56:reverse?84:
-                    careful?48:sprinting?57:Mathf.Abs(Vector3.Cross(footVelocity,move).y)>1?53:39;
+                float rate=view.jump.airborne?(brake?6:15):brake?38:reverse?56:
+                    careful?44:sprinting?34:Mathf.Abs(Vector3.Cross(footVelocity,move).y)>1?44:27;
                 footVelocity=Vector3.MoveTowards(footVelocity,goal,step*rate);
                 if(footVelocity.sqrMagnitude<.0001f && brake) continue;
                 Vector3 delta=footVelocity*step;

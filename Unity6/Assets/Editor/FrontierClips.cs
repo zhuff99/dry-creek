@@ -117,6 +117,81 @@ public static class FrontierClips
         Save();
     }
 
+    // ---- Gaits ----
+    // Built the way a person moves instead of from waves. A planted foot stays put on the ground and rolls from heel to
+    // toe, the knee follows from that, and only the leg in the air is posed: thigh and knee angles for each part of the swing.
+    // Everything is in cycles from the moment that foot lands. The legs match the rig: .37 thigh, .33 shin, .11 ankle.
+    const float Thigh=.37f,Shin=.33f,Ankle=.11f,Heel=.055f,Ball=.125f,Tau=2*Mathf.PI;
+    sealed class Gait
+    {
+        public string name; public float seconds,cycle,duty,lead,hips,bob,high;     // High: when the hips are at the top.
+        public float[] pitchAt,pitch,swingAt,thigh,knee;                            // Swing times run 0 to 1 from toe-off to landing.
+        public float width,sway,drop,pelvis,chest,lean,tilt,arm,armSwing,elbow,elbowSwing,late,open;
+        public float Hips(float t) => hips+bob*Mathf.Cos(2*Tau*(t-high));
+    }
+    // A smooth line through the keys, without overshooting between them.
+    static float Through(float[] x,float[] y,float t)
+    {
+        int n=x.Length,i=0; while(i<n-2 && t>x[i+1]) i++;
+        float Slope(int k) => (y[k+1]-y[k])/(x[k+1]-x[k]);
+        float Lean(int k) { if(k==0) return Slope(0); if(k==n-1) return Slope(n-2); float a=Slope(k-1),b=Slope(k); return a*b<=0?0:2*a*b/(a+b); }
+        float h=x[i+1]-x[i],u=(t-x[i])/h,u2=u*u,u3=u2*u;
+        return (2*u3-3*u2+1)*y[i]+(u3-2*u2+u)*h*Lean(i)+(3*u2-2*u3)*y[i+1]+(u3-u2)*h*Lean(i+1);
+    }
+    static float Roll(Gait g,float u) => Through(g.pitchAt,g.pitch,u);
+    static Vector2 Planted(Gait g,float u)
+    {
+        float a=Roll(g,u)*Mathf.Deg2Rad,ground=g.lead-g.cycle*u;
+        if(a>=0) return new(ground-Heel+Heel*Mathf.Cos(a)-Ankle*Mathf.Sin(a),Heel*Mathf.Sin(a)+Ankle*Mathf.Cos(a));
+        // The sole rolls forward from the ball to the tip of the toe as the heel comes up.
+        a=-a; float tip=Mathf.Lerp(Ball,.182f,Mathf.SmoothStep(0,1,a/.75f)); return new(ground+tip-tip*Mathf.Cos(a)+Ankle*Mathf.Sin(a),tip*Mathf.Sin(a)+Ankle*Mathf.Cos(a));
+    }
+    static void Bend(Vector2 foot,float hips,out float thigh,out float knee,out float reach)
+    {
+        float down=hips-foot.y; reach=Mathf.Sqrt(foot.x*foot.x+down*down); float d=Mathf.Min(reach,Thigh+Shin-.0004f);
+        knee=Mathf.PI-Mathf.Acos((Thigh*Thigh+Shin*Shin-d*d)/(2*Thigh*Shin));
+        thigh=Mathf.Atan2(foot.x,down)+Mathf.Acos(Mathf.Clamp((Thigh*Thigh+d*d-Shin*Shin)/(2*Thigh*d),-1,1));
+    }
+    static Vector2 Foot(Gait g,float u)
+    {
+        u=Mathf.Repeat(u,1); if(u<=g.duty) return Planted(g,u);
+        int n=g.swingAt.Length; var x=new float[n+4]; var a=new float[n+4]; var b=new float[n+4];
+        void Set(int i,float at) { float v=Mathf.Repeat(at,1); Bend(Planted(g,v),g.Hips(v),out a[i],out b[i],out _); x[i]=at; }
+        Set(0,g.duty-.03f); Set(1,g.duty); Set(n+2,1); Set(n+3,1.03f);
+        for(int i=0;i<n;i++) { x[i+2]=g.duty+(1-g.duty)*g.swingAt[i]; a[i+2]=g.thigh[i]*Mathf.Deg2Rad; b[i+2]=g.knee[i]*Mathf.Deg2Rad; }
+        float t=Through(x,a,u),k=Through(x,b,u); return new(Thigh*Mathf.Sin(t)+Shin*Mathf.Sin(t-k),g.Hips(u)-Thigh*Mathf.Cos(t)-Shin*Mathf.Cos(t-k));
+    }
+    static void Bake(Gait g)
+    {
+        const int count=36; Begin(g.name,g.seconds,true); var at=new float[count+1]; for(int i=0;i<=count;i++) at[i]=i/(float)count;
+        void Track(string path,Func<float,Vector3> key,bool position=false) => Keys(path,at,Array.ConvertAll(at,t=>key(t)),position);
+        // Right foot lands at 0. Each side of the body carries the weight in turn.
+        float mid=g.duty*.5f; float Side(float t) => Mathf.Cos(Tau*(t-mid)); float Wind(float t,float lag) => Mathf.Cos(Tau*(t-lag)); float Beat(float t) => Mathf.Cos(2*Tau*(t-mid*.7f));
+        Track(H,t=>new(-Side(t)*g.sway,g.Hips(t),0),true);
+        // The hip on the free side sinks, and the ribs lean back over the standing leg.
+        Track(H,t=>new(-g.lean*.28f,-Wind(t,.03f)*g.pelvis,-Side(t)*g.drop));
+        Track(S,t=>new(-g.lean*.40f-Beat(t-.04f)*g.tilt,Wind(t,.05f)*(g.pelvis+g.chest*.42f),Side(t-.03f)*g.drop*.80f));
+        Track(C,t=>new(-g.lean*.32f-Beat(t-.08f)*g.tilt*.6f,Wind(t,.08f)*g.chest*.58f,Side(t-.05f)*g.drop*.62f));
+        // Eyes stay on the horizon.
+        Track(N,t=>new(g.lean*.90f+Beat(t-.05f)*g.tilt*1.35f,-Wind(t,.06f)*g.chest*.92f,-Side(t-.04f)*g.drop*.40f));
+        for(int k=0;k<2;k++)
+        {
+            int sign=2*k-1; string side=k==0?".R":".L",arm=C+"/UpperArm"+side,elbow=arm+"/Forearm"+side; float half=k*.5f;
+            // Arms swing against the legs and trail the shoulders a little. The elbow opens at the back and closes in front.
+            float Swing(float t,float lag) => -Mathf.Cos(Tau*(t+half-g.late-lag));
+            Track(arm,t=>new(g.arm+g.armSwing*Swing(t,0),-sign*(3+g.open*.4f*(1+Swing(t,.03f))),sign*(g.open-1.5f*Swing(t,0))));
+            Track(elbow,t=>new(g.elbow+g.elbowSwing*Swing(t,.055f),-sign*(4+g.open*.9f*(1+Swing(t,.05f))),0));
+            Track(elbow+"/Hand"+side,t=>new(-4*Swing(t,.11f),sign*4,0));
+            string foot="AnkleGoal"+side;
+            Track(foot,t=>{ var f=Foot(g,t+half); return new(sign*g.width,f.y,-f.x); },true);
+            Track(foot,t=>new(Roll(g,Mathf.Repeat(t+half,1)),-sign*5,0));
+        }
+        float far=0,most=0,least=9,toe=9;
+        for(int i=0;i<200;i++) { float u=i/200f; var f=Foot(g,u); Bend(f,g.Hips(u),out _,out float knee,out float reach); if(u<=g.duty) { far=Mathf.Max(far,reach); least=Mathf.Min(least,knee); } most=Mathf.Max(most,knee); if(u>g.duty+.04f && u<.96f) { float a=Roll(g,u)*Mathf.Deg2Rad; toe=Mathf.Min(toe,f.y-Ankle*Mathf.Cos(a)+.17f*Mathf.Sin(a)); } }
+        Debug.Log($"GAIT {g.name}: reach {far:0.000} of .700, knee {least*Mathf.Rad2Deg:0} standing to {most*Mathf.Rad2Deg:0} in the swing, toe clears by {toe*100:0.0} cm");
+        Save();
+    }
+
     // A separate upper body performance. The first and last frames of
     // Fire match Aim, so recoil recovers without a pop at the cut.
     static void Arms(string name,float seconds,float[] t,Vector3[] chest,Vector3[] head,
@@ -134,17 +209,23 @@ public static class FrontierClips
         Save();
     }
     [MenuItem("Dry Creek/Rebuild original animation clips")]
-    public static void Bake()
+    public static void Rebuild()
     {
         Directory.CreateDirectory(Dir); AssetDatabase.Refresh();
         Travel("Idle",3.7f,0,0,new[]{-.023f,-.018f,-.015f,-.017f,-.022f,-.024f,-.025f,-.024f},
             .013f,2,2,new float[]{1,2,3,4,4,3,2,1},new float[]{12,11,10,11,13,14,14,13},0,0);
-        Travel("Walk",.77f,1.62f,.35f,new[]{-.058f,-.062f,-.022f,-.038f},
-            .032f,9,4,new float[]{-26,-32,-19,0,18,22,14,-6},new float[]{11,14,19,23,27,22,17,12},.132f,36);
-        Travel("Jog",.57f,2.30f,.25f,new[]{-.039f,-.093f,-.043f,.006f},
-            .022f,12,9,new float[]{-36,-49,-35,-7,16,24,10,-9},new float[]{29,34,43,55,61,56,41,32},.226f,53);
-        Travel("Sprint",.48f,3.04f,.20f,new[]{-.042f,-.106f,.005f,.048f},
-            .016f,16,16,new float[]{-52,-65,-44,-4,28,32,14,-15},new float[]{42,50,67,78,84,72,52,42},.35f,68);
+        Bake(new Gait{name="Walk",seconds=.80f,cycle=1.33f,duty=.60f,lead=.318f,hips=.776f,bob=.0155f,high=.31f,width=.082f,
+            pitchAt=new[]{0,.07f,.12f,.30f,.42f,.52f,.60f,.67f,.76f,.86f,.94f,1},pitch=new float[]{18,3,0,0,-7,-27,-57,-55,-20,8,19,18},
+            swingAt=new[]{.22f,.47f,.72f,.90f},thigh=new float[]{8,25,28,25},knee=new float[]{61,54,22,5},
+            sway=.020f,drop=3.4f,pelvis=5,chest=9,lean=3.5f,tilt=.8f,arm=-3,armSwing=19,elbow=17,elbowSwing=8,late=.05f,open=7});
+        Bake(new Gait{name="Jog",seconds=.66f,cycle=2.80f,duty=.26f,lead=.232f,hips=.757f,bob=.017f,high=.385f,width=.050f,
+            pitchAt=new[]{0,.035f,.06f,.12f,.18f,.26f,.36f,.52f,.68f,.82f,.93f,1},pitch=new float[]{6,1,0,0,-14,-50,-76,-74,-42,-8,7,6},
+            swingAt=new[]{.18f,.40f,.60f,.78f,.92f},thigh=new float[]{-19,8,35,44,37},knee=new float[]{58,92,86,53,25},
+            sway=.012f,drop=4.2f,pelvis=6,chest=15,lean=9,tilt=1.3f,arm=-12,armSwing=29,elbow=84,elbowSwing=13,late=.045f,open=9});
+        Bake(new Gait{name="Sprint",seconds=.57f,cycle=3.70f,duty=.20f,lead=.222f,hips=.752f,bob=.019f,high=.355f,width=.036f,
+            pitchAt=new[]{0,.03f,.10f,.14f,.20f,.32f,.50f,.68f,.84f,.94f,1},pitch=new float[]{1,0,0,-13,-52,-88,-84,-46,-10,2,1},
+            swingAt=new[]{.18f,.40f,.60f,.78f,.92f},thigh=new float[]{-20,15,53,62,46},knee=new float[]{66,112,106,66,31},
+            sway=.008f,drop=4.6f,pelvis=8,chest=20,lean=16,tilt=1.6f,arm=-8,armSwing=44,elbow=88,elbowSwing=20,late=.04f,open=7});
         Travel("Strafe",.66f,1.13f,.39f,new[]{-.102f,-.119f,-.089f,-.083f},
             .026f,4,7,new float[]{-10,-14,-11,-4,7,10,8,2},new float[]{23,22,24,27,29,28,27,25},.096f,19);
 

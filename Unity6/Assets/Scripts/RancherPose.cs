@@ -111,15 +111,18 @@ namespace DryCreek
             float covered=travel.magnitude;
             float pace=dt>0 && moving && !riding && covered<1?covered/dt:0;
             float effort=Mathf.Clamp01(pace/6.5f);
-            brakeLean=Toward(brakeLean,Mathf.Clamp((effort-drive)*14,-8,7),20,dt);
-            drive=Toward(drive,effort,8,dt);
+            // Weight comes on and goes off more slowly than the feet do: into a start, and back on the heels in a stop.
+            brakeLean=Toward(brakeLean,Mathf.Clamp((effort-drive)*17,-9,8),14,dt);
+            drive=Toward(drive,effort,effort>drive?9:7,dt);
             braceWeight=Toward(braceWeight,aiming && braced?1:0,12,dt);
-            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*9);
+            // Set off on the same foot, already swinging, and settle over a moment at the end.
+            if(gait<.02f && pace>0) phase=.60f;
+            float going=Mathf.Clamp01(pace/1.35f); gait=Mathf.MoveTowards(gait,going,dt*(going>gait?8:4.6f));
             stride=Toward(stride,Mathf.InverseLerp(3.05f,6.5f,pace),12,dt);
             if(pace>0) motion=Vector3.Lerp(motion,player.InverseTransformDirection(travel.normalized),1-Mathf.Exp(-25*dt));
-            float blend=Smooth(gait),jog=Mathf.InverseLerp(2.95f,4.55f,drive*6.5f),run=Mathf.InverseLerp(4.55f,6.5f,drive*6.5f);
+            float blend=Smooth(gait),jog=Smooth(Mathf.InverseLerp(1.85f,3.5f,drive*6.5f)),run=Mathf.InverseLerp(4.35f,6.4f,drive*6.5f);
             float strafe=aiming?Mathf.Clamp01(Mathf.Abs(motion.x)+Mathf.Max(0,motion.z)*.45f):0;
-            float length=Mathf.Lerp(Mathf.Lerp(1.62f,Mathf.Lerp(2.30f,3.04f,run),jog),1.13f,strafe);
+            float length=Mathf.Lerp(Mathf.Lerp(1.33f,Mathf.Lerp(2.80f,3.70f,run),jog),1.13f,strafe);
             if(pace>0 && !jump.airborne) phase=Mathf.Repeat(phase+covered/length,1);
             idleClock+=dt; hitTime+=dt;
 
@@ -135,7 +138,7 @@ namespace DryCreek
             loadWait-=dt;
             loading=Mathf.MoveTowards(loading,loadWait>0 && gunShown?1:0,dt*6);
             float load=Smooth(loading)*ready;
-            bool putAway=!gunShown && !gunOut && !riding && carrying && workLeft<=0 &&
+            bool putAway=!gunShown && !gunOut && !riding && carrying && !longTool && workLeft<=0 &&
                 (running || jump.airborne || talkBlend>.25f);
             stow=dt<=0 || gunShown || workLeft>0?0:Mathf.MoveTowards(stow,putAway?1:0,dt*8);
             equipment.enabled=stow<.55f;
@@ -169,7 +172,7 @@ namespace DryCreek
                 var hips=skeleton.pelvis; var spine=skeleton.spine; var chest=skeleton.chest;
                 var hurt=skeleton.HurtWeight;
                 float free=(1-raise)*(1-work.weight)*(1-air);
-                float bank=turn*(4+stride*10)*free;
+                float bank=turn*(3+stride*8)*free;
                 float lean=-brakeLean*free-9*air-14*jump.crouch+work.lean-4*braceWeight;
                 hips.localPosition-=Vector3.up*(jump.crouch*.125f+work.sink+.053f*braceWeight+.058f*hurt);
                 spine.localRotation*=Quaternion.Euler(lean,turn*12*(1-raise)+work.twist,bank+hitSide*hurt*11);
@@ -201,9 +204,10 @@ namespace DryCreek
                         else if(carrying)
                         {
                             var rest=Quaternion.Euler(10-27*Mathf.Sin(stow*Mathf.PI),0,-10);
-                            float carryWeight=(1-hurt)*(1-Smooth(stow));
-                            arm=Quaternion.Slerp(arm,rest,carryWeight*.82f);
-                            curl=Quaternion.Slerp(curl,Quaternion.Euler(12,0,0),carryWeight*.85f);
+                            // Only as much as the weight in the hand holds the arm still.
+                            float carryWeight=(1-hurt)*(1-Smooth(stow))*(carried==Tool.Water?.9f:Mathf.Lerp(.85f,.45f,blend));
+                            arm=Quaternion.Slerp(arm,rest,carryWeight);
+                            curl=Quaternion.Slerp(curl,Quaternion.Euler(12,0,0),carryWeight);
                         }
                         arm=Quaternion.Slerp(Quaternion.Euler(-21,0,-9),arm,ready);
                         curl=Quaternion.Slerp(Quaternion.Euler(9,0,0),curl,ready);
@@ -225,7 +229,8 @@ namespace DryCreek
                     held.rotation=Quaternion.Slerp(held.rotation,sight,raise*(1-load)*(1-hurt));
                     SupportGun(Mathf.Max(braceWeight*raise,load)*(1-hurt),load);
                 }
-                if(!gunShown && carrying)
+                if(!gunShown && longTool) Haul(blend,work,hurt,ready);
+                else if(!gunShown && carrying)
                 {
                     // Keep a heavy implement level as the arm swings. The wrist
                     // controls the blade or spout independently on the work stroke.
@@ -245,20 +250,52 @@ namespace DryCreek
         void SupportGun(float weight,float load)
         {
             if(weight<.001f) return;
-            var a=arms[1]; var b=elbows[1];
-            var grip=skeleton.hand[0].position+held.rotation*Vector3.Lerp(
-                new(.048f,-.026f,.043f),new(.049f,.067f,-.067f),load);
+            Reach(1,skeleton.hand[0].position+held.rotation*Vector3.Lerp(
+                new(.048f,-.026f,.043f),new(.049f,.067f,-.067f),load),player.right*.49f-Vector3.up,weight);
+        }
+        // Bends one arm so the hand lands on a point, with the elbow falling the way of the hint.
+        void Reach(int k,Vector3 grip,Vector3 hint,float weight)
+        {
+            if(weight<.001f) return;
+            var a=arms[k]; var b=elbows[k];
             var delta=grip-a.position;
             const float upper=Figures.Reach,lower=Figures.GripY;
             float d=Mathf.Clamp(delta.magnitude,.05f,upper+lower-.001f);
             var axis=delta.normalized;
-            var pole=Vector3.ProjectOnPlane(player.right*.49f-Vector3.up,axis).normalized;
+            var pole=Vector3.ProjectOnPlane(hint,axis).normalized;
             float along=(upper*upper-lower*lower+d*d)/(2*d);
             var bend=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));
             var aim=Quaternion.FromToRotation(-a.up,bend)*a.rotation;
             var wrist=Quaternion.FromToRotation(aim*b.localRotation*Vector3.down,axis*d-bend)*aim*b.localRotation;
             a.rotation=Quaternion.Slerp(a.rotation,aim,weight);
             b.rotation=Quaternion.Slerp(b.rotation,wrist,weight);
+        }
+
+        // Anything with a long handle is carried across the body and swung with both hands on it.
+        bool longTool => carried is Tool.Hoe or Tool.Axe or Tool.Pick or Tool.Scythe;
+        internal bool BothHands => longTool && equipment.enabled && (skeleton.hand[1].position-held.TransformPoint(new Vector3(0,0,-hold))).sqrMagnitude<.0025f;
+        float hold=.33f;
+        void Haul(float going,WorkPose work,float hurt,float ready)
+        {
+            var chest=skeleton.chest; float beat=2*Mathf.PI*phase;
+            // Low across the thighs at rest, and up in front of the ribs on the move, riding with the shoulders.
+            Vector3 near=Vector3.Lerp(new(-.215f,.815f,-.175f),new(-.185f,.905f,-.215f),going),far=Vector3.Lerp(new(.105f,.905f,-.265f),new(.105f,1.075f,-.285f),going);
+            var frame=Quaternion.Slerp(player.rotation,chest.rotation,.62f); var line=far-near;
+            var rest=frame*Quaternion.LookRotation(-line,Vector3.up)*Quaternion.Euler(Mathf.Sin(beat-.6f)*3.2f*going,Mathf.Cos(beat-.5f)*2.4f*going,0);
+            var at=chest.position+frame*(near-Vector3.up*1.115f)+Vector3.up*(Mathf.Cos(2*beat-1.1f)*.007f*going);
+            var stroke=player.rotation*work.tool; var strike=player.position+player.rotation*work.grip;
+            hold=Mathf.Lerp(.33f,work.apart,work.weight);
+            var turned=Quaternion.Slerp(rest,stroke,work.weight); var grip=Vector3.Lerp(at,strike,work.weight);
+            // The front hand slides along the handle to stay in reach. Failing that, the tool is drawn in toward the body.
+            const float span=Figures.Reach+Figures.GripY-.006f;
+            Vector3 along=turned*Vector3.back,other=arms[1].position; float near1=Vector3.Dot(other-grip,along),off=(other-grip-along*near1).magnitude;
+            float slack=Mathf.Sqrt(Mathf.Max(0,span*span-off*off));
+            hold=Mathf.Max(.11f,Mathf.Min(hold,near1+slack));
+            var front=grip+along*hold; float past=Vector3.Distance(front,other)-span;
+            if(past>0) grip+=(other-front).normalized*past;
+            Reach(0,grip,-player.right*.62f-Vector3.up+player.forward*.45f,ready);
+            held.rotation=turned;
+            Reach(1,held.TransformPoint(new Vector3(0,0,-hold)),player.right*.75f-Vector3.up+player.forward*.25f,(1-hurt)*ready);
         }
 
         // Mounted arms use the reins as their resting pose.
