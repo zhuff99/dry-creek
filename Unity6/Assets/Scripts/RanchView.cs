@@ -309,13 +309,14 @@ namespace DryCreek
             hitSide=Mathf.Sign(Vector3.Dot(player.right,source));
         }
 
+        // Over the shoulder the crosshair says it all. The boxes are for the overhead view, where the pointer picks tiles.
         public void Selection(List<Plot> plan)
         {
             pasturePreview.gameObject.SetActive(false);
             foreach(var g in ghost) if(g && g.gameObject.activeSelf) g.gameObject.SetActive(false);
             for(int i=0;i<3;i++)
             {
-                bool visible=plan!=null && i<plan.Count;
+                bool visible=!Following && (plan!=null && i<plan.Count);
                 highlights[i].gameObject.SetActive(visible);
                 if(visible) highlights[i].position=Spot(plan[i]);
             }
