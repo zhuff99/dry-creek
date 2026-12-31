@@ -16,7 +16,7 @@ namespace DryCreek
         Vector3 mark,shotLine;
         readonly float[] toppled=new float[Wild];
 
-        Vector3 Barrel => pos+Vector3.up*(Country.Ground(pos.x,pos.z)+view.jump.height+.97f+view.SaddleLift*.98f);
+        Vector3 Barrel => pos+Vector3.up*(Country.Ground(pos.x,pos.z)+view.jump.height+1.276f+view.SaddleLift*.72f);
 
         void SettleAim(float dt,bool walking)
         {

@@ -12,19 +12,19 @@ namespace DryCreek
 
         // In the order of Tool, starting at the trail hat.
         public static readonly Garment[] All={
-            new(Tool.TrailHat,Worn.Hat,0xcf9c58,40,"Sweat-stained, and shaped to your head.",Townsfolk.Hat.Rancher),
+            new(Tool.TrailHat,Worn.Hat,0x966b44,40,"Sweat-stained, and shaped to your head.",Townsfolk.Hat.Rancher),
             new(Tool.BlackHat,Worn.Hat,0x3a3236,60,"Beaver felt. People step aside for it.",Townsfolk.Hat.Rancher),
             new(Tool.FlatHat,Worn.Hat,0x7d7468,50,"A flat crown and a level brim, for level heads.",Townsfolk.Hat.Flat),
             new(Tool.Bowler,Worn.Hat,0x5a3f30,45,"Stays on at a gallop, they say.",Townsfolk.Hat.Bowler),
             new(Tool.StrawHat,Worn.Hat,0xd9bb6a,18,"Cool, light, and the hens like it.",Townsfolk.Hat.Straw),
-            new(Tool.RedScarf,Worn.Scarf,0xc9402a,10,"Keeps the dust out."),
+            new(Tool.RedScarf,Worn.Scarf,0x923f2f,10,"Keeps the dust out."),
             new(Tool.BlueScarf,Worn.Scarf,0x35588a,10,"Indigo cotton, washed soft."),
             new(Tool.GoldScarf,Worn.Scarf,0xd39a34,14,"You can be found in a dust storm."),
-            new(Tool.WorkShirt,Worn.Shirt,0x2f7f86,24,"Mended twice at the elbow."),
+            new(Tool.WorkShirt,Worn.Shirt,0x586969,24,"Mended twice at the elbow."),
             new(Tool.LinenShirt,Worn.Shirt,0xe9e0cc,30,"For church, or for getting beans on."),
             new(Tool.FlannelShirt,Worn.Shirt,0x9c3a30,28,"Warm red flannel, double stitched."),
             new(Tool.GreyShirt,Worn.Shirt,0x7f8a8e,22,"Hides the trail better than most."),
-            new(Tool.LeatherVest,Worn.Vest,0x7d4a2b,45,"Good hide, with two small pockets."),
+            new(Tool.LeatherVest,Worn.Vest,0x634332,45,"Good hide, with two small pockets."),
             new(Tool.BlackVest,Worn.Vest,0x35303a,40,"Black wool with brass buttons."),
             new(Tool.SackCoat,Worn.Vest,0x6f5741,75,"Brown wool, cut square. Respectable.",wear:Wear.Sack),
             new(Tool.Duster,Worn.Vest,0xb39a72,110,"Oiled canvas down to the knee.",wear:Wear.Frock),

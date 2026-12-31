@@ -218,7 +218,7 @@ namespace DryCreek
                 case 123: view.Selection(null); building=true; break;
                 case 124: ScreenCapture.CaptureScreenshot("plans.png"); break;
                 case 125: building=false; backpack=true; break;
-                case 126: ScreenCapture.CaptureScreenshot("pack.png"); break;
+                case 126: Mirror(); ScreenCapture.CaptureScreenshot("pack.png"); break;
                 case 128:
                     ClosePanels();
                     Require(life[3]>0 && (animals[3].position-cabin).magnitude>=12,"safe snake spawn");
@@ -782,7 +782,7 @@ namespace DryCreek
                     BuyDish(0); BuyDish(3);
                     Require(state.hunger==70 && state.thirst==37 && state.cash==115,"saloon prices and servings");
                     ClosePanels(); backpack=true; break;
-                case 912: ScreenCapture.CaptureScreenshot("trail-pack.png"); break;
+                case 912: Mirror(); ScreenCapture.CaptureScreenshot("trail-pack.png"); break;
                 case 913:
                     EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Lunch));
                     EatFromPack(Array.FindIndex(state.bag,s=>s.item==Tool.Lemonade));
@@ -901,7 +901,7 @@ namespace DryCreek
                 else if(page<Spreads.Length && (frame-firstSpread)%4==0) { spread_=page; flipAt=-9; }
                 else if(page<Spreads.Length && (frame-firstSpread)%4==2) ScreenCapture.CaptureScreenshot("guide-"+page.ToString("00")+".png");
             }
-            if(motion>882) { CheckWeather(motion-882,Require); return; }
+            if(motion>984) { CheckWeather(motion-984,Require); return; }
             if(motion>744) { CheckDraw(motion-745,Require); return; }
             if(motion>504) { CheckStreet(motion-505,Require); return; }
             if(motion>264)
@@ -924,6 +924,7 @@ namespace DryCreek
                 var input=motion>=110 && motion<132?Vector3.left:Vector3.right;
                 MoveRancher(input,dt,run); HorseTick(dt);
                 view.Draw(state,pos,input,true,false,dt,running:sprinting);
+                if(motion==58) Require(view.FreeHands,"free arm swing while sprinting with a tool selected");
                 if(motion is 85 or 222) Require(view.jump.height>1.25f,"tucked jump at apex");
                 if(motionPreview ? motion%3==0 : motion is 37 or 58 or 85 or 108 or 116 or 171 or 190 or 222 or 245)
                     ScreenCapture.CaptureScreenshot("motion-"+motion+".png");
@@ -1016,10 +1017,14 @@ namespace DryCreek
                 reload=cooldown=0; spread=gun.snap; noticeUntil=bannerUntil=0;
                 armed=true; view.Equip(tool,true);
             }
-            aiming=frame>=14;
-            MoveRancher(Vector3.zero,dt,frame>=42 && frame<95);
+            aiming=frame>=14 && frame<202;
+            if(frame==130) view.SwapShoulder();
+            if(frame==139) view.Reload(.38f);
+            if(frame==205) view.Hit(Vector3.forward);
+            var move=frame>=145 && frame<202?Vector3.back:Vector3.zero;
+            MoveRancher(move,dt,frame>=42 && frame<95);
             view.Track(pos,aiming,false,dt);
-            SettleAim(dt,false);
+            SettleAim(dt,move!=Vector3.zero);
             if(aiming) Aim();
             if(frame==63)
             {
@@ -1032,12 +1037,19 @@ namespace DryCreek
                 view.SwapShoulder(Vector3.Dot(mark-pos,view.Forward));
             }
             if(frame==125) require(Mathf.Abs(cam.WorldToViewportPoint(swapMark).x-.5f)<.025f,"shoulder swap keeps the sighted point near center");
-            view.Draw(state,pos,face,false,aiming,dt);
-            if(motionPreview?frame%3==0:frame is 63 or 120) ScreenCapture.CaptureScreenshot("shooting-"+frame+".png");
-            if(frame==137)
+            view.Draw(state,pos,face,move!=Vector3.zero,aiming,dt);
+            var rig=view.PlayerRig;
+            if(frame==60) require(rig.Bound && rig.ChestWeight>.98f,"animated pelvis, hands, weighted torso and aimed upper body");
+            if(frame==61) require(Vector3.Distance(rig.hand[0].position,rig.hand[1].position)<.155f,"support hand meets the revolver grip");
+            if(frame==66) require(rig.RecoilWeight>.9f,"firing plays the recoil clip");
+            if(frame==157) require(rig.LoadWeight>.9f && !view.GunReady,"reload animation while sidestepping");
+            if(frame==210) require(rig.HurtWeight>.9f,"hit reaction on the upper body");
+            if(frame==237) require(rig.ChestWeight<.01f && rig.Bound,"release the upper body after recovery");
+            if(motionPreview?frame%3==0:frame is 63 or 120 or 157 or 210) ScreenCapture.CaptureScreenshot("shooting-"+frame+".png");
+            if(frame==239)
             {
                 require(state.loaded==5,"one round spent during shoulder change");
-                view.SwapShoulder(); state.testSky=Sky.Auto;
+                state.testSky=Sky.Auto;
                 armed=aiming=false; cooldown=0; view.Equip(tool,false);
             }
         }

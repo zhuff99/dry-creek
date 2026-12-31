@@ -13,6 +13,9 @@ static class StateChecks
         Check(Sound(Townsfolk.DogBody()) && Sound(Townsfolk.DogLeg()),"Model of the dog");
         var looks=new List<(string name,Look look)>(); for(int i=0;i<Townsfolk.All.Length;i++) if(!Townsfolk.All[i].dog) looks.Add((Townsfolk.All[i].name,Townsfolk.Looks[i]));
         looks.Add(("the rancher",Figures.Rancher)); looks.Add(("Gus",Figures.Gus));
+        Check(Math.Abs(Figures.Waist-Figures.Upper-Figures.Lower-.11f)<.001f,"standing skeleton reaches the boot sole");
+        Check(Math.Abs(Figures.Shoulder-Figures.Reach-Figures.GripY-.676f)<.001f,"hand socket follows the extended arm");
+        Check(Figures.HeadWidth(Figures.Rancher)<.55f && Figures.HeadHeight(Figures.Rancher)<.65f,"adult head proportions");
         var wrong=new string[looks.Count];
         System.Threading.Tasks.Parallel.For(0,looks.Count,i=>
         {
@@ -21,6 +24,7 @@ static class StateChecks
             foreach(var part in parts) if(!Sound(part) || part.points.Count<200) wrong[i]="a part of "+looks[i].name;
             var skirt=Figures.Skirt(k); if((k.dress || k.apron!=0) && skirt.points.Count<200 || skirt.points.Count>0 && !Sound(skirt)) wrong[i]="the skirt of "+looks[i].name;
             var whole=Figures.Whole(k); float low=9,high=0; foreach(var q in whole.points) { low=Math.Min(low,q.Y); high=Math.Max(high,q.Y); }
+            if(!Sound(whole)) wrong[i]=looks[i].name+" fitted to the skeleton";
             if(Math.Abs(low)>.025f || high<1.5f || high>1.95f) wrong[i]=looks[i].name+" standing on the ground, "+low+" to "+high;
             if(whole.colors.Count>46000) wrong[i]=looks[i].name+" in "+whole.colors.Count+" triangles";
         });

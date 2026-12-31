@@ -90,14 +90,14 @@ namespace DryCreek
             // Looking steeply up is only for aiming. Ease back once the arm drops.
             if(!aiming && pitch<-15) pitch=Mathf.Min(-15,pitch+dt*70);
             camera.fieldOfView=54+runBlend*4-focusBlend*14-talkBlend*12-steadyBlend*5;
-            float high=1.34f+lift*.82f+jump.height*(jump.airborne || riding?.72f:1)+focusBlend*.06f;
+            float high=1.45f+lift*.73f+jump.height*(jump.airborne || riding?.72f:1)+focusBlend*.06f;
             var target=pos+lead+Vector3.up*(Level(pos)+high);
             if(speaker.HasValue)
             {
                 var gap=speaker.Value-pos; gap.y=0;
                 yaw=Mathf.LerpAngle(yaw,Mathf.Atan2(gap.x,gap.z)*Mathf.Rad2Deg+talkSide*34,Blend(4)); pitch=Mathf.Lerp(pitch,6,Blend(4));
                 // Low, so both of you stand clear of the words.
-                target=Vector3.Lerp(target,pos+gap*.5f+Vector3.up*(Level(pos)+.86f),talkBlend);
+                target=Vector3.Lerp(target,pos+gap*.5f+Vector3.up*(Level(pos)+1.14f),talkBlend);
             }
             // Follow horizontal travel tightly. Smooth the height separately over boardwalks and hills.
             float vertical=Mathf.Lerp(center.y,target.y,Blend(jump.airborne?9:13));

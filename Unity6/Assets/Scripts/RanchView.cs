@@ -24,6 +24,7 @@ namespace DryCreek
         bool sightGap;
         readonly Renderer[] avatar;
         readonly Figure cowboy;
+        readonly Biped skeleton;
         float pulse;
         readonly RanchState ranch;
         readonly Vector4[] lanterns=new Vector4[16];
@@ -88,7 +89,8 @@ namespace DryCreek
             cowboy=Assemble(player,state.worn);
             body=cowboy.part[Trunk]; head=cowboy.part[Face]; lids=cowboy.part[Lashes]; sheathed=cowboy.part[Sheath];
             for(int i=0;i<2;i++) { arms[i]=cowboy.part[Sleeve+i]; elbows[i]=cowboy.part[Forearm+i]; legs[i]=cowboy.part[Thigh+i]; knees[i]=cowboy.part[Shin+i]; boots[i]=cowboy.part[Foot+i]; }
-            held=Make("In hand",FarmModels.Held(Tool.Hoe,false),new(0,-.21f,0),elbows[0]);
+            skeleton=new Biped(player,body,head,arms,elbows,legs,knees,boots,true);
+            held=Make("In hand",FarmModels.Held(Tool.Hoe,false),Vector3.zero,skeleton.hand[0]);
             CreateSidearm();
             avatar=player.GetComponentsInChildren<Renderer>(true);
             for(int i=0;i<ghost.Length;i++)
@@ -301,7 +303,11 @@ namespace DryCreek
             preview.GetComponent<MeshRenderer>().sharedMaterial=materials[valid?3:4];
         }
 
-        public void Hit() => pulse=.31f;
+        public void Hit(Vector3 source)
+        {
+            pulse=.31f; hitTime=0;
+            hitSide=Mathf.Sign(Vector3.Dot(player.right,source));
+        }
 
         public void Selection(List<Plot> plan)
         {
@@ -445,6 +451,8 @@ namespace DryCreek
                 if(Application.isPlaying) UnityEngine.Object.Destroy(obj);
                 else UnityEngine.Object.DestroyImmediate(obj);
             }
+            skeleton.Dispose();
+            foreach(var person in folk) person?.rig?.Dispose();
             DropMirror(); if(root) Release(root.gameObject);
             foreach(var mesh in meshes) Release(mesh);
             foreach(var mat in materials) Release(mat);

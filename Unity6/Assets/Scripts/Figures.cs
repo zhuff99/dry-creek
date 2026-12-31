@@ -38,7 +38,41 @@ namespace DryCreek
         static Model New(Look k) { Clay.Grain=k.grain; return new(){round=true}; }
 
         // ---- Head ----
-        // Faces are drawn simply on a round head: dark eyes, a soft nose, brows and a smile. Real eyeballs and lips look wrong on a toy.
+        // The same cut of clothing is used for individual inventory items
+        // and for a dressed figure. Fit it to the skeleton only at assembly.
+        public const float Waist=.81f,Shoulder=1.252f,HeadJoint=1.45f,Upper=.37f,Lower=.33f,Reach=.30f,GripY=.276f;
+        public static float HeadWidth(Look k) => k.child?.61f:.485f;
+        public static float HeadHeight(Look k) => k.child?.70f:.602f;
+        public static Model Tailor(Model m,float x,float y,float z,float oy=0)
+        {
+            for(int i=0;i<m.points.Count;i++)
+            {
+                var p=m.points[i]; var n=m.normals[i];
+                m.points[i]=P(x*p.X,y*p.Y+oy,z*p.Z);
+                if(n!=V.Zero) m.normals[i]=V.Normalize(P(n.X/x,n.Y/y,n.Z/z));
+            }
+            // Retain some facets on the broad planes of cloth and leather.
+            for(int i=0;i<m.points.Count;i+=3)
+            {
+                var n=V.Cross(m.points[i+1]-m.points[i],m.points[i+2]-m.points[i]);
+                if(n.LengthSquared()<1e-15f) continue;
+                n=V.Normalize(n);
+                for(int j=i;j<i+3;j++)
+                {
+                    var a=m.normals[j]; if(a==V.Zero) continue;
+                    m.normals[j]=V.Normalize(V.Lerp(a,V.Dot(a,n)<0?-n:n,.46f));
+                }
+            }
+            return m;
+        }
+        public static Model Coat(Model m) => Tailor(m,1,1.35f,.94f,Waist-Hip*1.35f);
+        public static Model SleeveModel(Look k,int s,int part,bool loose=false) =>
+            Tailor(Arm(k,s,part,loose),.96f,part==1?Reach/-Elbow:GripY/-Hand,.96f);
+        public static Model LegModel(Look k,int s,int part) =>
+            part==3?Leg(k,s,part):Tailor(Leg(k,s,part),.97f,part==1?Upper/-Knee:Lower/-Ankle,.97f);
+        public static Model SkullModel(Look k,Model m) => Tailor(m,HeadWidth(k),HeadHeight(k),HeadWidth(k)*1.12f);
+        // Eye sockets and the bridge of the nose give the face a profile
+        // even in the long shadows on the street.
         const float EyeX=.080f,EyeY=1.262f;
         static bool Soft(Look k) => k.woman || k.child;
         static Clay Skull(Look k)
@@ -48,9 +82,12 @@ namespace DryCreek
             // Full cheeks and one round chin. Men are a little squarer.
             c.Egg(0,1.208f,-.036f,soft?.186f:.190f,soft?.132f:.140f,soft?.184f:.186f,.10f);
             if(!soft) c.Eggs(.070f,1.128f,-.082f,.070f,.050f,.078f,.09f);
-            c.Bone(P(0,.965f,.022f),P(0,1.140f,.020f),soft?.060f:.070f,soft?.076f:.086f,.04f);
+            c.Bone(P(0,.860f,.022f),P(0,1.140f,.020f),soft?.109f:.125f,soft?.086f:.106f,.04f);
             float n=k.child?.70f:k.woman?.78f:1;
-            c.Egg(0,1.222f,-.226f,.031f*n,.025f*n,.032f*n,.022f);
+            c.Bone(P(0,1.319f,-.202f),P(0,1.220f,-.246f),.027f*n,.031f*n,.018f);
+            c.Egg(0,1.214f,-.247f,.031f*n,.022f*n,.028f*n,.014f);
+            c.Eggs(.075f,1.312f,-.184f,.062f,.025f,.026f,.025f);
+            c.Eggs(.022f,1.206f,-.230f,.016f,.014f,.022f,.014f);
             c.Eggs(.234f,1.262f,.004f,.026f,.050f,.036f,.020f);
             c.Eggs(.262f,1.264f,-.014f,.013f,.026f,.018f,-.014f);
             return c;
@@ -67,11 +104,11 @@ namespace DryCreek
             for(int i=from;i<m.points.Count;i++) m.normals[i]=V.Normalize(P((m.points[i].X-x)/rx*.55f+x*2.2f,(m.points[i].Y-y)/ry*.55f+.1f,-1));
         }
 
-        public const float SmileY=1.158f,BrowY=1.335f;
+        public const float SmileY=1.158f,BrowY=1.307f;
         public static Model Head(Look k,bool animated=false)
         {
             var m=New(k); m.offset=P(0,-Neck,0);
-            int blush=Mix(k.skin,0xd8543e,Soft(k)?.34f:.20f),nose=Mix(k.skin,0xc8503c,.20f);
+            int blush=Mix(k.skin,0xd8543e,Soft(k)?.13f:.09f),nose=Mix(k.skin,0xc8503c,.20f);
             bool rough=k.beard==Beard.Stubble; Skull(k).Cast(m,k.skin,.0205f,false,p =>
             {
                 float x=Math.Abs(p.X);
@@ -79,7 +116,7 @@ namespace DryCreek
                 {
                     // Two days without a razor.
                     float line=1.184f+.03f*Clamp((x-.12f)/.07f,0,1),shade=Clamp((line-p.Y)/.055f,0,1)*Clamp((.05f-p.Z)/.09f,0,1);
-                    if(shade>0) return Mix(k.skin,k.hair,.24f*shade);
+                    if(shade>0) return Mix(k.skin,k.hair,.45f*shade);
                 }
                 if(p.Z>-.06f) return k.skin;
                 float cheek=1-Root((x-.134f)*(x-.134f)+(p.Y-1.204f)*(p.Y-1.204f)*1.4f)/.064f;
@@ -127,8 +164,10 @@ namespace DryCreek
             if(!brows)
             {
                 float wide=(k.child?.040f:k.woman?.038f:.046f)*(.89f+.23f*own);
-                float curl=.007f+.015f*own,skew=(own-.5f)*.013f;
-                int ink=Mix(k.skin,k.woman?0x8e2630:0x5a2220,.80f);
+                float curl=k.child?.010f:.001f+.006f*own,skew=(own-.5f)*.006f;
+                int ink=Mix(k.skin,0x4b2420,.76f);
+                Line(m,Mix(k.skin,0x822e22,.34f),16,t=>{ float q=t*2-1,x=q*wide,y=SmileY-.006f+curl*q*q;
+                    return (P(x,y,front(x,y)-.001f),.008f*Root(1-q*q)); });
                 Line(m,ink,18,t => { float q=t*2-1,x=q*wide,y=SmileY+curl*(q*q-.5f)+skew*q;
                     return (P(x,y,front(x,y)-.0018f),.0054f*Root(1-q*q*.8f)); });
                 return;
@@ -149,26 +188,31 @@ namespace DryCreek
 
         static void Eyes(Look k,Model m,Func<float,float,float> front)
         {
-            float w=.0205f*Big(k),h=.0300f*Big(k); int dark=Mix(0x1d1418,k.eyes,.16f);
+            float w=.033f*Big(k),h=.013f*Big(k); int dark=Mix(0x1d1418,k.eyes,.16f);
             foreach(int s in new[]{-1,1})
             {
-                Button(m,front,s*EyeX,EyeY,w,h,.0085f,dark);
-                // The same spark on both, as if from one lamp.
-                Button(m,front,s*EyeX+w*.30f,EyeY+h*.40f,w*.30f,h*.25f,.0125f,0xffffff,12);
-                if(k.woman) Line(m,dark,6,t => { float x=EyeX+w*(.62f+.72f*t),y=EyeY+h*(.62f+.42f*t); return (P(s*x,y,front(x,y)-.002f),.0046f*(1-.75f*t)); });
+                float cx=s*EyeX;
+                Button(m,front,cx,EyeY,w,h,.005f,Mix(k.skin,0xe5d4bb,.84f));
+                Button(m,front,cx,EyeY,.014f,h,.0085f,Dark(k.eyes,.32f));
+                Button(m,front,cx,EyeY,.0075f,.010f,.0105f,dark,12);
+                Button(m,front,cx+.004f,EyeY+.004f,.0035f,.0032f,.0118f,0xdecda9,8);
+                Line(m,dark,14,t=>{float q=t*2-1,x=cx+q*w*1.14f,y=EyeY+h*(1-q*q)+.002f*q*s;
+                    return (P(x,y,front(x,y)-.007f),.0039f*(1-.3f*q*q));});
+                Line(m,Mix(k.skin,0x50281c,.32f+k.age*.21f),12,t=>{float q=t*2-1,x=cx+q*w,y=EyeY-h*(1-q*q)-.003f;
+                    return (P(x,y,front(x,y)-.002f),.003f*(1-.6f*q*q));});
             }
         }
         static float Big(Look k) => k.child?1.16f:k.woman?1.08f:1;
         // Closed eyes, drawn over the open ones to blink or sleep.
         public static Model Lids(Look k)
         {
-            var m=New(k); m.offset=P(0,-Neck,0); var front=Front(k); float w=.0205f*Big(k),h=.0300f*Big(k);
+            var m=New(k); m.offset=P(0,-Neck,0); var front=Front(k); float w=.031f*Big(k),h=.019f*Big(k);
             foreach(int s in new[]{-1,1})
             {
-                int from=m.points.Count; Button(m,front,s*EyeX,EyeY,w*1.5f,h*1.3f,.0130f,k.skin);
+                int from=m.points.Count; Button(m,front,s*EyeX,EyeY,w*1.5f,h*1.3f,.0170f,k.skin);
                 // Lit like the cheek around it, so nothing shows but the lash line.
                 for(int i=from;i<m.points.Count;i++) { float x=m.points[i].X,y=m.points[i].Y; m.normals[i]=V.Normalize(P(front(x+.012f,y)-front(x-.012f,y),front(x,y+.012f)-front(x,y-.012f),-.024f)); }
-                Line(m,Mix(k.skin,0x3a1c1c,.86f),10,t => { float q=t*2-1,x=EyeX+q*w*1.25f,y=EyeY-.006f+q*q*.010f; return (P(s*x,y,front(x,y)-.0125f),.0056f*Root(1-q*q*.7f)); });
+                Line(m,Mix(k.skin,0x3a1c1c,.86f),10,t => { float q=t*2-1,x=EyeX+q*w*1.25f,y=EyeY-.006f+q*q*.010f; return (P(s*x,y,front(x,y)-.0175f),.0056f*Root(1-q*q*.7f)); });
             }
             return m;
         }
@@ -772,15 +816,25 @@ namespace DryCreek
         }
 
         // Down to the waist, without the arms, for portraits.
-        public static Model Bust(Look k)
+        public static Model Bust(Look k,bool sleeves=true)
         {
-            var m=Body(k); Join(m,Head(k),0,Neck,0); if(k.hat!=Townsfolk.Hat.None) Join(m,Hat(k),0,Neck,0); return m;
+            var m=Coat(Body(k)); Join(m,SkullModel(k,Head(k)),0,HeadJoint,0);
+            if(sleeves) foreach(int s in new[]{-1,1}) Join(m,SleeveModel(k,s,1),s*ArmX(k),Shoulder,s*.09f);
+            if(k.hat!=Townsfolk.Hat.None) Join(m,SkullModel(k,Hat(k)),0,HeadJoint,0);
+            return m;
         }
         // Everything in one piece, standing, for pictures.
         public static Model Whole(Look k)
         {
-            var m=Body(k); Join(m,Skirt(k),0,0,0); Join(m,Head(k),0,Neck,0); if(k.hat!=Townsfolk.Hat.None) Join(m,Hat(k),0,Neck,0);
-            foreach(int s in new[]{-1,1}) { Join(m,Arm(k,s),s*ArmX(k),ArmY,s*.13f); Join(m,Leg(k,s),s*LegX,Hip,0); }
+            var m=Bust(k,false); Join(m,Coat(Skirt(k)),0,0,0);
+            foreach(int s in new[]{-1,1})
+            {
+                Join(m,SleeveModel(k,s,1),s*ArmX(k),Shoulder,s*.09f);
+                Join(m,SleeveModel(k,s,2),s*(ArmX(k)+.027f),Shoulder-Reach,s*.09f);
+                Join(m,LegModel(k,s,1),s*LegX,Waist,0);
+                Join(m,LegModel(k,s,2),s*LegX,Waist-Upper,0);
+                Join(m,LegModel(k,s,3),s*LegX,Waist-Upper-Lower,0);
+            }
             return m;
         }
         static void Join(Model m,Model part,float x,float y,float roll)
@@ -799,8 +853,8 @@ namespace DryCreek
         // ---- The rancher ----
         public static readonly Look Rancher=new()
         {
-            skin=0xd8955f,hair=0x4a2c20,eyes=0x3f6a5a,shirt=0x2f7f86,coat=0x7d4a2b,pants=0x384a68,boots=0x7c4428,cloth=0xc9402a,
-            style=Hair.Shaggy,beard=Beard.Stubble,wear=Wear.Vest,throat=Throat.Bandana,hat=Townsfolk.Hat.Rancher,brim=0xcf9c58,holster=true,tall=true
+            skin=0xd8955f,hair=0x4a2c20,eyes=0x3f6a5a,shirt=0x586969,coat=0x634332,pants=0x384a68,boots=0x7c4428,cloth=0x923f2f,
+            style=Hair.Shaggy,beard=Beard.Stubble,wear=Wear.Vest,throat=Throat.Bandana,hat=Townsfolk.Hat.Rancher,brim=0x966b44,holster=true,tall=true
         };
     }
 }

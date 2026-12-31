@@ -95,10 +95,10 @@ namespace DryCreek
             }
         }
 
-        void Bite()
+        void Bite(Vector3 source=default)
         {
             if(god || grace>0) return;
-            state.health-=2; view.Hit(); grace=1.25f; Play("Slash");
+            state.health-=2; view.Hit(source); grace=1.25f; Play("Slash");
             Tell("Bitten!    /    "+state.health+" health left");
         }
 
@@ -115,7 +115,7 @@ namespace DryCreek
                 if(away.sqrMagnitude>.001f) snake.rotation=Quaternion.LookRotation(away);
                 wait[i]+=dt;
                 snake.localScale=Vector3.one+Vector3.up*(.34f+.14f*Mathf.Sin(Time.time*17));
-                if(wait[i]>.8f && away.magnitude<1.62f) { Bite(); wait[i]=-1; }
+                if(wait[i]>.8f && away.magnitude<1.62f) { Bite(away); wait[i]=-1; }
             }
             if(state.minutes>=1290 && !howled && OnRanch)
             { howled=true; Play("Dog"); Tell("Howling in the hills. Coyotes arrive at 10 PM.",5); }
@@ -153,7 +153,7 @@ namespace DryCreek
             }
             if((goal-at).magnitude<.92f)
             {
-                if(chase) Bite();
+                if(chase) Bite(at-pos);
                 else if(crop!=null) { crop.ClearPlant(); view.Refresh(crop); Tell("A coyote ate a crop."); }
                 else { state.Strike(null); view.Damage(state.damage); Tell("Coyotes are clawing the front door!"); }
                 wait[i]=chase?1.2f:2.5f;

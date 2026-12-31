@@ -84,7 +84,7 @@ namespace DryCreek
                     int sign=2*i-1;
                     var bit=head.TransformPoint(new Vector3(sign*.122f,-.17f,-.325f));
                     var grip=sleeves==null?body.TransformPoint(new Vector3(sign*.04f,1.68f,-.27f)):
-                        sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-.21f,0));
+                        sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-Figures.GripY,0));
                     var bend=(bit+grip)*.5f+root.right*(sign*.055f)-root.up*(sleeves==null?.22f:.085f);
                     Strap(2*i,bit,bend); Strap(2*i+1,bend,grip);
                 }
@@ -233,20 +233,22 @@ namespace DryCreek
         {
             var seat=mount.root.rotation;
             float rise=mount.Post+jump.tuck*.105f;
-            player.position=mount.Seat+mount.root.up*rise;
+            player.position=mount.Seat+mount.root.up*(rise-(Figures.Waist-.55f));
             player.rotation=seat;
             float twist=0;
             if(aimed>0) twist=Smooth(aimed)*Mathf.Clamp(Mathf.DeltaAngle(seat.eulerAngles.y,Quaternion.LookRotation(-face).eulerAngles.y),-125,125);
             float lean=-3-10*mount.Run-mount.Bob*34-rise*64-16*jump.tuck;
-            body.localRotation=Quaternion.Euler(lean+kick*.16f,twist+mount.Bank*8,mount.Bank*13);
-            body.localPosition=Vector3.up*.55f-body.localRotation*(Vector3.up*.55f);
+            skeleton.pelvis.SetLocalPositionAndRotation(Vector3.up*Figures.Waist,Quaternion.identity);
+            skeleton.spine.localRotation=Quaternion.identity;
+            skeleton.chest.localRotation=Quaternion.Euler(lean+kick*.16f,twist+mount.Bank*8,mount.Bank*13);
             head.localRotation=Quaternion.Euler(-lean*.78f+pitched*.6f*Smooth(aimed),mount.Bank*17,-mount.Bank*8);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;
-                legs[i].localPosition=new Vector3(s*.234f,.51f,0);
-                legs[i].localRotation=Quaternion.Euler(39-rise*95,0,s*(46-rise*33));
-                knees[i].localRotation=Quaternion.Euler(-63+rise*155,0,-s*28);
+                skeleton.hand[i].localRotation=Quaternion.identity;
+                legs[i].localPosition=new Vector3(s*.217f,-.04f,0);
+                legs[i].localRotation=Quaternion.Euler(48-rise*95,0,s*(38-rise*33));
+                knees[i].localRotation=Quaternion.Euler(-76+rise*155,0,-s*26);
                 boots[i].localRotation=Quaternion.Inverse(legs[i].localRotation*knees[i].localRotation)*Quaternion.Euler(6,0,s*4);
                 elbows[i].localRotation=Quaternion.Euler(gunShown && i==0?0:31-13*jump.tuck+mount.Bob*65,0,0);
                 var reins=Quaternion.Euler(38-mount.Bob*40+24*jump.tuck+s*mount.Bank*8,0,-s*14);

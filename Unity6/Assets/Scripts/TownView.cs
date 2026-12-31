@@ -85,7 +85,7 @@ namespace DryCreek
         sealed class Folk
         {
             public Transform root,body,head,hat,lids,skirt,bent; public readonly Transform[] arms=new Transform[2],elbows=new Transform[2],legs=new Transform[4],knees=new Transform[2];
-            public Transform brows,smile;
+            public Transform brows,smile; public Biped rig; public float task,gaze;
             public readonly Transform[] boots=new Transform[2];
             public float step,walk,turn,clock,gesture,accent;
             public Vector3 last; public bool shown,seated,asleep;
@@ -98,11 +98,11 @@ namespace DryCreek
         static IEnumerable<(string name,Func<Model> build)> Shapes(int who)
         {
             var k=Townsfolk.Looks[who];
-            yield return ("body",()=>Figures.Body(k)); yield return ("skirt",()=>Figures.Skirt(k)); yield return ("head",()=>Figures.Head(k,true)); yield return ("lids",()=>Figures.Lids(k)); yield return ("seated",()=>Figures.Seated(k));
+            yield return ("body",()=>Figures.Coat(Figures.Body(k))); yield return ("skirt",()=>Figures.Coat(Figures.Skirt(k))); yield return ("head",()=>Figures.Head(k,true)); yield return ("lids",()=>Figures.Lids(k)); yield return ("seated",()=>Figures.Seated(k));
             yield return ("brows",()=>Figures.Expression(k,true)); yield return ("smile",()=>Figures.Expression(k,false));
             if(k.hat!=Townsfolk.Hat.None) yield return ("hat",()=>Figures.Hat(k));
-            for(int i=0;i<2;i++) { int s=2*i-1; yield return ("arm"+i,()=>Figures.Arm(k,s,1)); yield return ("forearm"+i,()=>Figures.Arm(k,s,2,true)); }
-            yield return ("thigh",()=>Figures.Leg(k,1,1)); yield return ("shin",()=>Figures.Leg(k,1,2)); yield return ("boot",()=>Figures.Leg(k,1,3));
+            for(int i=0;i<2;i++) { int s=2*i-1; yield return ("arm"+i,()=>Figures.SleeveModel(k,s,1)); yield return ("forearm"+i,()=>Figures.SleeveModel(k,s,2,true)); }
+            yield return ("thigh",()=>Figures.LegModel(k,1,1)); yield return ("shin",()=>Figures.LegModel(k,1,2)); yield return ("boot",()=>Figures.LegModel(k,1,3));
         }
         Folk Meet(int i)
         {
@@ -116,17 +116,18 @@ namespace DryCreek
             }
             var look=Townsfolk.Looks[i]; var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(i)) shapes[name]=build;
             Transform Part(string name,Transform parent,Vector3 at) => Stand(name,Stock(key+name,shapes[name]),parent,at);
-            f.body=Part("body",f.root,Vector3.zero); f.skirt=Part("skirt",f.body,Vector3.zero); f.head=Part("head",f.body,Vector3.up*Figures.Neck);
+            f.body=Part("body",f.root,Vector3.zero); f.skirt=Part("skirt",f.body,Vector3.zero); f.head=Part("head",f.body,Vector3.up*Figures.HeadJoint); f.head.localScale=Biped.HeadSize(look);
             f.brows=Part("brows",f.head,Vector3.up*(Figures.BrowY-Figures.Neck));
             f.smile=Part("smile",f.head,Vector3.up*(Figures.SmileY-Figures.Neck));
             f.lids=Part("lids",f.head,Vector3.zero); f.lids.gameObject.SetActive(false); if(look.hat!=Townsfolk.Hat.None) f.hat=Part("hat",f.head,Vector3.zero);
             for(int k=0;k<2;k++)
             {
                 int s=2*k-1;
-                f.arms[k]=Part("arm"+k,f.body,new(s*Figures.ArmX(look),Figures.ArmY,0)); f.elbows[k]=Part("forearm"+k,f.arms[k],new(0,Figures.Elbow,0));
-                f.legs[k]=Part("thigh",f.root,new(s*Figures.LegX,Figures.Hip,0)); f.knees[k]=Part("shin",f.legs[k],new(0,Figures.Knee,0));
-                f.boots[k]=Part("boot",f.knees[k],Vector3.up*Figures.Ankle);
+                f.arms[k]=Part("arm"+k,f.body,new(s*Figures.ArmX(look),Figures.Shoulder,0)); f.elbows[k]=Part("forearm"+k,f.arms[k],new(0,-Figures.Reach,0));
+                f.legs[k]=Part("thigh",f.root,new(s*Figures.LegX,Figures.Waist,0)); f.knees[k]=Part("shin",f.legs[k],new(0,-Figures.Upper,0));
+                f.boots[k]=Part("boot",f.knees[k],Vector3.up*-Figures.Lower);
             }
+            f.rig=new Biped(f.root,f.body,f.head,f.arms,f.elbows,f.legs,f.knees,f.boots,false);
             f.bent=Part("seated",f.root,Vector3.zero); f.bent.gameObject.SetActive(false);
             return f;
         }
@@ -148,7 +149,7 @@ namespace DryCreek
                 if(!f.shown) { f.shown=true; f.root.gameObject.SetActive(true); f.last=at; }
                 var p=Townsfolk.All[i]; var travel=at-f.last; travel.y=0; f.last=at;
                 bool walking=n.walking && travel.sqrMagnitude>.00000001f && listening!=i;
-                float tall=(inside?1.12f:1)*Grown(p); f.root.localScale=Vector3.one*tall;
+                float tall=(inside?1.02f:1)*Grown(p); f.root.localScale=Vector3.one*tall;
                 var gap=pos-at; gap.y=0; bool sits=seat>=0 || !inside && !n.walking && Sits(n);
                 bool watch=!bed && (listening==i || !walking && n.act==Act.Stand && gap.sqrMagnitude<5) && gap.sqrMagnitude>.05f;
                 var facing=watch && !sits?Quaternion.LookRotation(-gap):Quaternion.Euler(0,turn+180,0);
@@ -163,7 +164,7 @@ namespace DryCreek
                 Gesture(f,n,i,walking,watch,listening==i,travel.magnitude/tall,angle,gaze,dt,reset);
             }
         }
-        static float Grown(Townsfolk.Person p) => p.child?.74f:p.dress?.97f:1;
+        static float Grown(Townsfolk.Person p) => p.child?.74f:p.dress?.955f:1;
         static bool Sits(Townsfolk.Now n) => n.stop>=Townsfolk.Outside && n.stop<200 && Townsfolk.Spots[n.stop-Townsfolk.Outside].name.Contains("bench") && n.act is Act.Sit or Act.Read or Act.Eat or Act.Drink;
         // Back onto the bench from where they walked up to it.
         static Vector3 Sitting(Townsfolk.Now n) => Sits(n)?Quaternion.Euler(0,n.heading,0)*Vector3.back*.36f:Vector3.zero;

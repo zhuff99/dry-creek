@@ -24,16 +24,16 @@ namespace DryCreek
         {
             var k=Garment.Dress(worn); var cloth=new (string,Func<Model>)[Pieces];
             void Piece(int i,Func<Model> build,params Worn[] by) { string key="Rancher "+pieceNames[i]; foreach(var slot in by) key+=" "+(int)worn[(int)slot]; cloth[i]=(key,build); }
-            Piece(Trunk,()=>Figures.Body(k),Worn.Shirt,Worn.Vest,Worn.Trousers,Worn.Scarf,Worn.Belt);
+            Piece(Trunk,()=>Figures.Coat(Figures.Body(k)),Worn.Shirt,Worn.Vest,Worn.Trousers,Worn.Scarf,Worn.Belt);
             Piece(Face,()=>Figures.Head(k)); Piece(Lashes,()=>Figures.Lids(k));
             if(k.hat!=Townsfolk.Hat.None) Piece(Brim,()=>Figures.Hat(k),Worn.Hat,Worn.Scarf);
-            Piece(Sheath,()=>Figures.Grip(k),Worn.Vest);
-            if(k.wear is Wear.Sack or Wear.Frock) Piece(Tail,()=>Figures.Skirt(k),Worn.Vest);
+            Piece(Sheath,()=>Figures.Coat(Figures.Grip(k)),Worn.Vest);
+            if(k.wear is Wear.Sack or Wear.Frock) Piece(Tail,()=>Figures.Coat(Figures.Skirt(k)),Worn.Vest);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;
-                Piece(Sleeve+i,()=>Figures.Arm(k,s,1),Worn.Shirt,Worn.Vest); Piece(Forearm+i,()=>Figures.Arm(k,s,2),Worn.Shirt,Worn.Vest);
-                Piece(Thigh+i,()=>Figures.Leg(k,s,1),Worn.Trousers,Worn.Boots); Piece(Shin+i,()=>Figures.Leg(k,s,2),Worn.Trousers,Worn.Boots); Piece(Foot+i,()=>Figures.Leg(k,s,3),Worn.Trousers,Worn.Boots);
+                Piece(Sleeve+i,()=>Figures.SleeveModel(k,s,1),Worn.Shirt,Worn.Vest); Piece(Forearm+i,()=>Figures.SleeveModel(k,s,2),Worn.Shirt,Worn.Vest);
+                Piece(Thigh+i,()=>Figures.LegModel(k,s,1),Worn.Trousers,Worn.Boots); Piece(Shin+i,()=>Figures.LegModel(k,s,2),Worn.Trousers,Worn.Boots); Piece(Foot+i,()=>Figures.LegModel(k,s,3),Worn.Trousers,Worn.Boots);
             }
             return cloth;
         }
@@ -42,13 +42,14 @@ namespace DryCreek
         {
             var f=new Figure{root=on}; var look=Figures.Rancher;
             void Part(int i,Vector3 at,Transform parent) => f.part[i]=Stand(pieceNames[i],null,parent,at,mode);
-            Part(Trunk,Vector3.zero,on); Part(Face,Vector3.up*Figures.Neck,f.part[Trunk]); Part(Brim,Vector3.zero,f.part[Face]); Part(Lashes,Vector3.zero,f.part[Face]); Part(Sheath,Vector3.zero,f.part[Trunk]);
+            Part(Trunk,Vector3.zero,on); Part(Face,Vector3.up*Figures.HeadJoint,f.part[Trunk]); Part(Brim,Vector3.zero,f.part[Face]); Part(Lashes,Vector3.zero,f.part[Face]); Part(Sheath,Vector3.zero,f.part[Trunk]);
+            f.part[Face].localScale=Biped.HeadSize(look);
             f.part[Lashes].gameObject.SetActive(false);
             for(int i=0;i<2;i++)
             {
                 int s=2*i-1;
-                Part(Sleeve+i,new(s*Figures.ArmX(look),Figures.ArmY,0),f.part[Trunk]); Part(Forearm+i,new(0,Figures.Elbow,0),f.part[Sleeve+i]);
-                Part(Thigh+i,new(s*Figures.LegX,Figures.Hip,0),on); Part(Shin+i,new(0,Figures.Knee,0),f.part[Thigh+i]); Part(Foot+i,new(0,Figures.Ankle,0),f.part[Shin+i]);
+                Part(Sleeve+i,new(s*Figures.ArmX(look),Figures.Shoulder,0),f.part[Trunk]); Part(Forearm+i,new(0,-Figures.Reach,0),f.part[Sleeve+i]);
+                Part(Thigh+i,new(s*Figures.LegX,Figures.Waist,0),on); Part(Shin+i,new(0,-Figures.Upper,0),f.part[Thigh+i]); Part(Foot+i,new(0,-Figures.Lower,0),f.part[Shin+i]);
             }
             // Coat tails are cloth: still at the waist, and going along with the legs further down.
             var cloth=new GameObject(pieceNames[Tail]).AddComponent<SkinnedMeshRenderer>(); cloth.transform.SetParent(on,false); f.part[Tail]=cloth.transform;
@@ -62,7 +63,7 @@ namespace DryCreek
             f.saddled=saddle; var (key,build)=f.cloth[Tail]; if(build==null) return;
             var mesh=Stock(key,build); string wide=key+" saddle";
             if(saddle) { if(!stock.TryGetValue(wide,out var over) || !over) { over=UnityEngine.Object.Instantiate(mesh); over.name=wide; over.hideFlags=HideFlags.DontSave; over.bindposes=new Matrix4x4[0]; stock[wide]=over; } mesh=over; }
-            Hang(mesh,saddle?.575f:.555f,saddle?.525f:.43f); f.part[Tail].GetComponent<SkinnedMeshRenderer>().sharedMesh=mesh;
+            Hang(mesh,saddle?.80f:.775f,saddle?.735f:.606f); f.part[Tail].GetComponent<SkinnedMeshRenderer>().sharedMesh=mesh;
             foreach(var hem in f.hem) { hem.localScale=saddle?new Vector3(1.40f,1,1.30f):Vector3.one; hem.localPosition=saddle?new Vector3(0,.022f,0):Vector3.zero; }
         }
         static void Hang(Mesh mesh,float still,float loose)
@@ -74,7 +75,7 @@ namespace DryCreek
                 float down=.97f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(still,loose,at[i].y)),left=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.09f,.09f,at[i].x));
                 pull[i]=new BoneWeight{boneIndex0=0,weight0=1-down,boneIndex1=1,weight1=down*(1-left),boneIndex2=2,weight2=down*left};
             }
-            mesh.boneWeights=pull; mesh.bindposes=new[]{Matrix4x4.identity,Matrix4x4.Translate(-new Vector3(-Figures.LegX,Figures.Hip,0)),Matrix4x4.Translate(-new Vector3(Figures.LegX,Figures.Hip,0))};
+            mesh.boneWeights=pull; mesh.bindposes=new[]{Matrix4x4.identity,Matrix4x4.Translate(-new Vector3(-Figures.LegX,Figures.Waist,0)),Matrix4x4.Translate(-new Vector3(Figures.LegX,Figures.Waist,0))};
         }
 
         static bool Same(Tool[] a,Tool[] b)
@@ -106,7 +107,7 @@ namespace DryCreek
         public bool Dressed => Same(ranch.worn,cowboy.wearing);
         void DressRancher()
         {
-            Dress(cowboy,ranch.worn); if(cowboy.saddled!=riding) Drape(cowboy,riding);
+            Dress(cowboy,ranch.worn); skeleton.Refresh(); if(cowboy.saddled!=riding) Drape(cowboy,riding);
             bool carried=!gunShown && ranch.Armed; if(sheathed.gameObject.activeSelf!=carried) sheathed.gameObject.SetActive(carried);
         }
 
@@ -120,7 +121,7 @@ namespace DryCreek
                 for(int i=0;i<2;i++) { int s=2*i-1; doll.part[Thigh+i].localRotation=Quaternion.Euler(0,s*-5,s*1.5f); }
                 stand.gameObject.SetActive(false);
                 mirror=new GameObject("Mirror camera").AddComponent<Camera>(); mirror.transform.SetParent(root,false); mirror.transform.SetPositionAndRotation(new(0,.90f,-10),Quaternion.identity);
-                mirror.enabled=false; mirror.orthographic=true; mirror.orthographicSize=.98f; mirror.cullingMask=1<<RanchGame.PhotoLayer; mirror.clearFlags=CameraClearFlags.SolidColor;
+                mirror.enabled=false; mirror.orthographic=true; mirror.orthographicSize=1.025f; mirror.cullingMask=1<<RanchGame.PhotoLayer; mirror.clearFlags=CameraClearFlags.SolidColor;
                 mirror.backgroundColor=new Color(.70f,.55f,.39f); mirror.allowHDR=false; mirror.nearClipPlane=.1f; mirror.farClipPlane=20;
                 glass=new RenderTexture(420,756,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){name="Mirror",antiAliasing=4,hideFlags=HideFlags.DontSave}; mirror.targetTexture=glass;
             }

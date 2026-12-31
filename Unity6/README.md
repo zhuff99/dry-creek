@@ -11,7 +11,7 @@ Press **F2** on the title screen to try a fully stocked ranch with animals, a wo
 - **Unlock all upgrades** grants the tools and furniture kits, upgrades the porch and cellar, fixes the well and repairs damage. Building plans are available from the start.
 - Advance one or six hours, jump to the next morning or season, or freeze the clock. Day changes still process livestock, crops and shipments. The panel pauses play.
 - Press **F9** anywhere to take a picture. It goes to **Pictures / Dry Creek** and onto the clipboard. **F2** also has a **Screenshot** button, a switch for showing the HUD in pictures, **Face the camera** for portraits, and **Open pictures**.
-- The rancher and all 32 townspeople are sculpted in code from one shared set of parts, with their own builds, faces, hair, beards and period clothes. They blink, look around, and bend at the elbows and knees. See `Clay.cs` and `Figures.cs`.
+- The rancher and townsfolk share a skeleton, with their own builds, faces, hair, beards and period clothes. Their feet follow the terrain while they walk, look around and speak.
 - Pick a weather condition in **F2** to try it immediately in your test ranch. **Auto** restores the seasonal forecast. A test shower waters the test fields only.
 - Finish all orders, enable instant production, grow planted crops, fill the barn, restock seeds and ingredients or clear nearby debris. **Reset to demo ranch** replaces only the temporary test ranch.
 
@@ -288,7 +288,17 @@ Use `./Tests/CheckFrontier.ps1` to test the built game or `./Tests/CheckFrontier
 
 Scenery follows the slope it stands on. The rules checks walk every plant, rock and landmark on the map and fail if a piece hangs in the air.
 
-Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`. The sun moves every two game minutes on purpose, because turning it every frame makes shadow edges crawl. `Outskirts.cs` draws everything beyond the fences, `Sidearm.cs` the revolver and `RancherPose.cs` every pose. Pass `-buildFolder` with `-executeMethod DryCreekBuild.Windows` to build beside a copy that is still running.
+### Character animation
+
+`Biped.cs` builds a generic Unity skeleton under each moving human actor. The actor owns collision and heading. The Animator runs on a manually evaluated PlayableGraph with root motion disabled. Locomotion uses distance traveled for phase and elapsed time for idle. The revolver and hit reaction clips share a masked upper body layer. This leaves the feet free to step during a reload.
+
+The editable Unity clips live in `Assets/Resources/Motion`. The ankle goals animate in character space, in metres. The two-bone leg solver redirects those steps along travel and fits them to the ground. Keep the named joint paths in sync with `Biped.cs`. The runtime draws from the checked-in clips. **Dry Creek → Rebuild original animation clips** replaces their keys with the source poses from `Assets/Editor/FrontierClips.cs` and overwrites manual edits.
+
+`Figures.cs` fits the sculpted pieces to the rig. The torso and lower sleeves use weighted skinning. Headwear, boots and tools follow their joints. `TownPose.cs` adds gestures and gaze, `RancherPose.cs` handles weapon alignment, jumping and work, and `HorseView.cs` fits the rider to the saddle. The pack mirror and illustrated portraits use the same proportions.
+
+Run `./Tests/CheckFrontier.ps1 -Build -MotionPreview -Folder Rig` to capture running, riding, tools, conversation, aiming, shooting, reloading and hit recovery on a hidden desktop.
+
+Models are lists of triangles from `Model.cs`. Boxes get bevelled edges, and rods, balls and lofts get smooth normals. Set `round` for skin, hide and cloth, and `sway` for anything that bends in the wind. `Frontier.shader` does all the lighting, ground, water, snow and fall color. Its shadow and depth passes must bend leaves the same way as the color pass. Color grading is in `Assets/Settings/SampleSceneProfile.asset`. The sun moves every two game minutes on purpose, because turning it every frame makes shadow edges crawl. `Outskirts.cs` draws everything beyond the fences, `Sidearm.cs` the revolver and `RancherPose.cs` the player pose adjustments. Pass `-buildFolder` with `-executeMethod DryCreekBuild.Windows` to build beside a copy that is still running.
 
 The Unity port uses its own procedural models, walking routes, collision rules and shop UI. Press F3 in Unity Editor Play mode to tune the revolver, reset target bottles, and test resources or time of day. The Save button in this panel updates `Assets/Resources/Revolver.json`. The tuning panel is excluded from release players.
 

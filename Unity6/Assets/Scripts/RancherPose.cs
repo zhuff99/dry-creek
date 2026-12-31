@@ -13,7 +13,11 @@ namespace DryCreek
         float reach=1;              // 0 with the hand at the holster, 1 with it back in front.
         float aimed,gait,stride,kick,kickSpeed,loading,loadWait,cocked,drumTurn,drumGoal,sinceShot=9;
         Vector3 lastStep;
-        float turn,turnStep,drive,brakeLean,braceWeight;
+        float turn,turnStep,drive,brakeLean,braceWeight,loadDuration,hitTime=2,hitSide,idleClock;
+        float stow;
+        MeshRenderer equipment;
+        internal bool FreeHands => !equipment.enabled && stow>.92f;
+        internal Biped PlayerRig=>skeleton;
         Vector3 motion=Vector3.back;
 
         // The eyes lead a turn. Limit how far the boots can pivot in one second,
@@ -35,6 +39,7 @@ namespace DryCreek
 
         void CreateSidearm()
         {
+            equipment=held.GetComponent<MeshRenderer>();
             drum=Make("Cylinder",Sidearm.Drum(),new(0,Sidearm.Bore,Sidearm.DrumZ),held);
             hammer=Make("Hammer",Sidearm.Hammer(),new(Sidearm.HammerPin.X,Sidearm.HammerPin.Y,Sidearm.HammerPin.Z),held);
             muzzle=Make("Muzzle flash",Sidearm.Flash(),new(0,Sidearm.Bore,Sidearm.Muzzle),held,2);
@@ -46,6 +51,9 @@ namespace DryCreek
         void ShowHeld()
         {
             gunShown=gunOut;
+            held.localScale=Vector3.one*(gunOut?.415f:1);
+            held.localPosition=Vector3.zero;
+            equipment.enabled=true;
             Fill(held.GetComponent<MeshFilter>().sharedMesh,FarmModels.Held(riding && !gunOut?Tool.None:carried,gunOut,ranch.Level(carried)));
             drum.gameObject.SetActive(gunOut); hammer.gameObject.SetActive(gunOut); sheathed.gameObject.SetActive(!gunOut && ranch.Armed);
         }
@@ -59,7 +67,7 @@ namespace DryCreek
             gunOut=gun; reach=Mathf.Min(reach,.999f); loading=0; kick=kickSpeed=0;
         }
 
-        public void Reload(float time) { loadWait=time+.22f; drumGoal+=60; }
+        public void Reload(float time) { loadDuration=time; loadWait=time+.22f; drumGoal+=60; }
 
         void Fire()
         {
@@ -84,7 +92,7 @@ namespace DryCreek
         }
 
         // Both rigs face local -Z. Solve for hip and knee pitch in the plane of travel.
-        static void LegAngles(float forward,float drop,float upper,float lower,bool hock,out float hip,out float knee)
+        internal static void LegAngles(float forward,float drop,float upper,float lower,bool hock,out float hip,out float knee)
         {
             float cosine=(forward*forward+drop*drop-upper*upper-lower*lower)/(2*upper*lower);
             float bend=Mathf.Acos(Mathf.Clamp(cosine,-1,1))*(hock?1:-1);
@@ -108,18 +116,12 @@ namespace DryCreek
             braceWeight=Toward(braceWeight,aiming && braced?1:0,12,dt);
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(pace/2.6f),dt*9);
             stride=Toward(stride,Mathf.InverseLerp(3.05f,6.5f,pace),12,dt);
-            float blend=Smooth(gait),length=Mathf.Lerp(1.94f,3.12f,stride);
-            if(aiming) length=Mathf.Lerp(length,1.12f,Mathf.Abs(motion.x));
-            if(pace>0)
-            {
-                if(!jump.airborne) phase=Mathf.Repeat(phase+covered/length,1);
-                motion=Vector3.Lerp(motion,player.InverseTransformDirection(travel.normalized),1-Mathf.Exp(-25*dt));
-            }
-            float beat=phase*2*Mathf.PI;
-            float step=Mathf.Cos(beat-.63f)*blend*(-motion.z);
-            // Forearms and head trail the shoulders. A walk is loose, a sprint is held tight.
-            float loose=(1-stride)*blend,trail=Mathf.Cos(beat-1.28f)*blend*(-motion.z);
-            float breath=Mathf.Sin(Time.time*1.9f)*(1-gait);
+            if(pace>0) motion=Vector3.Lerp(motion,player.InverseTransformDirection(travel.normalized),1-Mathf.Exp(-25*dt));
+            float blend=Smooth(gait),jog=Mathf.InverseLerp(2.95f,4.55f,drive*6.5f),run=Mathf.InverseLerp(4.55f,6.5f,drive*6.5f);
+            float strafe=aiming?Mathf.Clamp01(Mathf.Abs(motion.x)+Mathf.Max(0,motion.z)*.45f):0;
+            float length=Mathf.Lerp(Mathf.Lerp(1.62f,Mathf.Lerp(2.30f,3.04f,run),jog),1.13f,strafe);
+            if(pace>0 && !jump.airborne) phase=Mathf.Repeat(phase+covered/length,1);
+            idleClock+=dt; hitTime+=dt;
 
             // Draw and holster: down to the hip, swap, and up again.
             bool swapping=gunShown!=gunOut;
@@ -133,6 +135,10 @@ namespace DryCreek
             loadWait-=dt;
             loading=Mathf.MoveTowards(loading,loadWait>0 && gunShown?1:0,dt*6);
             float load=Smooth(loading)*ready;
+            bool putAway=!gunShown && !gunOut && !riding && carrying && workLeft<=0 &&
+                (running || jump.airborne || talkBlend>.25f);
+            stow=dt<=0 || gunShown || workLeft>0?0:Mathf.MoveTowards(stow,putAway?1:0,dt*8);
+            equipment.enabled=stow<.55f;
 
             // Recoil is a stiff spring, stepped finely so it behaves the same at any frame rate.
             for(float left=Mathf.Min(dt,.1f);left>0;left-=.004f)
@@ -156,46 +162,69 @@ namespace DryCreek
                 workLeft=Mathf.Max(0,workLeft-dt);
                 var work=Stroke();
                 float air=jump.tuck;
-                float sway=Mathf.Sin(beat+.65f)*blend;
-                float brace=-13*raise;
+                float insert=Mathf.Clamp01(1-(loadWait-.22f)/Mathf.Max(.05f,loadDuration));
+                skeleton.Combat(raise,sinceShot,load,.24f+.53f*insert,hitTime);
+                skeleton.Sample(idleClock,phase,blend*(1-air),jog,run,strafe);
+                for(int k=0;k<2;k++) legs[k].localPosition=new((k*2-1)*Figures.LegX,0,0);
+                var hips=skeleton.pelvis; var spine=skeleton.spine; var chest=skeleton.chest;
+                var hurt=skeleton.HurtWeight;
                 float free=(1-raise)*(1-work.weight)*(1-air);
-                float lean=-((4.5f+stride*10+loose*1.3f*Mathf.Sin(2*beat-.7f))*blend+brakeLean)*free-9*air-13*jump.crouch+work.lean-4*braceWeight;
-                float bank=turn*(3+stride*9)*free;
-                float twist=brace+step*(11.5f+stride*1.5f)*free+turn*13*(1-raise)+work.twist;
-                // Walking, the body vaults over the standing leg. Running, it sinks into it.
-                float bob=blend*(-.056f+Mathf.Lerp(.032f,-.051f,stride)*Mathf.Cos(2*beat-1.65f)+stride*.042f);
-                bob=bob*(1-air)+breath*.007f*(1-braceWeight)-jump.crouch*.112f-work.sink-.034f*braceWeight;
-                body.localRotation=Quaternion.Euler(lean+kick*.16f+pitched*.14f*raise,twist,bank-(2.6f+1.7f*loose)*sway*free);
-                body.localPosition=new Vector3(-(.026f+.016f*loose)*sway,bob,0)+Vector3.up*.57f-body.localRotation*(Vector3.up*.57f);
-                head.localRotation=Quaternion.Euler(-lean*.73f-work.weight*11+breath*1.8f*(1-raise)+pitched*.6f*raise+loose*1.7f*Mathf.Sin(2*beat-2.3f),
-                    turn*25*(1-raise)-twist*.74f-loose*2*trail,-bank*.55f+(2+1.4f*loose)*sway);
+                float bank=turn*(4+stride*10)*free;
+                float lean=-brakeLean*free-9*air-14*jump.crouch+work.lean-4*braceWeight;
+                hips.localPosition-=Vector3.up*(jump.crouch*.125f+work.sink+.053f*braceWeight+.058f*hurt);
+                spine.localRotation*=Quaternion.Euler(lean,turn*12*(1-raise)+work.twist,bank+hitSide*hurt*11);
+                head.localRotation*=Quaternion.Euler(-lean*.73f-work.weight*11+pitched*.62f*raise,turn*23*(1-raise),-bank*.61f);
+                skeleton.Feet(Vector3.Lerp(Vector3.back,motion,blend),1,raise*(1-blend),turn*(1-blend),turnStep,air,
+                    place==Place.Ranch && !jump.airborne && jump.height<.08f);
+
                 for(int i=0;i<2;i++)
                 {
-                    int s=2*i-1;
-                    PlantBoot(i,length,blend,bob,sway,raise,step,loose);
-                    // Arms oppose the advancing leg. A bent elbow brings the
-                    // fist up beside the ribs as the walk opens into a run.
-                    float swing=s*step*(31+stride*23);
-                    float curl=(15+stride*48)*blend+loose*(9+15*s*trail);
-                    float arm=swing+8-curl*.42f+breath*1.5f;
+                    int s=i*2-1;
+                    var arm=arms[i].localRotation;
+                    var curl=elbows[i].localRotation;
                     if(i==0)
                     {
-                        if(gunShown) { arm=9+swing*.42f; curl=loose*(9+5*s*trail)*(1-raise); }
-                        else if(carrying) { arm=Mathf.Lerp(13+swing*.55f-curl*.26f,-18,talkBlend); curl*=.64f; }
+                        if(gunShown)
+                        {
+                            float low=(1-raise)*(1-load)*(1-hurt);
+                            arm=Quaternion.Slerp(arm,Quaternion.Euler(13,0,-10),low);
+                            curl=Quaternion.Slerp(curl,Quaternion.Euler(13,0,0),low);
+                            // The upper body clips set the recoil. Compensate for
+                            // travel twist and elevation when sighting the barrel.
+                            float align=raise*(1-load)*(1-hurt);
+                            // Draw the gun toward the midline for a two-handed grip.
+                            var aimedArm=Quaternion.Inverse(chest.rotation)*player.rotation*
+                                Quaternion.Euler(80+pitched+kick*.64f-braceWeight*12,-braceWeight*30,-3);
+                            curl=Quaternion.Slerp(curl,Quaternion.Euler(33,0,0),braceWeight*align);
+                            arm=Quaternion.Slerp(arm,aimedArm,align);
+                        }
+                        else if(carrying)
+                        {
+                            var rest=Quaternion.Euler(10-27*Mathf.Sin(stow*Mathf.PI),0,-10);
+                            float carryWeight=(1-hurt)*(1-Smooth(stow));
+                            arm=Quaternion.Slerp(arm,rest,carryWeight*.82f);
+                            curl=Quaternion.Slerp(curl,Quaternion.Euler(12,0,0),carryWeight*.85f);
+                        }
+                        arm=Quaternion.Slerp(Quaternion.Euler(-21,0,-9),arm,ready);
+                        curl=Quaternion.Slerp(Quaternion.Euler(9,0,0),curl,ready);
                     }
-                    else { arm=Mathf.Lerp(arm,13+17*braceWeight,raise); curl=Mathf.Lerp(curl,25+braceWeight*26,raise); }
-                    arm=Mathf.Lerp(arm,s*41+4+15*jump.pitch,air);
-                    curl=Mathf.Lerp(curl,38,air)*(1-load)*ready;
-                    var rest=Quaternion.Euler(arm,0,s*(10+14*air+raise*11+stride*4-loose*4*s*step));
-                    if(work.weight>0)
+                    else if(braceWeight>0)
                     {
-                        rest=Quaternion.Slerp(rest,i==0?work.arm:work.support,work.weight);
-                        curl=Mathf.Lerp(curl,i==0?work.curl:25,work.weight);
+                        arm=Quaternion.Slerp(arm,Quaternion.Euler(31,29,5),braceWeight*(1-load)*(1-hurt));
+                        curl=Quaternion.Slerp(curl,Quaternion.Euler(54,0,0),braceWeight*(1-load)*(1-hurt));
                     }
-                    elbows[i].localRotation=Quaternion.Euler(curl,0,0);
-                    arms[i].localRotation=GunArm(i,rest,raise,load,ready,-brace);
+                    arm=Quaternion.Slerp(arm,Quaternion.Euler(s*44+5+15*jump.pitch,0,s*27),air);
+                    curl=Quaternion.Slerp(curl,Quaternion.Euler(41,0,0),air);
+                    arms[i].localRotation=Quaternion.Slerp(arm,i==0?work.arm:work.support,work.weight);
+                    elbows[i].localRotation=Quaternion.Slerp(curl,Quaternion.Euler(i==0?work.curl:25,0,0),work.weight);
                 }
                 PoseHand(raise,load);
+                if(gunShown)
+                {
+                    var sight=player.rotation*Quaternion.Euler(pitched+kick*(braced?1.05f:1.65f),0,0);
+                    held.rotation=Quaternion.Slerp(held.rotation,sight,raise*(1-load)*(1-hurt));
+                    SupportGun(Mathf.Max(braceWeight*raise,load)*(1-hurt),load);
+                }
                 if(!gunShown && carrying)
                 {
                     // Keep a heavy implement level as the arm swings. The wrist
@@ -207,45 +236,32 @@ namespace DryCreek
                 Pour(work.pour);
             }
             else { PoseHand(raise,load); Pour(0); }
+            if(gunShown) held.localPosition=held.localRotation*new Vector3(-.013f,.043f,-.069f);
             DriftSmoke(dt);
         }
 
-        void PlantBoot(int i,float length,float blend,float bob,float sway,float raise,float step,float loose)
+        // Two-bone reach with a low, outside elbow. Follow the grip as it
+        // rises, then move the fingers to the gate for each cartridge.
+        void SupportGun(float weight,float load)
         {
-            int s=2*i-1;
-            float contact=Mathf.Lerp(.34f,.196f,stride);
-            float cycle=Mathf.Repeat(phase+i*.5f,1);
-            FootPath(cycle,length,contact,out float forward,out float lift);
-            float swung=Mathf.Clamp01((cycle-contact)/(1-contact)),stood=cycle/contact;
-            // Walking, the heel comes up behind first, then the leg reaches out nearly straight.
-            if(cycle>contact) { float early=Mathf.Sin(Mathf.Pow(swung,.68f)*Mathf.PI); lift=Mathf.Lerp(lift,early*early,loose); }
-            // Land on the heel, roll flat, and push off from the toe.
-            float tread=cycle<contact?stood<.22f?12*(1-stood/.22f):stood>.55f?-25*Smooth((stood-.55f)/.45f):0:
-                swung<.24f?Mathf.Lerp(-25,-39,swung/.24f):Mathf.Lerp(-39,12,Smooth((swung-.24f)/.76f));
-            float pivot=Mathf.Abs(turn)*(1-blend)*Mathf.Max(0,Mathf.Sin((turnStep+i*.5f)*2*Mathf.PI));
-            float air=jump.tuck;
-            float advance=-motion.z*forward*blend-s*.065f*raise*(1-blend);
-            advance=Mathf.Lerp(advance,-s*.182f+.04f,air);
-            float side=Mathf.Clamp(motion.x*forward*blend,-.174f,.174f)*(1-air);
-            float rise=Mathf.Lerp(lift*blend*(.105f+.162f*stride)+pivot*.092f,i==0?.22f:.136f,air);
-            // The hips swing with the leg and dip on the side that is off the ground.
-            float hipForward=-s*step*.036f*loose,hipHigh=-s*sway*.012f*loose;
-            advance-=hipForward*(1-air);
-            float ankle=.46f+bob+hipHigh-rise-Mathf.Max(0,-Mathf.Sin(tread*Mathf.Deg2Rad))*.075f*loose*(1-air);
-            float extension=Mathf.Sqrt(Mathf.Max(.001f,.46f*.46f-advance*advance-side*side));
-            float drop=Mathf.Min(ankle,extension);
-            LegAngles(advance,Mathf.Sqrt(drop*drop+side*side),.25f,.21f,false,out float hip,out float knee);
-            var lateral=Quaternion.Euler(0,0,Mathf.Atan2(side,drop)*Mathf.Rad2Deg);
-            legs[i].localPosition=new Vector3(s*(.124f+.029f*raise)-.02f*sway,.57f+bob+hipHigh+drop-ankle,-hipForward*(1-air));
-            legs[i].localRotation=lateral*Quaternion.Euler(hip,0,0);
-            knees[i].localRotation=Quaternion.Euler(knee,0,0);
-            // Roll off the toe, then present the heel before contact.
-            float roll=-lift*blend*(13+stride*26)*Mathf.Sin((cycle-contact)/(1-contact)*Mathf.PI*1.6f);
-            roll=Mathf.Lerp(roll,tread*blend,loose);
-            var sole=Quaternion.Euler(Mathf.Lerp(roll,i==0?-12:-42,air),turn*pivot*22-s*5,0);
-            boots[i].localRotation=Quaternion.Inverse(legs[i].localRotation*knees[i].localRotation)*sole;
+            if(weight<.001f) return;
+            var a=arms[1]; var b=elbows[1];
+            var grip=skeleton.hand[0].position+held.rotation*Vector3.Lerp(
+                new(.048f,-.026f,.043f),new(.049f,.067f,-.067f),load);
+            var delta=grip-a.position;
+            const float upper=Figures.Reach,lower=Figures.GripY;
+            float d=Mathf.Clamp(delta.magnitude,.05f,upper+lower-.001f);
+            var axis=delta.normalized;
+            var pole=Vector3.ProjectOnPlane(player.right*.49f-Vector3.up,axis).normalized;
+            float along=(upper*upper-lower*lower+d*d)/(2*d);
+            var bend=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));
+            var aim=Quaternion.FromToRotation(-a.up,bend)*a.rotation;
+            var wrist=Quaternion.FromToRotation(aim*b.localRotation*Vector3.down,axis*d-bend)*aim*b.localRotation;
+            a.rotation=Quaternion.Slerp(a.rotation,aim,weight);
+            b.rotation=Quaternion.Slerp(b.rotation,wrist,weight);
         }
 
+        // Mounted arms use the reins as their resting pose.
         // Rest, reach for the holster, aim with recoil, and both hands together to load.
         Quaternion GunArm(int i,Quaternion rest,float raise,float load,float ready,float square)
         {
