@@ -9,7 +9,7 @@ namespace DryCreek
     public class Model
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
-        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Leaf=200;
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Leaf=200;
         public readonly List<V> points = new();
         // Matches points. A zero normal is worked out from the face.
         public readonly List<V> normals = new();
@@ -24,6 +24,7 @@ namespace DryCreek
         public float sway;      // Above 0, everything added is foliage.
         public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
         public bool rocky;      // Limbs and sheets are stone.
+        public bool dirt;       // Skins are turned soil.
         ushort shape;
         public readonly Random rng = new(711);
         public float Rand(float a, float b) => a + (b - a) * (float)rng.NextDouble();
@@ -47,7 +48,7 @@ namespace DryCreek
             surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):Lit(rgb)?Glow:kind);
             part.Add(shape);
         }
-        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,round?Soft:rocky?Rocky:Crafted);
+        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,dirt?Dirt:round?Soft:rocky?Rocky:Crafted);
 
         // A new part, and one triangle of a sculpted surface that brings its own normals.
         public void Part() => shape++;

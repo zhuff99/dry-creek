@@ -168,7 +168,6 @@ static class StateChecks
             int none=0,twice=0,high=0,deep=0,stones=0,off=0,count_=0;
             foreach(var g in Country.Wild)
             {
-                if(g.kind is Country.Flora.Tufts or Country.Flora.Reeds or Country.Flora.Yucca) continue;
                 var near=new Model(); Country.Stand(near,g); var far=new Model(); Country.Stand(far,g,true); int n=near.stands?.Count??0,f=far.stands?.Count??0; count_+=f;
                 bool rock=g.kind is Country.Flora.Red or Country.Flora.Grey; if(n+f==0) none++; if(!rock && n>0) twice++;
                 if(far.stands!=null) foreach(var s in far.stands)
@@ -185,6 +184,17 @@ static class StateChecks
                 foreach(var s in GrowthModels.Rocks(new Plot{x=7,z=-31,obstacle=o})) { stones++; float top=s.Top(s.x,s.z); Check(top>s.y-s.h && top<=s.y+s.h,o+" can be stood on where it is drawn"); }
             }
             Check(stones>5,"Ranch rocks measured");
+            foreach(Plant plant in Enum.GetValues(typeof(Plant)))
+            {
+                if(plant==Plant.None) continue; int days=new Plot{plant=plant}.Days,bare=0; string before=""; bool changes=true;
+                for(int g=0;g<=days;g++)
+                {
+                    var m=FarmModels.Tile(new Plot{x=7,z=-31,tilled=true,plant=plant,growth=g}); if(m.stands==null) { bare++; continue; }
+                    string look=""; foreach(var s in m.stands) { look+=s.kit+" "+s.size.Y+" "; if(s.at.Y<0 || s.at.Y>.12f || Math.Abs(s.at.X)>.5f || Math.Abs(s.at.Z)>.5f) bare++; } if(look==before) changes=false; before=look;
+                }
+                Check(bare==0,plant+" is a real plant, rooted in its own tile, at every stage"); Check(changes,plant+" looks different each day it grows");
+                Check(FarmModels.Tile(new Plot{x=7,z=-31,tilled=true,plant=plant,growth=1,dry=1}).stands[0].tone!=FarmModels.Tile(new Plot{x=7,z=-31,tilled=true,plant=plant,growth=1}).stands[0].tone,plant+" shows when it is dry");
+            }
             foreach(var tool in new[]{Tool.Hoe,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Hammer,Tool.Saw,Tool.Water}) Check(ItemModels.Tool(tool).stands?.Count==1,tool+" is a real tool");
         }
         finally { Kits.Real=false; }

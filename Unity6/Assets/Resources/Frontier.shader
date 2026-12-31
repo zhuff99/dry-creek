@@ -30,6 +30,7 @@ Shader "DryCreek/Frontier"
         bool IsFlat(float kind) { return kind*255>254.5; }
         bool IsEarth(float kind) { return abs(kind*255-251)<.5; }
         bool IsRock(float kind) { return abs(kind*255-250)<.5; }
+        bool IsDirt(float kind) { return abs(kind*255-249)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
 
         // Every pass must bend leaves the same way or their shadows and shading would come loose.
@@ -223,8 +224,8 @@ Shader "DryCreek/Frontier"
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
-                bool earth=IsEarth(p.kind), rock=IsRock(p.kind);
-                bool ground=earth || !leaf && !rock && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
+                bool earth=IsEarth(p.kind), rock=IsRock(p.kind), dirt=IsDirt(p.kind);
+                bool ground=earth || !leaf && !rock && !dirt && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -285,6 +286,12 @@ Shader "DryCreek/Frontier"
                         albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*.82*lerp(1,Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),w*.16,bareside(p.normal))/float3(.216,.089,.029),.8),bare);
                     }
                     n=normalize(n+float3(relief.x,0,relief.y)*1.1*saturate(1.35-reach/60));
+                }
+                else if(dirt)
+                {
+                    float patch=smoothstep(.36,.64,Noise(w.xz*.43+17));
+                    albedo*=Scatter(TEXTURE2D_ARGS(_SoilMap,sampler_TrackMap),w.xz*.55,patch)*1.22/float3(.708,.356,.120)*(.72+.40*Noise(w.xz*13)+.22*Noise(w.xz*41))*lerp(.55,1.08,smoothstep(.01,.09,up));
+                    float2 relief=ScatterBump(TEXTURE2D_ARGS(_SoilBump,sampler_TrackMap),w.xz*.55,patch); n=normalize(n+float3(relief.x,0,relief.y)*1.7*saturate(1.35-reach/60));
                 }
                 else if(rock)
                 {
@@ -489,7 +496,7 @@ Shader "DryCreek/Frontier"
                 float3 n=normalize(p.normal+float3(0,1e-5,0));
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 // Trails and pebbles lie flat, so their thin sides must not collect shade.
-                if(_Room<.5 && !IsLeaf(p.kind) && !IsSoft(p.kind) && !IsEarth(p.kind) && p.world.y<.04 && p.world.y>-.005) n=float3(0,1,0);
+                if(_Room<.5 && !IsLeaf(p.kind) && !IsDirt(p.kind) && !IsSoft(p.kind) && !IsEarth(p.kind) && p.world.y<.04 && p.world.y>-.005) n=float3(0,1,0);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
                 #else

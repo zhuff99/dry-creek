@@ -9,9 +9,11 @@ namespace DryCreek
     {
         Oak1,Oak2,Oak3,Tall1,Fir1,Fir2,Fir3,Pine1,Pine2,Pine3,Snag1,Snag2,Snag3,Bush1,Bush2,Bush3,Bush4,Bush5,Bush6,
         Cactus1,Pear1,Stump1,Stump2,Log1,Log2,Rock1,Rock2,Rock3,Rock4,Rock5,Rock6,Rock7,Rock8,
+        Turf1,Turf2,Turf3,Grass1,Grass2,Grass3,Grass4,Weed1,Weed2,Gazania1,Gazania2,Ursinia1,Ursinia2,Posy1,Posy2,Reed1,Reed2,Yucca1,Yucca2,Lily1,Lily2,
+        Corn1,Corn2,Corn3,Corn4,Bean1,Bean2,Bean3,Bean4,Hay1,Hay2,
         Hoe,Axe,Pick,Scythe,Hammer,Saw,Water
     }
-    // Growing things are one unit tall and stand on their feet. Rocks and logs reach from -1 to 1 every way. Tools are full size.
+    // Trees and bushes are one unit tall and stand on their feet. Grass, flowers and crops are the size they grew. Rocks and logs reach from -1 to 1 every way. Tools are full size.
     public readonly struct Stood
     {
         public readonly Kit kit; public readonly V at,size; public readonly float turn,pale; public readonly int tone;
@@ -26,6 +28,22 @@ namespace DryCreek
         public static bool Tool(Kit k) => k>=Kit.Hoe;
         public static bool Rock(Kit k) => k>=Kit.Rock1 && k<=Kit.Rock8;
         public static bool Leafy(Kit k) => k<=Kit.Bush6;
+        // Grass, flowers and crops: small, light, and gone again a short way off.
+        public static bool Low(Kit k) => k>=Kit.Turf1 && k<=Kit.Hay2;
+        public static bool Grassy(Kit k) => k>=Kit.Turf1 && k<=Kit.Grass4;
+        public static bool Flower(Kit k) => k>=Kit.Gazania1 && k<=Kit.Posy2;
+        static readonly float[] tall={.147f,.169f,.218f,.185f,.232f,.260f,.403f};
+        // A tuft of grass of this height, some kind that grows that high, leaning toward this colour.
+        public static void Grass(Model m,float x,float y,float z,float high,int color,float pick)
+        {
+            var kit=high<.19f?(Kit)((int)Kit.Turf1+(int)(pick*2.99f)):high<.42f?(Kit)((int)Kit.Turf3+(int)(pick*4.99f)):(Kit)((int)Kit.Grass2+(int)(pick*2.99f)); float k=high/tall[kit-Kit.Turf1];
+            m.Put(kit,P(x,y,z),pick*47,P(k*1.12f,k,k*1.12f),color);
+        }
+        // A clump of flowers. No colour leaves the petals as they grew.
+        public static void Flowers(Model m,float x,float y,float z,float size,float pick,int petals=0)
+        {
+            var kit=(Kit)((int)Kit.Gazania1+(int)(pick*5.99f)); if(kit is Kit.Gazania1 or Kit.Gazania2) size*=1.25f; m.Put(kit,P(x,y,z),pick*61,P(size,size,size),petals==0?0x808080:petals,petals==0?0:1);
+        }
 
         // The highest twig of everything a bird sits on.
         static readonly V[] tops=

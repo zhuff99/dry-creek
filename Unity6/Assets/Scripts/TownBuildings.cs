@@ -342,7 +342,7 @@ namespace DryCreek
             // Out back: a privy, and firewood along the wall.
             float px=w*.32f*(l.look%2==0?1:-1),pz=d+3.4f; Privy(m,px,pz,Mix(l.wall,Raw,.6f)); Woodpile(m,-px,d+.42f,1.9f);
             // Flower boxes and a rocking chair.
-            if(l.look!=2) foreach(int s in new[]{-1,1}) { m.Box(s*off,.86f,-.24f,.95f,.17f,.24f,door); for(int i=0;i<6;i++) m.Rock(s*off-.38f+i*.15f,1.0f,-.25f,.09f,.11f,.09f,i%2==0?0x6f8a4a:new[]{0xc4513d,0xe0b04e,0xd8c8d8}[l.look%3],5); }
+            if(l.look!=2) foreach(int s in new[]{-1,1}) { m.Box(s*off,.86f,-.24f,.95f,.17f,.24f,door); for(int i=0;i<6;i++) if(Kits.Real) { if(i%2==0) Kits.Flowers(m,s*off-.30f+i*.15f,.93f,-.25f,1.15f,(l.look*.31f+i*.17f)%1,new[]{0xc4513d,0xe0b04e,0xd8c8d8}[l.look%3]); } else m.Rock(s*off-.38f+i*.15f,1.0f,-.25f,.09f,.11f,.09f,i%2==0?0x6f8a4a:new[]{0xc4513d,0xe0b04e,0xd8c8d8}[l.look%3],5); }
             Chair(m,-half+.75f,-.8f,Town.WalkHeight,l.trim);
         }
         static void Logs(Model m,float w,float d,float eave,float rise,bool deep,int color)

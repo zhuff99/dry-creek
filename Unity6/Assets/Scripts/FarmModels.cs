@@ -1,5 +1,6 @@
 using System;
 using static DryCreek.Model;
+using V=System.Numerics.Vector3;
 
 namespace DryCreek
 {
@@ -86,11 +87,12 @@ namespace DryCreek
             }
             if(p.obstacle!=Obstacle.None) { GrowthModels.Build(m,p); return m; }
             if(!p.tilled) return m;
-            m.Box(0,.026f,0,.985f,.067f,.985f,p.wet?0x51332c:0x925239);
-            for(int j=-1;j<=1;j++) m.Rock(j*.307f,.063f,0,.162f,.063f,.49f,p.wet?0x68412f:0xb86f46,7);
+            Furrows(m,p);
             if(p.plant==Plant.None) return m;
+            if(Kits.Real) Crop(m,p);
             m.sway=.13f;
-            if(p.growth==0)
+            if(Kits.Real) { }
+            else if(p.growth==0)
             {
                 for(int j=-1;j<=1;j++) m.Rock(j*.25f,.133f,.06f*j,.06f,.043f,.043f,Straw);
             }
@@ -139,6 +141,42 @@ namespace DryCreek
                 m.Rock(0,1.398f,0,.054f,.054f,.054f,0xff3a1b);
             }
             return m;
+        }
+        // Three rows of turned soil, crumbling away at the edges.
+        static void Furrows(Model m,Plot p)
+        {
+            const int wide=18,deep=8; int color=p.wet?0x7a563c:0xbd8c62;
+            float Lump(float x,float z) => RanchLand.Noise((int)Math.Round((p.x+x)*18),(int)Math.Round((p.z+z)*8),71)-.5f;
+            V At(int i,int j)
+            {
+                float x=i/(float)wide-.5f,z=j/(float)deep-.5f,rim=Math.Min(1,Math.Min(.5f-Math.Abs(x),.5f-Math.Abs(z))/.07f);
+                return P(x*1.0f,-.012f+rim*(.066f+.040f*(float)Math.Cos(x*6.2832f*3)+.022f*Lump(x,z)),z);
+            }
+            V Normal(int i,int j) => V.Normalize(V.Cross(At(i,j+1)-At(i,j-1),At(i+1,j)-At(i-1,j)));
+            m.Part(); m.dirt=true;
+            for(int i=0;i<wide;i++) for(int j=0;j<deep;j++)
+            {
+                V a=At(i,j),b=At(i,j+1),c=At(i+1,j+1),d=At(i+1,j),na=Normal(i,j),nb=Normal(i,j+1),nc=Normal(i+1,j+1),nd=Normal(i+1,j);
+                m.Skin(a,b,c,na,nb,nc,color); m.Skin(a,c,d,na,nc,nd,color);
+            }
+            m.dirt=false;
+        }
+        // Real plants, from the first leaves to harvest. Thirsty ones turn the colour of straw.
+        static void Crop(Model m,Plot p)
+        {
+            float R(int seed) => RanchLand.Noise(p.x,p.z,seed); int tone=p.dry>0?0xb89a62:0x808080,g=p.growth; const float soil=.085f;
+            void Row(int count,Func<int,(Kit kit,float size)> kind,float wide=1)
+            {
+                for(int i=0;i<count;i++) { var (kit,size)=kind(i); float s=size*(.90f+.20f*R(81+i)); m.Put(kit,P((i-(count-1)*.5f)/count*.92f+(R(84+i)-.5f)*.07f,soil,(R(87+i)-.5f)*.30f),R(90+i)*6.28f,P(s*wide,s,s*wide),tone); }
+            }
+            if(p.plant==Plant.Corn) { if(p.Ripe) Row(2,_=>(Kit.Corn4,.74f),1.05f); else if(g==0) Row(3,_=>(Kit.Corn1,.20f)); else if(g==1) Row(2,_=>(Kit.Corn1,.85f)); else if(g==2) Row(2,_=>(Kit.Corn2,.58f)); else Row(2,_=>(Kit.Corn3,.64f)); }
+            else if(p.plant==Plant.Beans) { if(p.Ripe) Row(2,_=>(Kit.Bean4,1.08f)); else if(g==0) Row(3,_=>(Kit.Bean1,.42f)); else if(g==1) Row(2,_=>(Kit.Bean2,.72f)); else Row(2,_=>(Kit.Bean3,.95f)); }
+            else for(int i=0;i<(p.Ripe?5:9);i++)
+            {
+                float a=i*2.4f+R(80)*6,r=.40f*(float)Math.Sqrt((i+.5f)/(p.Ripe?5:9)),x=r*(float)Math.Cos(a),z=r*(float)Math.Sin(a),q=R(81+i);
+                if(p.Ripe) { float s=.88f+.2f*q; m.Put(i%2==0?Kit.Hay1:Kit.Hay2,P(x*.8f,soil,z*.8f),q*6.28f,P(s,s,s)); }
+                else Kits.Grass(m,x,soil-.01f,z,(.08f+.19f*g)*(.85f+.3f*q),p.dry>0?0xb7a04a:q<.5f?0x7f9c3c:0x6d9038,q);
+            }
         }
 
     }

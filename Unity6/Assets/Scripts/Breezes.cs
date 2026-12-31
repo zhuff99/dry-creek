@@ -202,24 +202,32 @@ namespace DryCreek
             for(int i=0;i<count;i++) { int v=i*4,t=i*6; at[v]=at[v+1]=at[v+2]=at[v+3]=new(Next(),Next(),Next()); uv[v]=new(-1,-1); uv[v+1]=new(-1,1); uv[v+2]=new(1,1); uv[v+3]=new(1,-1); tri[t]=v; tri[t+1]=v+1; tri[t+2]=v+2; tri[t+3]=v; tri[t+4]=v+2; tri[t+5]=v+3; }
             var mesh=new Mesh{name=shader,hideFlags=HideFlags.DontSave}; mesh.vertices=at; mesh.uv=uv; mesh.triangles=tri; return Spread(mesh,shader,60);
         }
-        const int Clumps=6500,Blades=5;
-        // Clumps of five blades. Every fourth clump also carries a flower that only opens where flowers grow.
+        const int Clumps=7600;
+        // Each photograph in Wild/Prairie_leaf: half its width and its height, as parts of its square, and how bright it is.
+        static readonly (float wide,float tall,float bright)[] tufts=
+        {
+            (.480f,.821f,.284f),(.458f,.960f,.281f),(.480f,.824f,.276f),(.480f,.806f,.272f),(.480f,.918f,.258f),(.471f,.960f,.272f),(.480f,.877f,.254f),(.411f,.960f,.254f),
+            (.480f,.479f,.079f),(.480f,.681f,.078f),(.402f,.960f,.091f),(.423f,.960f,.091f),(.480f,.391f,.122f),(.480f,.539f,.112f),(.480f,.668f,.116f),(.480f,.691f,.124f)
+        };
+        // Clumps of three crossed photographs. Every fourth also carries a flower that only opens where flowers grow.
         Transform Turf()
         {
-            var random=new System.Random(1881); float Next() => (float)random.NextDouble(); var at=new System.Collections.Generic.List<Vector3>(); var uv=new System.Collections.Generic.List<Vector4>(); var tri=new System.Collections.Generic.List<int>();
+            var random=new System.Random(1881); float Next() => (float)random.NextDouble(); var at=new System.Collections.Generic.List<Vector3>(); var uv=new System.Collections.Generic.List<Vector4>(); var map=new System.Collections.Generic.List<Vector3>(); var tri=new System.Collections.Generic.List<int>();
+            void Card(Vector3 seed,int cell,float a,float own,float lift)
+            {
+                var (wide,tall,bright)=tufts[cell]; float x0=cell%4*.25f+.125f,y0=(3-cell/4)*.25f+.0025f; int v=at.Count;
+                foreach(var (side,up) in new[]{(-1f,0f),(1f,0f),(1f,1f),(-1f,1f)}) { at.Add(seed); uv.Add(new(side*wide/tall,up+lift,a,own)); map.Add(new(x0+side*wide*.25f,y0+up*tall*.25f,bright)); }
+                tri.AddRange(new[]{v,v+1,v+2,v,v+2,v+3});
+            }
             for(int c=0;c<Clumps;c++)
             {
-                var seed=new Vector3(Next(),Next(),Next());
-                for(int b=0;b<Blades;b++)
-                {
-                    float a=Next()*6.2832f,own=Next(); int v=at.Count; foreach(var (side,up) in new[]{(-1f,0f),(1f,0f),(-.72f,.55f),(.72f,.55f),(0f,1f)}) { at.Add(seed); uv.Add(new(side,up,a,own)); }
-                    tri.AddRange(new[]{v,v+2,v+1,v+1,v+2,v+3,v+2,v+4,v+3});
-                }
+                var seed=new Vector3(Next(),Next(),Next()); float a=Next()*6.2832f,own=Next(); int kind=(int)(Next()*12);
+                for(int k=0;k<3;k++) Card(seed,k==0?kind:kind^1,a+k*2.0944f,own,0);
                 if(c%4!=0) continue;
-                // A stalk and six petals. Marked by a height above 1.
-                { float a=Next()*6.2832f,own=Next(); int v=at.Count; for(int k=0;k<7;k++) { at.Add(seed); uv.Add(new(k==0?0:1,2+(k==0?0:k),a,own)); } for(int k=0;k<6;k++) tri.AddRange(new[]{v,v+1+k,v+1+(k+1)%6}); }
+                a=Next()*6.2832f; own=Next(); kind=12+(int)(Next()*4); for(int k=0;k<2;k++) Card(seed,kind,a+k*1.5708f,own,2);
             }
-            var mesh=new Mesh{name="Prairie grass",hideFlags=HideFlags.DontSave,indexFormat=IndexFormat.UInt32}; mesh.SetVertices(at); mesh.SetUVs(0,uv); mesh.SetTriangles(tri,0,false); return Spread(mesh,"Turf",64);
+            var mesh=new Mesh{name="Prairie grass",hideFlags=HideFlags.DontSave,indexFormat=IndexFormat.UInt32}; mesh.SetVertices(at); mesh.SetUVs(0,uv); mesh.SetUVs(1,map); mesh.SetTriangles(tri,0,false);
+            var field=Spread(mesh,"Turf",64); field.GetComponent<MeshRenderer>().sharedMaterial.SetTexture("_BaseMap",Wild("Prairie_leaf")); return field;
         }
         Transform Spread(Mesh mesh,string shader,float wide)
         {

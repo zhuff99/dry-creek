@@ -58,6 +58,7 @@ namespace DryCreek
                 {
                     float x=anchor.X+m.Rand(-.44f,.44f), z=anchor.Z+m.Rand(-.23f,.23f);
                     float h=m.Rand(.15f,.41f);
+                    if(Kits.Real) { if(i%3==0) Kits.Flowers(m,x,-.01f,z,.95f+h*2,(anchor.X*anchor.X+i*.137f)%1); else if(i%3==1) Grass(m,x,z,.6f+h*1.6f,0x7c8a40); continue; }
                     m.Rock(x,h*.4f,z,.19f,h*.77f,.2f,i%2==0?0x64773b:0x919744,6);
                     m.Rock(x,h*1.21f,z,.073f,.069f,.079f,i%3==0?0xffcf38:0xeb5d2b,5);
                 }
@@ -101,7 +102,8 @@ namespace DryCreek
                 Stones.Lay(m,x,.045f,z,w,w*.63f,w*.81f,i%2==0?0xbd8262:0x95684e);
                 if(i%3==0)
                 {
-                    Grass(m,x*1.057f,z*1.056f,2.38f,0x53803f);
+                    Grass(m,x*1.057f,z*1.056f,Kits.Real?1.6f:2.38f,0x53803f);
+                    if(Kits.Real) { float k=.62f+.30f*(i*7%10)/10; m.Put(i%2==0?Kit.Reed1:Kit.Reed2,P(x,-.02f,z),i*2.3f,P(k,k*1.05f,k)); continue; }
                     m.Post(x,z,0,.75f,.025f,0x45652b,5);
                     m.Post(x,z,.73f,.24f,.062f,0x834229,6);
                 }
@@ -109,6 +111,7 @@ namespace DryCreek
             for(int i=0;i<19;i++)
             {
                 float x=m.Rand(-3.4f,3.4f),z=m.Rand(.77f,2.05f);
+                if(Kits.Real) { float k=.75f+m.Rand(.16f,.31f)*2; m.Put(i%4==0?Kit.Lily2:Kit.Lily1,P(x,.052f,z),i*2.1f,P(k,k,k),i%4==0?0x9a8890:0x808080); continue; }
                 m.Post(x,z,.049f,.025f,m.Rand(.16f,.31f),i%2==0?0x7ca443:0x449260,8);
                 if(i%4==0) m.Rock(x,.124f,z,.117f,.081f,.12f,0xff9b83);
             }
@@ -177,6 +180,12 @@ namespace DryCreek
 
         public static void Grass(Model m,float x,float z,float scale,int color)
         {
+            if(Kits.Real)
+            {
+                // Takes as many turns at the dice as the drawn one, so everything after it stays where it was.
+                float pick=0,dry=0; for(int j=0;j<35;j++) { float r=m.Rand(0,1); if(j==0) pick=r; if(j==1) dry=r; }
+                Kits.Grass(m,x,-.012f,z,(.27f+.12f*dry)*scale,Mix(color,0xd9c46a,dry*.45f),pick); return;
+            }
             m.sway=.2f;
             for(int j=0;j<7;j++)
             {

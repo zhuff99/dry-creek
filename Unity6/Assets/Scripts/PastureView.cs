@@ -57,6 +57,12 @@ namespace DryCreek
                 int green=cut?0x929844:tint>.57f?0x709b47:0x7fa347;
                 m.Box(p.x,.014f,p.z,1.002f,.024f,1.002f,green);
                 if(ranch.Winter) continue;
+                if(Kits.Real)
+                {
+                    for(int j=0;j<(cut?4:7);j++) { float q=RanchLand.Noise(p.x*7+j,p.z*5,31),r=RanchLand.Noise(p.x*3,p.z*11+j,32); Kits.Grass(m,p.x+(j%3-1)*.33f+(q-.5f)*.25f,.02f,p.z+(j/3-1)*.33f+(r-.5f)*.25f,cut?.09f:.15f+.16f*q,j%3==0?0x9fb04a:j%3==1?0x5f8234:0x86a53c,r); }
+                    if(!cut && tint>.42f && tint<.62f) Kits.Flowers(m,p.x+tint-.5f,.02f,p.z+.2f,1.15f,(tint-.42f)*5);
+                    continue;
+                }
                 m.sway=.2f;
                 for(int j=0;j<(cut?14:46);j++)
                 {
@@ -69,7 +75,7 @@ namespace DryCreek
                 }
                 m.sway=0;
             }
-            Fill(sward.GetComponent<MeshFilter>().sharedMesh,m);
+            Fill(sward.GetComponent<MeshFilter>().sharedMesh,m); Furnish(sward,Things(m));
         }
 
         // Only step to neighboring pasture cells. Reserve both ends until a step finishes.

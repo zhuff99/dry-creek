@@ -92,7 +92,13 @@ namespace DryCreek
                     for(int s=-1;s<=1;s+=2) m.Box(s*.441f,1.03f,0,.09f,2.06f,.39f,Cream);
                     for(int i=-2;i<=2;i++) m.Box(i*.222f,2.19f-i*i*.044f,0,.254f,.102f,.52f,Cream,0,0,-i*19);
                 }
-                for(int i=0;i<19;i++)
+                if(Kits.Real)
+                {
+                    float R(int seed) => RanchLand.Noise(p.x,p.z,seed); int petals=p.paint>0?color:arch?0xde3842:0;
+                    if(!arch) for(int i=0;i<7;i++) Kits.Flowers(m,(i%4-1.5f+i/4*.5f)*.21f,.28f,(i/4-.5f)*.34f,1.25f+.35f*R(60+i),(R(70)*.6f+i*.29f)%1,petals);
+                    else for(int i=0;i<19;i++) { float t=i/18f*2-1,x=Math.Abs(t)>.5f?Math.Sign(t)*.47f:t*.94f,y=Math.Abs(t)>.5f?(1-Math.Abs(t))*3.9f:2.02f-x*x*.35f,s=1.35f+.3f*R(60+i); m.Put(i%2==0?Kit.Posy1:Kit.Posy2,P(x,y,(R(80+i)-.5f)*.3f),i*2.4f,P(s,s,s),petals,1); }
+                }
+                else for(int i=0;i<19;i++)
                 {
                     float x=m.Rand(-.43f,.43f),z=m.Rand(-.33f,.33f),y=arch?2.22f-x*x:m.Rand(.37f,.66f);
                     if(!arch) m.Post(x,z,.28f,y-.28f,.019f,0x47703b,4);

@@ -26,6 +26,9 @@ namespace DryCreek
         {
             int n=3+m.rng.Next(6);
             for(int i=0;i<n;i++) Frontier.Grass(m,x+m.Rand(-1.2f,1.2f),z+m.Rand(-1.2f,1.2f),m.Rand(.7f,1.75f),Mix(color,0xc3a552,m.Rand(0,.6f)));
+            // Here and there a weed, or something in flower.
+            if(!Kits.Real) return; float luck=RanchLand.Noise((int)(x*3),(int)(z*3),61),which=RanchLand.Noise((int)(x*3),(int)(z*3),62);
+            if(luck<.26f) Kits.Flowers(m,x+luck*3-.4f,-.01f,z+which-.5f,1.15f+which*.7f,which); else if(luck<.6f) { float k=1.3f+which*1.5f; m.Put(which<.5f?Kit.Weed1:Kit.Weed2,P(x+which*2-1,-.005f,z+luck*2-1),luck*40,P(k,k,k)); }
         }
 
         public static void Reeds(Model m,float x,float z)
@@ -34,12 +37,14 @@ namespace DryCreek
             for(int i=0;i<5;i++)
             {
                 float a=x+m.Rand(-.6f,.6f),b=z+m.Rand(-.4f,.4f),h=m.Rand(.6f,1.05f);
+                if(Kits.Real) { if(i%2==0) m.Put(i==2?Kit.Reed2:Kit.Reed1,P(a,-.02f,b),h*31,P(h,h*1.1f,h)); continue; }
                 m.Post(a,b,0,h,.02f,0x55753a,5); m.Post(a,b,h*.9f,.22f,.052f,0x7b4327,6);
             }
         }
 
         public static void Yucca(Model m,float x,float z,float s)
         {
+            if(Kits.Real) { m.Put(s<.95f?Kit.Yucca1:Kit.Yucca2,P(x,-.03f,z),x*7+z*3,P(s*1.05f,s,s*1.05f)); return; }
             m.sway=.03f;
             for(int i=0;i<20;i++)
             {

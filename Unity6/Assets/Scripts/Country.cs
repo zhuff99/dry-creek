@@ -559,13 +559,13 @@ namespace DryCreek
         // Far is the version seen from a long way off: the same shapes with a fraction of the detail.
         public static void Stand(Model m,Growth g,bool far=false)
         {
-            if(far && (g.kind is Flora.Tufts or Flora.Reeds or Flora.Yucca)) return;
+            if(far && !Kits.Real && (g.kind is Flora.Tufts or Flora.Reeds or Flora.Yucca)) return;
             // Real things thin themselves out with distance, so only the light tile, which is always up, holds them.
-            if(Kits.Real && !far && g.kind is not (Flora.Tufts or Flora.Reeds or Flora.Yucca or Flora.Red or Flora.Grey or Flora.Log)) return;
+            if(Kits.Real && !far && g.kind is not (Flora.Red or Flora.Grey)) return;
             // A trunk stands on the lowest ground under it. Low growth and loose stones follow the slope.
             if(g.kind is Flora.Red or Flora.Grey) { foreach(var stone in Pile(g)) { float size=Math.Max(stone.w,stone.h); if(!far) { if(!Kits.Real || size<=.22f) Stones.Draw(m,stone); } else if(size>.22f) Stones.Draw(m,stone,size>1.3f?2:size>.5f?1:0); } return; }
             bool stiff=g.kind<=Flora.Snag || g.kind==Flora.Cactus;
-            float under=Lie(g.x,g.z),reach=.1f+.22f*g.size; int first=m.points.Count;
+            float under=Lie(g.x,g.z),reach=.1f+.22f*g.size; int first=m.points.Count,planted=m.stands?.Count??0;
             if(stiff) under=Math.Min(under,Math.Min(Math.Min(Lie(g.x-reach,g.z),Lie(g.x+reach,g.z)),Math.Min(Lie(g.x,g.z-reach),Lie(g.x,g.z+reach))));
             m.offset=P(0,under-.03f,0);
             float x=g.x,z=g.z,s=g.size;
@@ -574,7 +574,7 @@ namespace DryCreek
                 case Flora.Tree: Frontier.Tree(m,x,z,s,far?.1f:g.detail); break;
                 case Flora.Pine: Outskirts.Pine(m,x,z,s,far?.1f:g.detail); break;
                 case Flora.Snag: Outskirts.Snag(m,x,z,s); break;
-                case Flora.Log: Outskirts.Log(m,x,z,s); if(Kits.Real && !far) m.stands.RemoveAt(m.stands.Count-1); break;
+                case Flora.Log: Outskirts.Log(m,x,z,s); break;
                 case Flora.Cactus: Foliage.Cactus(m,x,z,s,far); break;
                 case Flora.Pear: Foliage.Prickly(m,x,z,s,far); break;
                 case Flora.Sage: Foliage.Brush(m,x,z,s,far); break;
@@ -585,6 +585,7 @@ namespace DryCreek
             m.offset=default;
             if(stiff) return;
             for(int i=first;i<m.points.Count;i++) { var v=m.points[i]; m.points[i]=P(v.X,v.Y+Lie(v.X,v.Z)-under,v.Z); }
+            for(int i=planted;m.stands!=null && i<m.stands.Count;i++) { var k=m.stands[i]; if(Kits.Low(k.kit)) m.stands[i]=new(k.kit,P(k.at.X,k.at.Y+Lie(k.at.X,k.at.Z)-under+.03f,k.at.Z),k.turn,k.size,k.tone,k.pale); }
         }
         public static void Tower(Model m,int i,bool far=false)
         {

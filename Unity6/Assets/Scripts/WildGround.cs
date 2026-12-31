@@ -61,7 +61,7 @@ namespace DryCreek
         void Raise(Thicket t)
         {
             var all=t.work.Result; t.work=null; t.up=true;
-            if(all[0].stands.Count>0) { var o=new GameObject("Wild stand"); o.transform.SetParent(layers[0],false); Furnish(o.transform,all[0].stands.ToArray(),all[0].of.ToArray()); t.bed=bedOf[o.transform]; }
+            if(all[0].stands.Count>0) { var o=new GameObject("Wild stand"); o.transform.SetParent(layers[0],false); Furnish(o.transform,all[0].stands.ToArray(),all[0].of.ToArray()); t.bed=bedOf[o.transform][0]; }
             for(int k=0;k<3;k++)
             {
                 if(all[k].shape==null) continue;
