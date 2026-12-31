@@ -179,8 +179,8 @@ public static class FrontierClips
             int sign=2*k-1; string side=k==0?".R":".L",arm=C+"/UpperArm"+side,elbow=arm+"/Forearm"+side; float half=k*.5f;
             // Arms swing against the legs and trail the shoulders a little. The elbow opens at the back and closes in front.
             float Swing(float t,float lag) => -Mathf.Cos(Tau*(t+half-g.late-lag));
-            Track(arm,t=>new(g.arm+g.armSwing*Swing(t,0),-sign*(3+g.open*.4f*(1+Swing(t,.03f))),sign*(g.open-1.5f*Swing(t,0))));
-            Track(elbow,t=>new(g.elbow+g.elbowSwing*Swing(t,.055f),-sign*(4+g.open*.9f*(1+Swing(t,.05f))),0));
+            Track(arm,t=>new(g.arm+g.armSwing*Swing(t,0),sign*(2+g.open*.25f*(1+Swing(t,.03f))),sign*(g.open-1.5f*Swing(t,0))));
+            Track(elbow,t=>new(g.elbow+g.elbowSwing*Swing(t,.055f),sign*(4+g.open*.45f*(1+Swing(t,.05f))),0));
             Track(elbow+"/Hand"+side,t=>new(-4*Swing(t,.11f),sign*4,0));
             string foot="AnkleGoal"+side;
             Track(foot,t=>{ var f=Foot(g,t+half); return new(sign*g.width,f.y,-f.x); },true);
@@ -214,18 +214,18 @@ public static class FrontierClips
         Directory.CreateDirectory(Dir); AssetDatabase.Refresh();
         Travel("Idle",3.7f,0,0,new[]{-.023f,-.018f,-.015f,-.017f,-.022f,-.024f,-.025f,-.024f},
             .013f,2,2,new float[]{1,2,3,4,4,3,2,1},new float[]{12,11,10,11,13,14,14,13},0,0);
-        Bake(new Gait{name="Walk",seconds=.80f,cycle=1.33f,duty=.60f,lead=.318f,hips=.776f,bob=.0155f,high=.31f,width=.082f,
+        Bake(new Gait{name="Walk",seconds=.80f,cycle=1.33f,duty=.60f,lead=.318f,hips=.776f,bob=.0155f,high=.31f,width=.108f,
             pitchAt=new[]{0,.07f,.12f,.30f,.42f,.52f,.60f,.67f,.76f,.86f,.94f,1},pitch=new float[]{18,3,0,0,-7,-27,-57,-55,-20,8,19,18},
             swingAt=new[]{.22f,.47f,.72f,.90f},thigh=new float[]{8,25,28,25},knee=new float[]{61,54,22,5},
-            sway=.020f,drop=3.4f,pelvis=5,chest=9,lean=3.5f,tilt=.8f,arm=-3,armSwing=19,elbow=17,elbowSwing=8,late=.05f,open=7});
-        Bake(new Gait{name="Jog",seconds=.66f,cycle=2.80f,duty=.26f,lead=.232f,hips=.757f,bob=.017f,high=.385f,width=.050f,
-            pitchAt=new[]{0,.035f,.06f,.12f,.18f,.26f,.36f,.52f,.68f,.82f,.93f,1},pitch=new float[]{6,1,0,0,-14,-50,-76,-74,-42,-8,7,6},
-            swingAt=new[]{.18f,.40f,.60f,.78f,.92f},thigh=new float[]{-19,8,35,44,37},knee=new float[]{58,92,86,53,25},
-            sway=.012f,drop=4.2f,pelvis=6,chest=15,lean=9,tilt=1.3f,arm=-12,armSwing=29,elbow=84,elbowSwing=13,late=.045f,open=9});
-        Bake(new Gait{name="Sprint",seconds=.57f,cycle=3.70f,duty=.20f,lead=.222f,hips=.752f,bob=.019f,high=.355f,width=.036f,
+            sway=.007f,drop=.8f,pelvis=1.5f,chest=6,lean=3.5f,tilt=.8f,arm=-3,armSwing=19,elbow=17,elbowSwing=8,late=.05f,open=10});
+        Bake(new Gait{name="Jog",seconds=.66f,cycle=2.80f,duty=.26f,lead=.232f,hips=.757f,bob=.017f,high=.385f,width=.092f,
+            pitchAt=new[]{0,.035f,.06f,.12f,.18f,.26f,.36f,.52f,.68f,.82f,.93f,1},pitch=new float[]{6,1,0,0,-14,-46,-55,-48,-24,-2,8,6},
+            swingAt=new[]{.18f,.40f,.60f,.78f,.92f},thigh=new float[]{-17,9,32,39,34},knee=new float[]{50,76,71,45,23},
+            sway=.005f,drop=1.0f,pelvis=2,chest=10,lean=11,tilt=1.6f,arm=-7,armSwing=30,elbow=60,elbowSwing=17,late=.045f,open=13});
+        Bake(new Gait{name="Sprint",seconds=.57f,cycle=3.70f,duty=.20f,lead=.222f,hips=.752f,bob=.019f,high=.355f,width=.080f,
             pitchAt=new[]{0,.03f,.10f,.14f,.20f,.32f,.50f,.68f,.84f,.94f,1},pitch=new float[]{1,0,0,-13,-52,-88,-84,-46,-10,2,1},
             swingAt=new[]{.18f,.40f,.60f,.78f,.92f},thigh=new float[]{-20,15,53,62,46},knee=new float[]{66,112,106,66,31},
-            sway=.008f,drop=4.6f,pelvis=8,chest=20,lean=16,tilt=1.6f,arm=-8,armSwing=44,elbow=88,elbowSwing=20,late=.04f,open=7});
+            sway=.004f,drop=1.2f,pelvis=3,chest=14,lean=16,tilt=1.6f,arm=-9,armSwing=42,elbow=76,elbowSwing=20,late=.04f,open=12});
         Travel("Strafe",.66f,1.13f,.39f,new[]{-.102f,-.119f,-.089f,-.083f},
             .026f,4,7,new float[]{-10,-14,-11,-4,7,10,8,2},new float[]{23,22,24,27,29,28,27,25},.096f,19);
 

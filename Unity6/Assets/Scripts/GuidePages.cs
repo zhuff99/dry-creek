@@ -82,7 +82,7 @@ namespace DryCreek
         {
             Heading("Working and carrying");
             Keys("1 to 9","Choose a tool or seed from the bar");
-            Keys("Left_click","Work the highlighted plot. Look down to reach closer soil.");
+            Keys("Left_click","Work what the crosshair is on. Look down for the soil at your feet.");
             Keys("Shift + Left_click","Hoe, sow, water or mow three plots in a row",190);
             Keys("Right_click","With the hoe: turn empty tilled soil back into bare ground");
             Keys("E","At the crate: ship what you're holding"); Keys("Shift + E","At the crate: ship the whole harvest");

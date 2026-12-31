@@ -182,6 +182,8 @@ namespace DryCreek
                 if(prompt.StartsWith("E    ") && (target=="" || target=="Move closer" || target.StartsWith("Open ground") ||
                     target.Contains("Hammer to mend") || target.Contains("X to remove"))) hint=prompt;
                 bool compact=LookMode;
+                bool pinned=compact && !armed && toolMark!=Mark.Idle && target!="" && !sprinting;
+                if(pinned) hint=prompt;
                 if(compact && sprinting && !armed) hint=prompt;
                 float hintY=Height-(interior?65:173+14*breathShown);
                 if(hint!="")
@@ -217,6 +219,7 @@ namespace DryCreek
                 WeatherShortcut();
                 if(AtEatery || place==Place.Cabin) DiningShortcut();
                 Crosshair();
+                if(pinned) { float w=22+target.Length*7.8f; Fill(new Rect(x-w/2,Height/2+27,w,27),new Color(.07f,.045f,.035f,.86f)); Center(Height/2+29,target,15,Ivory); }
             }
             else
             {

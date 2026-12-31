@@ -74,10 +74,10 @@ namespace DryCreek
             aim.y=0;
             if(!centered) return aim;
             float ahead=Vector3.Dot(aim-pos,view.Forward);
-            // At a shallow travel angle, work the ground in front of the boots.
-            // Tilting the camera down lets the player pick closer rows.
+            // The crosshair means what it covers. Only the big sites, which are laid out in front of you, stay within a few steps.
+            if(tool!=Tool.Saw || !layingPasture && state.plan!=Piece.Barn) return hit && ahead>0?aim:pos+view.Forward*400;
             float lateral=Mathf.Clamp(Vector3.Dot(ray.origin-pos,view.Right),-1,1);
-            float reach=tool==Tool.Saw && (layingPasture || state.plan==Piece.Barn)?5:Mathf.Sqrt(2.05f*2.05f-lateral*lateral);
+            const float reach=5;
             return pos+view.Right*lateral+view.Forward*(hit?Mathf.Clamp(ahead,.52f,reach):reach);
         }
     }

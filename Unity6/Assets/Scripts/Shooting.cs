@@ -255,10 +255,31 @@ namespace DryCreek
             return p.piece==Piece.Barn || Plans.Processor(p.piece)?up<3.4f:p.piece==Piece.Shed?up<2.2f:p.piece==Piece.Silo?up<4.4f:p.piece==Piece.Trough && up<.55f;
         }
 
+        // The same crosshair with a tool in hand: a dot, brackets that close on anything the tool can work, faint when it is
+        // out of reach, and a cross when it wants another tool.
+        void Sights()
+        {
+            float x=Width/2,y=Height/2; var shade=new Color(.05f,.03f,.02f,.55f);
+            void Bar(float dx,float dy,float w,float h,Color c) { Fill(new Rect(x+dx-w/2-1,y+dy-h/2-1,w+2,h+2),new Color(shade.r,shade.g,shade.b,shade.a*c.a)); Fill(new Rect(x+dx-w/2,y+dy-h/2,w,h),c); }
+            var mark=armed || riding?Mark.Idle:toolMark;
+            var ink=mark==Mark.Ready?Gold:mark==Mark.Wrong?new Color(.90f,.42f,.27f):new Color(Ivory.r,Ivory.g,Ivory.b,mark==Mark.Far?.5f:.85f);
+            if(mark==Mark.Wrong)
+            {
+                for(int pass=0;pass<2;pass++) for(int d=-5;d<=5;d++) foreach(int s in new[]{-1,1})
+                    Fill(new Rect(x+d-(pass==0?2:1),y+s*d-(pass==0?2:1),pass==0?4:2,pass==0?4:2),pass==0?new Color(.05f,.03f,.02f,.22f):ink);
+                return;
+            }
+            Bar(0,0,4,4,ink);
+            if(mark==Mark.Idle) return;
+            // The brackets jump on each stroke.
+            float gap=(mark==Mark.Far?14:10)+Mathf.Clamp(cooldown,0,.33f)*21;
+            foreach(int sx in new[]{-1,1}) foreach(int sy in new[]{-1,1}) { Bar(sx*(gap-2.5f),sy*gap,7,2,ink); Bar(sx*gap,sy*(gap-2.5f),2,7,ink); }
+        }
+
         // Four ticks that close in as the aim steadies, sized to where the bullet can really go.
         void Crosshair()
         {
-            if(!aiming) return;
+            if(!aiming) { if(LookMode) Sights(); return; }
             Vector2 at=LookMode?new Vector2(Width/2,Height/2):Event.current.mousePosition;
             float gap=4+Height*.5f*Mathf.Tan(spread*Mathf.Deg2Rad)/Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
             bool cross=sight==Sight.Friend || sight==Sight.Barred;

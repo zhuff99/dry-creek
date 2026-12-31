@@ -392,7 +392,7 @@ namespace DryCreek
             if(view.Following) view.Track(pos,aiming,sprinting,dt);
             Vector3 aim=PointAt(cam.ScreenPointToRay(Pointer),LookMode);
             bool overHud=PointerOnHud() || orbit;
-            target="";
+            target=""; toolMark=Mark.Idle; sighted=null;
             HoldTalk();
             if(Outdoors || place==Place.Indoors) Stroll();
             if(Outdoors) Discover();
@@ -405,7 +405,7 @@ namespace DryCreek
                     if(armed) Gun(overHud,dt,(pos-before).sqrMagnitude>.09f*dt*dt);
                     else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
-                    else view.Selection(null);
+                    else { view.Selection(null); if(target!="") toolMark=Mark.Ready; }
                 }
                 Wildlife(dt);
             }
@@ -511,8 +511,13 @@ namespace DryCreek
                  Plans.Processor(state.Anchor(p)?.piece??Piece.None)));
         }
 
+        // What the crosshair is resting on, and whether the tool in hand can work it from here.
+        enum Mark { Idle, Ready, Far, Wrong }
+        Mark toolMark;
+        Plot sighted;
         void Farm(Vector3 aim,bool overHud)
         {
+            toolMark=Mark.Idle; sighted=null;
             view.Selection(null);
             if(overHud || drag>=0) return;
             int ax=Mathf.RoundToInt(aim.x),az=Mathf.RoundToInt(aim.z);
@@ -527,11 +532,11 @@ namespace DryCreek
                 return;
             }
             // A tall crop projects over the soil behind it at low camera angles.
-            Ray ray=LookMode?new Ray(aim+Vector3.up*6,Vector3.down):cam.ScreenPointToRay(Pointer);
+            Ray ray=cam.ScreenPointToRay(Pointer); bool centered=LookMode; int around=centered?5:3;
             float first=float.PositiveInfinity;
             int cx=Mathf.RoundToInt(pos.x),cz=Mathf.RoundToInt(pos.z);
-            for(int x=cx-3;x<=cx+3;x++)
-            for(int z=cz-3;z<=cz+3;z++)
+            for(int x=cx-around;x<=cx+around;x++)
+            for(int z=cz-around;z<=cz+around;z++)
             {
                 var candidate=state.At(x,z);
                 if(candidate==null) continue;
@@ -541,33 +546,44 @@ namespace DryCreek
                 var bounds=new Bounds(RanchView.Spot(candidate)+Vector3.up*height*.5f,Growth.Of(candidate.obstacle).giant?new Vector3(1.9f,height,1.9f):candidate.obstacle==Obstacle.Boulder || candidate.obstacle==Obstacle.Slab?new Vector3(.95f,height,.95f):new Vector3(.58f,height,.58f));
                 if(bounds.IntersectRay(ray,out float dist) && dist<first)
                 {
+                    // Nothing between the camera and the rancher's back.
+                    if(centered && Vector3.Dot(ray.GetPoint(dist)-pos,view.Forward)<.1f) continue;
                     first=dist;
                     p=candidate;
                 }
             }
-            if(tool==Tool.Water && Input.GetMouseButtonDown(0) &&
+            if(tool==Tool.Water && state.water<RanchState.Capacity &&
                 (RanchLand.AtWater(pos.x,pos.z) && (Country.CreekDistance(aim.x,aim.z)<2.25f || RanchLand.Shore(aim.x,aim.z)<1)
                 || state.well && Vector3.Distance(pos,well)<2.04f && Vector3.Distance(aim,well)<1.12f))
             {
-                state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); return;
+                toolMark=Mark.Ready; target="Fill the can    /    "+state.water+" of "+RanchState.Capacity;
+                if(Input.GetMouseButtonDown(0)) { state.water=RanchState.Capacity; Play("Water9"); Tell("Can filled."); }
+                return;
             }
             // Pointing anywhere at a giant means the giant, unless you are measuring the ground around it.
             if((tool==Tool.Axe || tool==Tool.Pick) && state.Giant(p)!=null) p=state.Giant(p);
             if(p==null) return;
+            sighted=p;
             Vector3 delta=RanchView.Spot(p)-pos;
-            if(delta.magnitude>2.8f)
+            float arm=centered?3.2f:2.8f;
+            if(delta.magnitude>arm)
             {
+                bool soil=p.obstacle==Obstacle.None && p.piece==Piece.None;
+                if(!soil || delta.magnitude<7) toolMark=Mark.Far;
+                if(centered && soil && toolMark==Mark.Far && tool!=Tool.None && Input.GetMouseButtonDown(0)) Tell("Too far. Look down or step closer.",1.6f);
                 if(p.tilled || p.obstacle!=Obstacle.None || p.piece!=Piece.None) target="Move closer";
                 return;
             }
             if(!p.Ripe && (tool==Tool.Saw || tool==Tool.Hammer || p.piece!=Piece.None))
             {
-                Build(p,delta); return;
+                toolMark=Mark.Ready; Build(p,delta); return;
             }
             bool row=Shift;
             var plan=state.Plan(p,tool,row,Mathf.Abs(delta.z)>=Mathf.Abs(delta.x));
-            plan.RemoveAll(q => Vector3.Distance(pos,RanchView.Spot(q))>2.95f);
-            view.Selection(plan);
+            plan.RemoveAll(q => Vector3.Distance(pos,RanchView.Spot(q))>arm+.15f);
+            toolMark=plan.Count>0?Mark.Ready:p.obstacle!=Obstacle.None?Mark.Wrong:Mark.Idle;
+            // Outline the soil. A rock or a tree needs no box around it when the crosshair is on it.
+            view.Selection(centered && p.obstacle!=Obstacle.None?null:plan);
             target=p.Status()+(plan.Count>1?"   /   x"+plan.Count:"");
             if(state.Winter && p.plant==Plant.Hay && !p.Ripe) target="Hay    /    Dormant until spring";
             if(p.obstacle!=Obstacle.None)

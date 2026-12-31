@@ -857,6 +857,23 @@ namespace DryCreek
                     var plotScreen=cam.WorldToViewportPoint(new Vector3(Mathf.Round(soil.x),0,Mathf.Round(soil.z)));
                     var headScreen=cam.WorldToViewportPoint(pos+Vector3.up*1.55f);
                     Require(plotScreen.x>headScreen.x+.07f && plotScreen.y>.2f,"selected soil visible past shoulder"); break;
+                case 954:
+                    // Whatever the middle of the screen covers is what gets worked.
+                    void Sight(Vector3 at)
+                    {
+                        for(int i=0;i<60;i++) { var v=cam.WorldToViewportPoint(at); view.Orbit((v.x-.5f)*18,(.5f-v.y)*14,0); view.Track(pos,false,false,0); }
+                        Farm(PointAt(cam.ScreenPointToRay(Pointer),true),false);
+                    }
+                    var pocket=state.bag[0]; void Hold(Tool t) { state.bag[0]=new Stack(t,1); Select(0); } var stone=state.At(2,-12); var oak=state.At(2,-14); var soilAt=state.At(2,-13); var beyond=state.At(6,-12);
+                    Change(Place.Ranch,new(0,0,-12),Vector3.right); var patch=state.plots.FindAll(q=>q.x>-5 && q.x<8 && q.z>-18 && q.z< -7); var was=patch.ConvertAll(q=>(q.obstacle,q.piece,q.plant,q.tilled)); foreach(var q in patch) (q.obstacle,q.piece,q.plant,q.tilled)=(Obstacle.None,Piece.None,Plant.None,false);
+                    stone.obstacle=Obstacle.Stone; oak.obstacle=Obstacle.Oak;
+                    Hold(Tool.Pick); Sight(new(2,.2f,-12)); Require(sighted==stone && toolMark==Mark.Ready && target.Contains("swing"),"crosshair on a stone, "+sighted?.x+" "+sighted?.z+" "+toolMark+" "+target);
+                    Hold(Tool.Hoe); Sight(new(2,.2f,-12)); Require(sighted==stone && toolMark==Mark.Wrong,"wrong tool for a stone");
+                    Hold(Tool.Axe); Sight(new(2,.9f,-14)); Require(sighted==oak && toolMark==Mark.Ready,"crosshair on a tree, "+sighted?.x+" "+sighted?.z+" "+toolMark);
+                    Hold(Tool.Hoe); Sight(new(2,0,-13)); Require(sighted==soilAt && toolMark==Mark.Ready,"crosshair on soil between them, "+sighted?.x+" "+sighted?.z+" "+toolMark);
+                    stone.obstacle=Obstacle.None; Sight(new(6,0,-12)); Require(sighted==beyond && toolMark==Mark.Far,"soil out of reach, "+sighted?.x+" "+sighted?.z+" "+toolMark);
+                    for(int i=0;i<patch.Count;i++) (patch[i].obstacle,patch[i].piece,patch[i].plant,patch[i].tilled)=was[i]; state.bag[0]=pocket; Select(0);
+                    Change(Place.Ranch,new(0,0,-4),Vector3.right); view.Orbit(0,26,0); view.Draw(state,pos,face,false,false,0); Farm(PointAt(cam.ScreenPointToRay(Pointer),true),false); break;
                 case 956:
                     Require(target=="Open ground","work preview targets a nearby open plot");
                     ScreenCapture.CaptureScreenshot("third-farm.png"); break;
