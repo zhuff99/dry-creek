@@ -59,14 +59,14 @@ def write(path,levels):
         for P,N,U,T in levels:
             d=np.zeros(len(P),dtype=[('p','<f4',3),('n','i1',4),('c','u1',4),('u','<f4',2)]); N=N/np.maximum(1e-6,np.linalg.norm(N,axis=1,keepdims=True)); d['p']=P[:,[0,2,1]]; d['n'][:,:3]=np.round(N[:,[0,2,1]]*127); d['c']=255; d['u']=U
             f.write(struct.pack('<ii',len(P),1)+d.tobytes()+struct.pack('<i',len(T))+T[:,[0,2,1]].astype('<u4' if len(P)>65535 else '<u2').tobytes())
-for name,(file,pick,axis,size,turn,tris,px,mode) in PROPS.items():
+for name,(file,pick,axis,size,turn,tris,px,mode,*cut) in PROPS.items():
     if want and name not in want: continue
     fresh(); path=f'{src}/{file}'; bpy.ops.import_scene.gltf(filepath=path); skip=[p[1:] for p in pick if p[0]=='!']; yes=[p for p in pick if p[0]!='!']
     objs=[o for o in bpy.data.objects if o.type=='MESH' and (not yes or any(o.name==p or p.endswith('*') and o.name.startswith(p[:-1]) for p in yes)) and not any(o.name==p or p.endswith('*') and o.name.startswith(p[:-1]) for p in skip)]
     for o in objs:
         if o.data.users>1: o.data=o.data.copy()
         o.data.transform(o.matrix_world); o.parent=None; o.matrix_world=Matrix()
-        if o.data.uv_layers: o.data.uv_layers.active.name='uv0'; [o.data.uv_layers.remove(l) for l in list(o.data.uv_layers) if l.name!='uv0']
+        if o.data.uv_layers: o.data.uv_layers.active.name='uv0'; [o.data.uv_layers.remove(o.data.uv_layers[n]) for n in [l.name for l in o.data.uv_layers] if n!='uv0']
     for o in list(bpy.data.objects):
         if o not in objs: bpy.data.objects.remove(o)
     for o in objs: o.select_set(True)
@@ -89,6 +89,13 @@ for name,(file,pick,axis,size,turn,tris,px,mode) in PROPS.items():
     if len(mode)>1: o.data.transform(Matrix.Rotation(math.radians(mode[1]),4,mode[2]))
     if len(mode)>3: # what it was photographed on, cut away
         z=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',z); z=z[2::3]; b=bmesh.new(); b.from_mesh(o.data); b.verts.ensure_lookup_table(); low=z.min()+np.ptp(z)*mode[3]; bmesh.ops.delete(b,geom=[v for v in b.verts if z[v.index]<low],context='VERTS'); b.to_mesh(o.data); b.free()
+    if cut: # only part of it
+        b=bmesh.new(); b.from_mesh(o.data); ends=[(min(v.co[i] for v in b.verts),max(v.co[i] for v in b.verts)) for i in range(3)]
+        for side,a,z in cut[0]:
+            i='xyz'.index(side); lo,hi=ends[i]; way=Vector([float(k==i) for k in range(3)])
+            if a>0: bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=way*(lo+(hi-lo)*a),plane_no=-way,clear_outer=True)
+            if z<1: bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=way*(lo+(hi-lo)*z),plane_no=way,clear_outer=True)
+        b.to_mesh(o.data); b.free()
     c=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',c); c=c.reshape(-1,3); lo,hi=c.min(0),c.max(0); k=size/((hi-lo)['xyz'.index(axis)]); mid=(lo+hi)/2; mid[2]=lo[2]; o.data.transform(Matrix.Scale(k,4)@Matrix.Translation(Vector(-mid)))
     weld(o,.0004); lv=[o]; thin(o,tris)
     if mode[0]=='bake' or not any(base_image(s.material) for s in o.material_slots): bake(o,name,px,'canvas' in extra)

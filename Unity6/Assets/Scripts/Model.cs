@@ -23,6 +23,14 @@ namespace DryCreek
         public void Put(Kit kit,V at,float turn,V size,int tone=0x808080,float pale=0) => (stands??=new()).Add(new(kit,at+offset,turn,size,tone,pale));
         // Something somebody made, turned this many degrees.
         public void Set(Kit kit,float x,float y,float z,float degrees=0,float size=1,int tone=0x808080) => Put(kit,P(x,y,z),-degrees*.0174533f,P(size,size,size),tone);
+        // Made to measure. A side left at 0 keeps its proportions.
+        public void Fit(Kit kit,float x,float y,float z,float degrees,float w,float h=0,float d=0,int tone=0x808080)
+        {
+            var s=Kits.Span(kit); float a=w/s.X,b=h/s.Y,c=d/s.Z,sum=a+b+c; int n=(w>0?1:0)+(h>0?1:0)+(d>0?1:0); float rest=n>0?sum/n:1; Put(kit,P(x,y,z),-degrees*.0174533f,P(w>0?a:rest,h>0?b:rest,d>0?c:rest),tone);
+        }
+        // Moves everything stood up since then over by this much.
+        public void Shift(int from,float x,float z) { for(int i=from;stands!=null && i<stands.Count;i++) { var s=stands[i]; stands[i]=new(s.kit,s.at+P(x,0,z),s.turn,s.size,s.tone,s.pale); } }
+        public void Flip(int from) { for(int i=from;stands!=null && i<stands.Count;i++) { var s=stands[i]; stands[i]=new(s.kit,P(-s.at.X,s.at.Y,s.at.Z),-s.turn,s.size,s.tone,s.pale); } }
         public int Stood => stands?.Count??0;
         public V offset;
         public float sway;      // Above 0, everything added is foliage.

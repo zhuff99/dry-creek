@@ -55,19 +55,19 @@ namespace DryCreek
 
         static void Pane(Model m,float x,float deep) { int from=m.points.Count; Window(m,x); for(int i=from;i<m.points.Count;i++) m.points[i]+=P(0,0,deep); }
         // A round-bellied stove with its pipe up the wall.
-        static void Potbelly(Room r,float x,float z) { var m=r.model; m.Post(x,z,0,.08f,.42f,Iron,14); m.Post(x,z,.18f,.42f,.24f,Iron,14,1.5f); m.Post(x,z,.60f,.42f,.36f,Iron,14,.6f); m.Post(x,z,1.0f,.07f,.27f,0x4a484f,14); m.Post(x,z,1.05f,2.35f,.09f,Iron,10); m.Box(x,.62f,z-.36f,.24f,.2f,.05f,0xff7626); r.solids.Add(new(x,z,.6f)); }
+        static void Potbelly(Room r,float x,float z) { var m=r.model; if(Kits.Real) { Fit(m,Kit.Stove,x,0,z,0,.80f,3.42f,.80f); r.solids.Add(new(x,z,.6f)); return; } m.Post(x,z,0,.08f,.42f,Iron,14); m.Post(x,z,.18f,.42f,.24f,Iron,14,1.5f); m.Post(x,z,.60f,.42f,.36f,Iron,14,.6f); m.Post(x,z,1.0f,.07f,.27f,0x4a484f,14); m.Post(x,z,1.05f,2.35f,.09f,Iron,10); m.Box(x,.62f,z-.36f,.24f,.2f,.05f,0xff7626); r.solids.Add(new(x,z,.6f)); }
 
         // ---- Homes ----
         static void House(Room r,int index,int people,bool child,char plan,int flip)
         {
-            var m=r.model; float W=r.wide,D=r.deep; int shell=m.points.Count; var b=new Deco(r); float X=b.X;
+            var m=r.model; float W=r.wide,D=r.deep; int shell=m.points.Count,stood=m.Stood; var b=new Deco(r); float X=b.X;
             int[] quilts={0x3f6a72,0x8c3f36,0x5d6f43,0x6a4a72,0xa8733a}; float side=plan=='B'?1:-1;
             for(int i=0;i<people;i++) { bool kid=child && i==people-1; Bed(r,side*(X-1.23f-i*1.85f),(kid?2.42f:2.25f)+D,quilts[(index+i)%5],kid?.76f:1,1.22f); }
             float edge=X-2.05f-(people-1)*1.85f; int cloth=new[]{0x8c3f36,0x3f6a72,0x5d6f43,0x7a5a3a}[index%4],wood=new[]{Oak,Pine2,Walnut,0x7a4632}[index%4];
             if(plan=='B')
             {
                 // A stone hearth with chairs drawn up to it, and a long table with benches.
-                float hx=-(1.9f+.5f*W); int from=m.points.Count; Fireside(m,false); for(int i=0;i<2;i++) for(int j=-2;j<=2;j++) m.Box(2.96f+j*.54f,2.751f+i*.366f,3.257f,.531f,.35f,m.Rand(.84f,.96f),new[]{0xc59565,0xb17c56,0xae8364,0xe5b67f}[(i+j+2)%4]); for(int i=0;i<9;i++) m.Rod(P(2.5f+i*.115f,.40f,2.95f),P(2.5f+i*.115f+m.Rand(-.06f,.06f),.62f+m.Rand(0,.28f),2.98f),.07f,.005f,i%2==0?0xffb62e:0xff7626,6); for(int i=from;i<m.points.Count;i++) m.points[i]+=P(hx-2.96f,0,D);
+                float hx=-(1.9f+.5f*W); if(Kits.Real) { RealFire(m,hx,3.02f+D); for(int i=0;i<7;i++) m.Rod(P(hx-.24f+i*.08f,.84f,3.06f+D),P(hx-.24f+i*.08f+m.Rand(-.05f,.05f),1.02f+m.Rand(0,.24f),3.09f+D),.06f,.005f,i%2==0?0xffb62e:0xff7626,6); } else { int from=m.points.Count; Fireside(m,false); for(int i=0;i<2;i++) for(int j=-2;j<=2;j++) m.Box(2.96f+j*.54f,2.751f+i*.366f,3.257f,.531f,.35f,m.Rand(.84f,.96f),new[]{0xc59565,0xb17c56,0xae8364,0xe5b67f}[(i+j+2)%4]); for(int i=0;i<9;i++) m.Rod(P(2.5f+i*.115f,.40f,2.95f),P(2.5f+i*.115f+m.Rand(-.06f,.06f),.62f+m.Rand(0,.28f),2.98f),.07f,.005f,i%2==0?0xffb62e:0xff7626,6); for(int i=from;i<m.points.Count;i++) m.points[i]+=P(hx-2.96f,0,D); } 
                 r.solids.Add(new(hx,3.0f+D,1.55f,.8f)); r.work.Add((hx+.2f,1.72f+D,0,0)); if(edge-(hx+1.5f)>2.5f) Pane(m,(edge+hx+1.5f)/2,D);
                 Lay(m,Rug.Braided,hx,.85f+D*.4f,3.2f,2.1f,cloth); b.Rocker(hx-1.0f,.95f+D*.5f,205,cloth); r.seats.Add((hx-1.0f,.95f+D*.5f,25,.52f)); Seat(r,hx+1.05f,.9f+D*.5f,335,wood);
                 float tx=-(X-2.35f); Table(r,tx,-1.5f,1.9f,.95f,wood); Bench(r,tx,-2.45f,1.7f,0,2); Bench(r,tx,-.55f,1.7f,180,2); Plate(m,tx-.5f,-1.5f); Plate(m,tx+.45f,-1.42f); Crates(r,X-1.0f,-2.5f-D*.8f,.75f);
@@ -83,11 +83,11 @@ namespace DryCreek
                 else
                 {
                     // The table in the middle of everything on a braided rug.
-                    Lay(m,Rug.Braided,0,.45f,4.6f,3.0f,cloth); Table(r,0,.45f,1.5f,1.5f,wood); Seat(r,-1.2f,.5f,90,Walnut); Seat(r,1.2f,.4f,270,Walnut); Seat(r,.05f,1.5f,180,Walnut); Plate(m,-.45f,.45f); Plate(m,.48f,.4f);
+                    Lay(m,Rug.Braided,0,.45f,4.6f,3.0f,cloth); Table(r,0,.45f,1.5f,1.5f,wood); Seat(r,-1.2f,.5f,90,index is 26 or 28?Red:0x6a3c2a); Seat(r,1.2f,.4f,270,index is 26 or 28?Red:0x6a3c2a); Seat(r,.05f,1.5f,180,index is 26 or 28?Red:0x6a3c2a); Plate(m,-.45f,.45f); Plate(m,.48f,.4f);
                     b.Rocker(X-1.25f,-1.75f,70,cloth); r.seats.Add((X-1.25f,-1.75f,250,.52f)); Crates(r,-(X-1.0f),-1.75f,.75f);
                 }
             }
-            if(flip>0) return;
+            if(flip>0) return; m.Flip(stood);
             for(int i=shell;i<m.points.Count;i+=3)
             {
                 for(int k=0;k<3;k++) { var p=m.points[i+k]; m.points[i+k]=P(-p.X,p.Y,p.Z); var n=m.normals[i+k]; m.normals[i+k]=P(-n.X,n.Y,n.Z); }
@@ -234,7 +234,7 @@ namespace DryCreek
                 d.Sign(0,-2.25f,3.05f,2.0f,.34f,"DRY GOODS",0x2f4a44,0xe9d8a4); d.Sign(0,2.25f,3.05f,2.0f,.34f,"TOBACCO",0x7a2f2a,0xe9d8a4); d.Pans(1,3.6f,2.75f,4); d.Pic(1,2.0f,2.45f,.75f,1.0f,Art.Dress,-1,-2); d.Pic(1,.95f,2.35f,.75f,1.0f,Art.Train,-1,3); d.Strings(1,.1f,2.7f,1,6); d.Pegs(2,3.3f,2.5f,5,1); d.Pic(2,1.7f,2.4f,.9f,.7f,Art.Fruit,3); d.Clock(2,.7f,2.5f); d.Pic(2,-.2f,2.35f,.52f,.7f,Art.Wanted,-1,-4);
                 d.Put(-5.0f,counter,z,Bit.Candy); d.Put(-4.2f,counter,z+.1f,Bit.Scales); d.Put(-.9f,counter,z+.05f,Bit.Eggs); d.Put(3.4f,counter,z,Bit.Loaf); d.Put(4.3f,counter,z+.1f,Bit.Candy); d.Put(5.1f,counter,z,Bit.Lamp);
                 // Checkers on a barrel, bolts of cloth on a table and a cat who lives here.
-                d.Barrel(-3.6f,-2.0f); d.Put(-3.6f,.9f,-2.0f,Bit.Chess,12); d.Stool(-4.45f,-1.75f); d.Stool(-2.75f,-2.3f); d.At(3.5f,-1.3f,()=>{ m.Box(0,.72f,0,1.5f,.07f,.95f,Oak); foreach(int s in new[]{-1,1}) foreach(int t in new[]{-1,1}) m.Box(s*.66f,.35f,t*.38f,.08f,.70f,.08f,Oak); for(int i=0;i<4;i++) m.Rod(P(-.55f+i*.24f,.86f,-.38f),P(-.55f+i*.24f,.86f,.34f),.105f,.105f,new[]{Red,0x4a6a8a,0xd9b25a,0x5f7a48}[i],12); m.Rod(P(-.43f,1.05f,-.36f),P(-.43f,1.05f,.36f),.105f,.105f,0xa8627a,12); m.Box(.55f,.80f,.1f,.30f,.10f,.42f,0x7a4632); },-8,.85f,.6f);
+                d.Barrel(-3.6f,-2.0f); d.Put(-3.6f,.9f,-2.0f,Bit.Chess,12); d.Stool(-4.45f,-1.75f); d.Stool(-2.75f,-2.3f); d.At(3.5f,-1.3f,()=>{ if(Kits.Real) RealTable(m,0,0,1.55f,1.0f,Oak,.755f); else { m.Box(0,.72f,0,1.5f,.07f,.95f,Oak); foreach(int s in new[]{-1,1}) foreach(int t in new[]{-1,1}) m.Box(s*.66f,.35f,t*.38f,.08f,.70f,.08f,Oak); } for(int i=0;i<4;i++) m.Rod(P(-.55f+i*.24f,.86f,-.38f),P(-.55f+i*.24f,.86f,.34f),.105f,.105f,new[]{Red,0x4a6a8a,0xd9b25a,0x5f7a48}[i],12); m.Rod(P(-.43f,1.05f,-.36f),P(-.43f,1.05f,.36f),.105f,.105f,0xa8627a,12); m.Box(.55f,.80f,.1f,.30f,.10f,.42f,0x7a4632); },-8,.85f,.6f);
                 d.Basket(2.2f,-2.4f,0); d.Broom(2,-.55f); d.Cat(4.75f,-2.75f,40,0xe0a45a); d.Litter(-3.7f,-1.3f,.8f,.4f,9,Mess.Shells);
             }
             else if(kind==Place.Workshop)

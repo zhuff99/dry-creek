@@ -13,7 +13,12 @@ namespace DryCreek
         Corn1,Corn2,Corn3,Corn4,Bean1,Bean2,Bean3,Bean4,Hay1,Hay2,
         // Things people made, at full size with their feet on the ground.
         Anvil,Bale,Barrel,Basket,Bedroll,Box,Boxes,Bucket,Campfire,Cart,Cask,Chair,Chest,Churn,Coach,Crate,Fruit,Grindstone,Handcart,Haycart,Kettle,Ladder,Lantern,
-        Ore,Orecart,Outhouse,Timbers,Pump,Rifle,Rocker,Rod,Round,Sack,Seat,Skull,Stall,Stool,Table,Tent,Tray,Trout,Trunk,Wagon,
+        Ore,Orecart,Outhouse,Timbers,Pump,Rifle,Rocker,Rod,Round,Sack,Seat,Skull,Stall,Stool,Table,Tent,Tray,Trout,Trunk,
+        // Furniture.
+        Armchair,Backbar,Barberchair,Barstool,Bed,Bellows,Billiards,Books,Bottle,Bowl,Bureau,Cabinet,Candle,Carver,Casket,Cell,Coffin,Counter,
+        Cupboard,Desk,Drawers,Dresser,Dressform,Fern,Fireplace,Flask,Forge,Hutch,Ironbed,Ivy,Jug,Lamp,Longtable,Mantelclock,Mirror,Nightstand,
+        Pedestal,Pew,Phial,Piano,Press,Range,Safe,Settee,Shelves,Sideboard,Sofa,Spinner,Stag,Stove,Tallclock,Tea,Treadle,Urn,
+        Wagon,
         Hoe,Axe,Pick,Scythe,Hammer,Saw,Water
     }
     // Trees and bushes are one unit tall and stand on their feet. Grass, flowers and crops are the size they grew. Rocks and logs reach from -1 to 1 every way. Tools are full size.
@@ -30,6 +35,23 @@ namespace DryCreek
         public static bool Real;
         public static bool Tool(Kit k) => k is Kit.Rod or Kit.Trout || k>=Kit.Hoe;
         public static bool Prop(Kit k) => k>=Kit.Anvil && k<=Kit.Wagon;
+        // How wide, high and deep the furniture was made.
+        static readonly System.Collections.Generic.Dictionary<Kit,V> spans=new()
+        {
+            [Kit.Armchair]=new(.84f,1.05f,.75f),[Kit.Backbar]=new(3.78f,2.65f,.67f),[Kit.Barberchair]=new(.72f,1.42f,1.27f),[Kit.Barstool]=new(.49f,.75f,.49f),[Kit.Bed]=new(1.01f,.87f,2.25f),[Kit.Bellows]=new(1.60f,1.38f,.99f),[Kit.Billiards]=new(2.70f,1.04f,1.48f),
+            [Kit.Books]=new(.55f,.24f,.16f),[Kit.Bottle]=new(.11f,.31f,.11f),[Kit.Bowl]=new(.32f,.10f,.32f),[Kit.Bureau]=new(1.57f,.80f,.64f),[Kit.Cabinet]=new(.99f,.98f,.51f),[Kit.Candle]=new(.11f,.24f,.11f),[Kit.Carver]=new(.67f,1.05f,.66f),
+            [Kit.Casket]=new(.78f,2.05f,.55f),[Kit.Cell]=new(3.34f,2.60f,.16f),[Kit.Coffin]=new(.89f,.52f,2.05f),[Kit.Counter]=new(2.56f,1.12f,.99f),[Kit.Cupboard]=new(1.39f,1.90f,.90f),[Kit.Desk]=new(2.15f,.80f,.92f),
+            [Kit.Drawers]=new(1.20f,.76f,.70f),[Kit.Dresser]=new(1.30f,.81f,.56f),[Kit.Dressform]=new(.41f,1.50f,.47f),[Kit.Fern]=new(.50f,1.15f,.54f),[Kit.Fireplace]=new(2.60f,2.51f,1.55f),[Kit.Flask]=new(.20f,.33f,.21f),[Kit.Forge]=new(1.86f,3.40f,1.49f),
+            [Kit.Hutch]=new(.82f,2.10f,.59f),[Kit.Ironbed]=new(1.02f,1.31f,2.27f),[Kit.Ivy]=new(.62f,.75f,.59f),[Kit.Jug]=new(.31f,.24f,.19f),[Kit.Lamp]=new(.14f,.50f,.14f),[Kit.Longtable]=new(2.56f,.78f,.93f),
+            [Kit.Mantelclock]=new(.42f,.20f,.15f),[Kit.Mirror]=new(.85f,1.30f,.05f),[Kit.Nightstand]=new(.54f,.66f,.55f),[Kit.Pedestal]=new(.38f,.76f,.38f),[Kit.Pew]=new(1.45f,1.05f,.57f),[Kit.Phial]=new(.12f,.20f,.04f),[Kit.Piano]=new(1.55f,1.28f,.57f),
+            [Kit.Press]=new(1.05f,1.55f,.69f),[Kit.Range]=new(1.15f,.84f,.72f),[Kit.Safe]=new(.70f,1.10f,.92f),[Kit.Settee]=new(1.95f,1.02f,.63f),[Kit.Shelves]=new(1.40f,2.10f,.59f),[Kit.Sideboard]=new(1.94f,2.15f,.64f),
+            [Kit.Sofa]=new(1.75f,.89f,.73f),[Kit.Spinner]=new(.53f,1.05f,1.11f),[Kit.Stag]=new(.54f,.95f,.80f),[Kit.Stove]=new(.55f,3.30f,.55f),[Kit.Tallclock]=new(.64f,2.25f,.44f),[Kit.Tea]=new(.92f,.17f,.48f),[Kit.Treadle]=new(1.05f,1.16f,.63f),
+            [Kit.Urn]=new(.12f,.36f,.12f),[Kit.Table]=new(1.08f,.76f,.67f),[Kit.Round]=new(1.06f,.76f,1.06f),[Kit.Chair]=new(.42f,.92f,.52f),[Kit.Trunk]=new(1.53f,.68f,.95f),
+            [Kit.Chest]=new(.82f,.53f,.45f),[Kit.Box]=new(1.18f,.50f,.58f),[Kit.Cask]=new(.73f,.90f,.73f),[Kit.Barrel]=new(.78f,.92f,.80f),[Kit.Bucket]=new(.24f,.36f,.22f),[Kit.Basket]=new(.97f,.30f,.77f),[Kit.Fruit]=new(.50f,.38f,.50f),
+            [Kit.Sack]=new(.82f,.22f,.79f),[Kit.Stool]=new(.60f,.62f,.63f),[Kit.Seat]=new(1.55f,1.18f,.66f),[Kit.Bale]=new(1.05f,.37f,.63f),[Kit.Anvil]=new(.82f,.95f,.99f),[Kit.Boxes]=new(1.78f,1.35f,1.61f),[Kit.Crate]=new(.55f,.48f,1.21f),
+            [Kit.Churn]=new(.34f,1.05f,.33f),[Kit.Kettle]=new(.25f,.24f,.25f),[Kit.Rifle]=new(1.15f,.24f,.07f)
+        };
+        public static V Span(Kit k) => spans[k];
         public static bool Rock(Kit k) => k>=Kit.Rock1 && k<=Kit.Rock8;
         public static bool Leafy(Kit k) => k<=Kit.Bush6;
         // Grass, flowers and crops: small, light, and gone again a short way off.
