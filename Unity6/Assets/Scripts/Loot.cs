@@ -19,7 +19,8 @@ namespace DryCreek
             new(12,Country.Flats,8.4f,9.3f,5,Kit.Box,"Store crate",Hoard.Pantry), new(13,Country.Flats,3.7f,9.5f,-12,Kit.Cask,"Cask",Hoard.Camp),
             new(14,Country.Flats,8.8f,-8.9f,182,Kit.Chest,"Assayer's chest",Hoard.Diggings,8), new(15,Country.Flats,-8.6f,-8.7f,90,Kit.Trunk,"Trunk by the bed",Hoard.Pantry),
             new(20,Country.Roost,-1.2f,-9.4f,4,Kit.Chest,"The gang's strongbox",Hoard.Strongbox,5), new(21,Country.Roost,8.1f,-3.1f,84,Kit.Box,"Stolen freight",Hoard.Camp,5),
-            new(22,Country.Roost,-4.6f,-4.5f,20,Kit.Trunk,"Stolen luggage",Hoard.Camp,5)};
+            new(22,Country.Roost,-4.6f,-4.5f,20,Kit.Trunk,"Stolen luggage",Hoard.Camp,5),
+            new(30,Country.Lode,12.9f,3.9f,-70,Kit.Trunk,"The foreman's trunk",Hoard.Diggings), new(31,Country.Lode,5.9f,-5.3f,-140,Kit.Chest,"The chest at the bottom",Hoard.Strongbox)};
         public static Cache Of(int id) => Array.Find(All,c=>c.id==id);
         public static IEnumerable<Cache> At(int site) { foreach(var c in All) if(c.site==site) yield return c; }
         // Half the width and depth of each, for walking into.
@@ -135,7 +136,7 @@ namespace DryCreek
                 o.day=Math.Max(1,Math.Min(day,o.day));
                 foreach(var g in o.goods) if(g.item<Tool.None || (int)g.item>=Names.Length || g.count<0 || g.count>Max(g.item) && g.item!=Tool.Cash) return false;
             }
-            digDay=Math.Max(0,Math.Min(day,digDay)); return ValidGang() && !float.IsNaN(digX) && !float.IsNaN(digZ);
+            digDay=Math.Max(0,Math.Min(day,digDay)); return ValidGang() && ValidLode() && !float.IsNaN(digX) && !float.IsNaN(digZ);
         }
     }
 }

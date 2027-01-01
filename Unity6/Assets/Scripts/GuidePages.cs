@@ -444,7 +444,7 @@ namespace DryCreek
         {
             Heading("Places found   "+state.FoundCount+" of "+Country.Sites.Length);
             string[] about={"South of the road, just past the ranch.","Where the road crosses the creek.","An old homestead north of the ranch road.","On the road, half way to town.","South along the creek. Pan for gold here daily.",
-                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north-west of town.","Off the road, north and east of Halfway.","North of the road before Halfway. Plenty left behind.","East of the tracks, south of the road. Armed men."};
+                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north-west of town.","Off the road, north and east of Halfway.","North of the road before Halfway. Plenty left behind.","East of the tracks, south of the road. Armed men.","A silver mine, half way to town. Bring a pickaxe."};
             float row=Mathf.Min(42,470f/about.Length);
             for(int i=0;i<Country.Sites.Length;i++)
             {

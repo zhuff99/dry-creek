@@ -51,6 +51,7 @@ namespace DryCreek
                 var at=i==Country.Bridge?new Vector3(s.x,0,s.z):OnGround(s.x,s.z);
                 if(i==Country.Spring) at.y=Country.Ground(s.x,s.z-5);
                 var mark=Make(s.name,Landmarks.Build(i),at);
+                if(i==Country.Lode) RaiseLode(mark);
                 if(i==Country.Bridge) mark.rotation=Quaternion.Euler(0,-Country.BridgeTurn*Mathf.Rad2Deg,0);
             }
             var posts=new Model();
@@ -179,6 +180,7 @@ namespace DryCreek
         readonly Vector4[] streetLamps=new Vector4[16];
         int LightLamps(Vector3 pos)
         {
+            var hill=Country.Sites[Country.Lode]; if((pos.x-hill.x)*(pos.x-hill.x)+(pos.z-hill.z)*(pos.z-hill.z)<1000) { Shader.SetGlobalVectorArray("_Posts",mineLamps); return lampsOut?0:Lode.Lamps.Length; }
             if(pos.x<RanchLand.Edge+16) { Shader.SetGlobalVectorArray("_Posts",lanterns); return lampCount; }
             return NearestLamps(pos);
         }
@@ -186,7 +188,7 @@ namespace DryCreek
         void DrawCountry(float light,Vector3 pos,float dt)
         {
             Stream(pos,Span*.5f); lastFocus=pos; for(int k=0;k<plates.Length/2;k++) Focus(k,pos);
-            DrawTown(light,pos,dt);
+            DrawTown(light,pos,dt); DrawLode(pos,dt);
             var camp=Country.Sites[Country.Camp]; var spring=Country.Sites[Country.Spring];
             bool atCamp=(new Vector3(camp.x,0,camp.z)-pos).sqrMagnitude<8100,atSpring=(new Vector3(spring.x,0,spring.z)-pos).sqrMagnitude<8100;
             if(atCamp)

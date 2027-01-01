@@ -107,6 +107,7 @@ namespace DryCreek
             // Leave a clear line down the right shoulder to the plot under the reticle.
             float work=Mathf.InverseLerp(14,36,pitch);
             float shoulder=(1-talkBlend)*Mathf.Lerp(riding?.35f:Mathf.Lerp(.56f,.925f,work),.70f*shoulderSide,focusBlend);
+            if(Lode.Within(pos.x,pos.z)) shoulder=Mathf.Sign(shoulder)*Lode.Shoulder(center.x,center.z,Right.x*Mathf.Sign(shoulder),Right.z*Mathf.Sign(shoulder),Mathf.Abs(shoulder));
             var pivot=center+Right*shoulder;
             float desired=Mathf.Lerp(Mathf.Lerp(followZoom,2.6f,focusBlend),3.7f,talkBlend)+lift*1.42f+runBlend*.32f;
             var away=rot*Vector3.back;
@@ -122,7 +123,7 @@ namespace DryCreek
         // land and building footprints used by the walking and construction systems.
         float Clearance(Vector3 pivot,Vector3 away,float desired)
         {
-            float rock=Country.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),desired),back=rock;
+            float rock=Country.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),desired); rock=Lode.Sight(new(pivot.x,pivot.y,pivot.z),new(away.x,away.y,away.z),rock); float back=rock;
             var ray=new Ray(pivot,away);
             void Wall(Bounds bounds)
             {

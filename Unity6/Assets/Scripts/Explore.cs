@@ -56,7 +56,7 @@ namespace DryCreek
                 if(press) { if(armed) Tell("Gus    /    Put that away. I've got nothing but beans.",5); else OpenTalk(Conversations.Gus); }
                 return press;
             }
-            if(Rummage(press) || Frisk(press)) return press;
+            if(Rummage(press) || Frisk(press) || Daybook(press)) return press;
             int site=Country.SiteAt(pos.x,pos.z);
             bool close=site>=0 && (SiteSpot(site)-pos).sqrMagnitude<3.6f;
             if(close && site==Country.Lookout)

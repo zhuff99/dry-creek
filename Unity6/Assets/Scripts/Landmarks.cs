@@ -33,12 +33,13 @@ namespace DryCreek
             Country.Coach => new Country.Block[]{new(0,0,1.45f,1.0f,1.4f),new(2.5f,-.8f,.5f,.4f,0.5f)},
             Country.Flats => Ghost.Solids(),
             Country.Roost => DryCreek.Roost.Solids(),
+            Country.Lode => DryCreek.Lode.Solids(),
             _ => Array.Empty<Country.Block>()};
 
         // Where to stand to use a place, measured from its middle.
         public static (float x,float z) Spot(int site) => site switch {
             Country.Arch=>(0,0),Country.Homestead=>(1.9f,.6f),Country.Station=>(0,2.9f),Country.Camp=>(3.6f,.4f),Country.Mine=>(-2.1f,-1.1f),Country.Lookout=>(0,-1.2f),
-            Country.Spring=>(0,-3.2f),Country.Mission=>(0,2.1f),Country.BootHill=>(0,-.6f),Country.Coach=>(2.5f,-1.8f),Country.Flats=>(0,-.6f),Country.Roost=>(0,2.2f),_=>(0,0)};
+            Country.Spring=>(0,-3.2f),Country.Mission=>(0,2.1f),Country.BootHill=>(0,-.6f),Country.Coach=>(2.5f,-1.8f),Country.Flats=>(0,-.6f),Country.Roost=>(0,2.2f),Country.Lode=>(0,19.6f),_=>(0,0)};
 
         public static Model Build(int site)
         {
@@ -67,6 +68,7 @@ namespace DryCreek
                 case Country.Coach: Coach(m); break;
                 case Country.Flats: Ghost.Town(m); break;
                 case Country.Roost: DryCreek.Roost.Build(m); break;
+                case Country.Lode: DryCreek.Lode.Build(m); break;
             }
             m.offset=default;
             foreach(var c in Cache.At(site)) m.Set(c.kit,c.x,.02f,c.z,c.turn);

@@ -92,7 +92,7 @@ namespace DryCreek
         void NatureSound(float dt)
         {
             if(capture || voices==null || voices.Status!=TaskStatus.RanToCompletion) { view.cries.Clear(); return; }
-            bool out_=Outdoors && summaryTime<=0; float hour=state.minutes/60,wet=view.Rain+view.Storm; bool winter=state.Winter,night=hour>20.4f || hour<5.6f;
+            bool out_=Outdoors && summaryTime<=0 && !Underground; float hour=state.minutes/60,wet=view.Rain+view.Storm; bool winter=state.Winter,night=hour>20.4f || hour<5.6f;
             hush-=dt; for(int i=0;i<spoke.Length;i++) spoke[i]-=dt;
             foreach(var (cry,at,kind) in view.cries)
             {

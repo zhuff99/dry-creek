@@ -232,7 +232,7 @@ namespace DryCreek
         {
             var h=state.horse;
             if(!h.owned || riding) return;
-            sound.PlayOneShot(whistle,.5f);
+            sound.PlayOneShot(whistle,.5f); if(Underground) { Tell("No horse will come down here."); return; }
             float far=(HorseAt-pos).magnitude;
             if(far>Earshot) { Tell(h.name+" is too far off to hear you.    /    M shows where"); return; }
             h.hitched=false; called=8+far/7; spooked=0; routed[HorseRoute]=false;

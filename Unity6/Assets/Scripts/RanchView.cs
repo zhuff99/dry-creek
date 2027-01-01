@@ -352,7 +352,7 @@ namespace DryCreek
             float hour=state.minutes/60;
             float light=Mathf.SmoothStep(0,1,Mathf.Clamp01((21-hour)/2.35f)) * Mathf.Clamp01(.84f+(hour-6)*.3f);
             float amber=Mathf.Clamp01((Mathf.Abs(hour-13)-4)/3)*light;
-            float cover=DrawWeather(state,pos,outdoors,dt,ref light,ref amber);
+            float gloom=outdoors?Lode.Gloom(pos.x,pos.z):0,cover=DrawWeather(state,pos,outdoors && !Lode.Within(pos.x,pos.z),dt,ref light,ref amber),above=light; light*=1-gloom; amber*=1-gloom;
             if(preview) Shader.SetGlobalVector("_FrontAir",new Vector4(.84f,.70f,.56f,1));
             Shader.SetGlobalInt("_PostCount",outdoors && light<1?LightLamps(pos):0);
             Shader.SetGlobalFloat("_SunUp",light);
@@ -378,7 +378,7 @@ namespace DryCreek
                     // The moon takes over the one lamp once the sun is too low to notice.
                     sun.transform.rotation=Quaternion.Euler(52,-34,0);
                     sun.color=new Color(.50f,.66f,1);
-                    sun.intensity=.52f*moon*(1-light/.12f)*(1-cover*.8f);
+                    sun.intensity=.52f*moon*(1-light/.12f)*(1-cover*.8f)*(1-gloom);
                 }
                 // The same air the shader fades distant hills into.
                 var air=Color.Lerp(new Color(.050f,.066f,.165f),new Color(.84f,.70f,.56f),light);
@@ -430,7 +430,7 @@ namespace DryCreek
             DressRancher(); Embody(pos,dt);
             if(place==Place.Indoors) DrawFolk(pos,light,dt,listening); else DrawClerk(pos,dt);
             if(!outdoors) return;
-            DrawCountry(light,pos,dt); DrawWildGround(pos,preview); DrawWild(light,pos,dt);
+            DrawCountry(above,pos,dt); DrawWildGround(pos,preview); DrawWild(above,pos,dt);
             // Nobody can see the windmill from town.
             if(Country.RanchDistance(pos.x,pos.z)>110) return;
             DrawPastures(dt);

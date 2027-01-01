@@ -263,6 +263,9 @@ static class StateChecks
             var man=Gang.Men[i]; var way=new List<(float x,float z)>(man.cover); if(man.act!="sit") way.Add((man.x,man.z)); if(i==Gang.Watch) way.Add(Gang.Far); var den=Country.Sites[Country.Roost];
             foreach(var a in way) { if(Country.Blocked(den.x+a.x,den.z+a.z)) Check(false,"Bandit "+i+" stands in something at "+a); foreach(var b in way) { var path=Gang.Route(a,b); if(path==null || path.Count>6) Check(false,"Bandit "+i+" from "+a+" to "+b); } }
         }
+        var miner=new RanchState{day=4,energy=50}; var hill=Country.Sites[Country.Lode]; Check(miner.Silver(2) && miner.SeamError(2)=="" && miner.WorkSeam(2,new Random(3)).silver>=2 && !miner.Silver(2) && miner.Silver(1),"Silver in the hill"); miner.day+=RanchState.SeamDays; Check(miner.Silver(2),"Seams come back");
+        bool roofed=true; for(float x=-15;x<15;x+=.4f) for(float z=-13;z<16.6f;z+=.4f) if(Lode.Open(x,z)<0 && Lode.Top(x,z)<Lode.Roof(x,z)+.2f) { roofed=false; Console.WriteLine("Thin roof "+x+" "+z+" "+Lode.Top(x,z)+" "+Lode.Roof(x,z)); } Check(roofed,"A hill over every tunnel");
+        foreach(var l in Lode.Lamps) if(Lode.Open(l.x,l.z)>-.1f) Check(false,"Lamp in the rock "+l); foreach(var q in Lode.Seams) { bool stand=false; for(float a=0;a<6.3f;a+=.2f) stand|=!Country.Blocked(hill.x+q.x+1.2f*(float)Math.Cos(a),hill.z+q.z+1.2f*(float)Math.Sin(a)); if(!stand) Check(false,"Seam out of reach "+q); }
         // Patience lands nearly everything, holding on breaks the line on a big one, and doing nothing loses it.
         int Battle(int seed,int tenths,int way) { var f=new Angling.Fight(new Random(seed),tenths); for(float t=0;t<120;t+=1/60f) { int e=f.Step(1/60f,way==0?!f.running && f.strain<.85f:way==1); if(e!=0) return e; } return 0; }
         int won=0,held=0,lost=0; for(int i=0;i<100;i++) { if(Battle(i,8+i*8/10,0)==1) won++; if(Battle(i,70,1)==1) held++; if(Battle(i,20,2)==1) lost++; }

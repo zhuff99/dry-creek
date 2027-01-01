@@ -391,7 +391,7 @@ namespace DryCreek
                 face=travel.sqrMagnitude<.000001f || !riding && Vector3.Dot(travel,move)<0?move.normalized:travel.normalized;
             }
 
-            if(view.Following) view.Track(pos,aiming,sprinting,dt);
+            Burrow(); if(view.Following) view.Track(pos,aiming,sprinting,dt);
             Vector3 aim=PointAt(cam.ScreenPointToRay(Pointer),LookMode);
             bool overHud=PointerOnHud() || orbit;
             target=""; toolMark=Mark.Idle; sighted=null;
@@ -405,7 +405,7 @@ namespace DryCreek
                 bool rodding=Angle(!overHud && !Panel,dt);
                 if(!Panel && !Jumping)
                 {
-                    if(rodding) {}
+                    if(rodding || Mining(!overHud)) {}
                     else if(armed) Gun(overHud,dt,(pos-before).sqrMagnitude>.09f*dt*dt);
                     else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
@@ -414,7 +414,7 @@ namespace DryCreek
                 Wildlife(dt);
             }
             if(shopping && LeftCounter || loot!=null && (pos-lootAt).sqrMagnitude>7.5f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
-            Parcels(); HorseTick(dt); Unpack(dt); Treasure(); Gangs(dt);
+            Parcels(); HorseTick(dt); Unpack(dt); Treasure(); Gangs(dt); Haunt(dt);
             view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
             Mirror();
         }
@@ -475,7 +475,7 @@ namespace DryCreek
         {
             float x=at.x,z=at.z;
             if(Rooms.Inside(place)) return Rooms.Blocked(place,x,z);
-            if(Country.Blocked(x,z,clearance) || TrainAt(at)) return true;
+            if(Country.Blocked(x,z,clearance) || TrainAt(at) || (animal || riding) && Lode.Within(x,z)) return true;
             if(!Country.Ranch(x,z)) return false;
             if(RanchLand.Shore(x,z)<1.04f) return true;
             if(x> -7.24f && x< -1.96f && z>1.04f && z<6.45f) return true;
