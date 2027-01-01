@@ -56,6 +56,7 @@ namespace DryCreek
                 if(press) { if(armed) Tell("Gus    /    Put that away. I've got nothing but beans.",5); else OpenTalk(Conversations.Gus); }
                 return press;
             }
+            if(Rummage(press)) return press;
             int site=Country.SiteAt(pos.x,pos.z);
             bool close=site>=0 && (SiteSpot(site)-pos).sqrMagnitude<3.6f;
             if(close && site==Country.Lookout)
@@ -223,6 +224,7 @@ namespace DryCreek
                 Fill(new Rect(t.x-8,t.y-8,16,16),Ebony); Fill(new Rect(t.x-5,t.y-5,10,10),color);
             }
             if(state.horse.owned && !riding) Pin(HorseAt,new Color(.93f,.62f,.2f));
+            if(state.digDay>0) { var t=Point(state.digX,state.digZ); Text(t.x-20,t.y-21,40,"X",30,new Color(.05f,.03f,.03f),true,TextAnchor.MiddleCenter); Text(t.x-21,t.y-22,40,"X",30,new Color(.95f,.25f,.15f),true,TextAnchor.MiddleCenter); }
             if(waypoint.HasValue) Pin(waypoint.Value,Color.white);
             Pin(place==Place.Cabin?cabin:pos,new Color(1,.28f,.12f));
             var e=Event.current;

@@ -332,7 +332,8 @@ namespace DryCreek
             "There's a hot spring north of Halfway Station. Good for whatever ails you.",
             "The old mission's north of the road. Folks used to bury their savings there, back when there were bandits.",
             "Boot Hill's just north of the road before town. Go by daylight.",
-            "The stage went over on the bend west of town. They never did find the strongbox."};
+            "The stage went over on the bend west of town. They never did find the strongbox.",
+            "Silver Flats is north of the road, short of Halfway Station. The silver quit and so did everybody. Look in the cupboards."};
 
         static readonly string[] another={"That's a story for another day. Ask me tomorrow.","Now, I hardly know you. Come by again and I'll tell you the rest.","I've gone on long enough. Another day.","Let me think on how to tell the rest of it. Tomorrow, maybe."};
 

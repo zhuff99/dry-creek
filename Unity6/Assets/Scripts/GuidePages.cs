@@ -430,10 +430,11 @@ namespace DryCreek
         void Trails()
         {
             Heading("Out in the country");
-            Row(116,("site"+Country.Arch,"Red Arch"),("site"+Country.Camp,"Gus's camp"),("site"+Country.Station,"Halfway Station"));
-            Para("Between the ranch and town there are <b>eleven places</b> to find. Leave the road where you see a signpost.");
+            Row(116,("site"+Country.Flats,"Silver Flats"),("site"+Country.Camp,"Gus's camp"),("site"+Country.Station,"Halfway Station"));
+            Para("Between the ranch and town there are <b>"+Country.Sites.Length+" places</b> to find. Leave the road where you see a signpost.");
             Point("Ride close to a place to add it to your map.");
-            Point("Some of them still hold something worth having. Look for the <b>E</b>.");
+            Point("Trunks, crates and barrels can be searched. Most fill up again after some days.");
+            Point("Read a <b>treasure map</b> from your pack, then dig at the red X with a hoe or a pickaxe.");
             Point("The view from <b>Lookout Hill</b> marks them all.");
             Point("On the map, click to set a marker and follow it.");
             Point("You can wade the creek anywhere, slowly.");
@@ -443,14 +444,15 @@ namespace DryCreek
         {
             Heading("Places found   "+state.FoundCount+" of "+Country.Sites.Length);
             string[] about={"South of the road, just past the ranch.","Where the road crosses the creek.","An old homestead north of the ranch road.","On the road, half way to town.","South along the creek. Pan for gold here daily.",
-                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north-west of town.","Off the road, north and east of Halfway."};
+                "Deep in the hills to the south.","South of the road, short of town.","North of Halfway. Soak once a day to feel new.","On the north trail, past the creek.","On the rise north-west of town.","Off the road, north and east of Halfway.","North of the road before Halfway. Plenty left behind."};
+            float row=Mathf.Min(42,470f/about.Length);
             for(int i=0;i<Country.Sites.Length;i++)
             {
                 bool seen=state.Found(i);
                 Fill(new Rect(cx,cy+3,17,17),Sepia); Fill(new Rect(cx+1.5f,cy+4.5f,14,14),new Color(.98f,.93f,.81f));
                 if(seen) Ink(cx-1,cy-6,22,"✓",22,Moss,sans,true,TextAnchor.MiddleCenter);
                 Ink(cx+28,cy-4,TextW,seen || state.surveyed?Country.Sites[i].name:"Not found yet",16,seen?Moss:Sepia,hand,true);
-                Ink(cx+28,cy+15,TextW-28,about[i],14,Faded,hand); cy+=42;
+                Ink(cx+28,cy+15,TextW-28,about[i],14,Faded,hand); cy+=row;
             }
         }
 
@@ -463,7 +465,7 @@ namespace DryCreek
             Point("<b>Go to bed.</b> If you sleep before 10 PM the coyotes never come.");
             Point("<b>Fence the field.</b> Coyotes can't use a gate.");
             Point("A bite costs 2 of your 10 health. You heal overnight, or in the Hot Spring.");
-            Tip("Run out of health, or stay up until 2 AM, and you pass out. That costs you a tenth of your cash.");
+            Tip("Stay up until 2 AM and you pass out, which costs a tenth of your cash. Run out of health and you wake at the doctor's, who sends a bill.");
         }
 
         void Gunplay()

@@ -135,7 +135,7 @@ namespace DryCreek
             var people=new (string name,Func<Model> make)[]{("rancher",()=>Figures.Whole(Figures.Rancher)),("ruth",()=>MainStreet.Person(6)),("amos",()=>MainStreet.Person(4)),("elias",()=>MainStreet.Person(5)),("gus",Landmarks.Prospector)};
             var sitting=Array.ConvertAll(people,one=>System.Threading.Tasks.Task.Run(one.make)); for(int i=0;i<people.Length;i++) take(people[i].name,sitting[i].Result,4,20);
             take("house",Frontier.House(0,false),14,28);
-            foreach(int i in new[]{Country.Arch,Country.Homestead,Country.Station,Country.Camp,Country.Mine,Country.Mission,Country.BootHill,Country.Coach,Country.Bridge}) take("site"+i,Landmarks.Build(i),22,24);
+            foreach(int i in new[]{Country.Arch,Country.Homestead,Country.Station,Country.Camp,Country.Mine,Country.Mission,Country.BootHill,Country.Coach,Country.Bridge,Country.Flats}) take("site"+i,Landmarks.Build(i),22,24);
         }
 
         void Guide()

@@ -198,6 +198,36 @@ namespace DryCreek
                         m.round=true; m.Loft(i*.17f,new[]{(.08f,z,.062f,.062f),(.17f,z,.058f,.058f),(.24f,z,.036f,.036f),(.275f,z,.006f,.006f)},0x9aa0a8,12); m.round=false;
                     }
                     break;
+                case DryCreek.Tool.Jerky:
+                    for(int i=0;i<4;i++) { float x=-.21f+i*.14f; m.Box(x,m.Rand(-.03f,.03f),i%2*.04f,.10f,.52f,.03f,i%2==0?0x6a2f22:0x7d3a28,0,m.Rand(-8,8),m.Rand(-7,7)); }
+                    m.Box(0,-.02f,-.01f,.56f,.05f,.10f,Twine);
+                    break;
+                case DryCreek.Tool.Whiskey:
+                    m.round=true; m.Loft(0,new[]{(-.34f,0f,.125f,.125f),(-.32f,0f,.14f,.14f),(.06f,0f,.14f,.14f),(.15f,0f,.06f,.06f),(.31f,0f,.05f,.05f)},0x9a5520,18); m.round=false;
+                    m.Post(0,0,.29f,.07f,.058f,0x5a3a22,12); m.Post(0,0,.34f,.06f,.04f,Twine,10);
+                    m.Post(0,0,-.22f,.19f,.144f,Cream,18); m.Post(0,0,-.14f,.03f,.146f,Red,18);
+                    break;
+                case DryCreek.Tool.Bandage:
+                    m.Rod(P(-.17f,0,0),P(.17f,0,0),.17f,.17f,0xf1e8d6,20); foreach(int s in new[]{-1,1}) for(int i=0;i<3;i++) m.Rod(P(s*(.172f+i*.002f),0,0),P(s*(.176f+i*.002f),0,0),.13f-i*.045f,.13f-i*.045f,i%2==0?0xcfc3aa:0xf1e8d6,18);
+                    m.Box(0,-.155f,-.17f,.33f,.02f,.24f,0xe7dcc6,8); m.Box(0,.03f,-.172f,.10f,.03f,.012f,Red); m.Box(0,.03f,-.173f,.03f,.10f,.012f,Red);
+                    break;
+                case DryCreek.Tool.Silver:
+                    m.Rock(-.08f,-.02f,.03f,.25f,.21f,.2f,0x8c8a94,7); m.Rock(.19f,-.11f,-.06f,.15f,.12f,.14f,0xd7dde4,6); m.Rock(-.04f,-.15f,-.2f,.11f,.08f,.09f,0xc9d1da,6); m.Rock(-.06f,.11f,-.08f,.11f,.07f,.08f,0xe6ecf2,6);
+                    break;
+                case DryCreek.Tool.Locket:
+                    m.round=true; m.Ball(0,-.13f,0,.15f,.18f,.05f,Gold); m.Ball(0,-.13f,-.042f,.07f,.09f,.02f,0xb33a3a); m.round=false;
+                    for(int i=0;i<26;i++) { double a=i*.2417; m.Ball(.21f*(float)Math.Sin(a),.20f-.155f*(float)Math.Cos(a),0,.022f,.022f,.022f,Brass); }
+                    break;
+                case DryCreek.Tool.Map:
+                    m.Box(0,0,0,.62f,.46f,.015f,0xdcc491); foreach(int s in new[]{-1,1}) m.Rod(P(s*.32f,-.24f,-.01f),P(s*.32f,.24f,-.01f),.035f,.035f,0xc9ad76,12);
+                    for(int i=0;i<7;i++) m.Box(-.20f+i*.055f,-.12f+.05f*(i%3)+i*.018f,-.012f,.034f,.014f,.008f,0x5a3a26,0,0,i*17-40);
+                    foreach(int s in new[]{-1,1}) m.Box(.20f,.08f,-.013f,.13f,.026f,.01f,Red,0,0,s*45);
+                    m.Tri(P(-.16f,.06f,-.012f),P(-.10f,.16f,-.012f),P(-.04f,.06f,-.012f),0x7a5a3a); m.Tri(P(-.08f,.06f,-.013f),P(-.03f,.13f,-.013f),P(.02f,.06f,-.013f),0x8a6a46);
+                    break;
+                case DryCreek.Tool.Cash:
+                    for(int i=0;i<3;i++) m.Box(-.03f*i,-.10f+i*.05f,.05f*i,.62f,.045f,.29f,i%2==0?0x9aa878:0x87986a,0,i*9-8);
+                    m.Box(-.03f,-.05f,.03f,.10f,.17f,.31f,Cream,0,1); for(int i=0;i<4;i++) m.Post(.20f-.01f*i,-.16f,-.13f+.035f*i,.03f,.085f,i%2==0?Gold:0xd7dde4,16);
+                    break;
                 case DryCreek.Tool.Lunch:
                     m.Box(0,0,0,.55f,.31f,.36f,Sack);
                     m.Box(0,.08f,0,.565f,.04f,.37f,0xcba26f);

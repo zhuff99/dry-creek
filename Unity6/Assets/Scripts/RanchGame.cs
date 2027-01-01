@@ -169,7 +169,7 @@ namespace DryCreek
                    d.stack.count>RanchState.Max(d.stack.item)) return null;
             s.TidyClothes();
             bool older=s.version<7; s.Resettle();
-            if(!s.ValidNeeds || !s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidTown()) return null;
+            if(!s.ValidNeeds || !s.ValidBarn() || !s.ValidConstruction() || !s.ValidHorse() || !s.ValidTools() || !s.ValidLoot() || !s.ValidTown()) return null;
             if(!older) s.Root();
             s.FindPastures();
             // Main Street has grown since older saves. Anything left where a building now stands is set down beside it.
@@ -243,7 +243,7 @@ namespace DryCreek
             mealUntil=0; CloseTalk();
             cooking=dining=forecastOpen=journal=shopping=backpack=building=selling=storing=ledger=false;
             salePen=-1; naming=null; station=null;
-            drag=dragWorn=-1; turning=false; trying=Tool.None;
+            drag=dragWorn=dragLoot=-1; loot=null; turning=false; trying=Tool.None;
             view.Selection(null);
         }
 
@@ -352,11 +352,12 @@ namespace DryCreek
                 ClosePanels(); backpack=open;
                 Play("Menu8"); return;
             }
+            if(loot!=null && Input.GetKeyDown(KeyCode.E)) { LootAll(); return; }
             if(Panel && Input.GetKeyDown(KeyCode.E)) { ClosePanels(); return; }
             cooldown-=dt; grace-=dt; reload-=dt;
             float old=state.minutes;
             Pass(dt,Input.GetKey(KeyCode.T));
-            if(state.minutes>=1560 || state.health<=0) { Dawn(true); return; }
+            if(state.minutes>=1560 || state.health<=0) { if(state.health<=0) WakeAtDoctor(); else Dawn(true); return; }
             if(old<RanchState.Dusk && state.minutes>=RanchState.Dusk && state.turnout && !state.Winter)
                 Tell("Dusk    /    The herd is back in the barn.",4);
             if(old<1440 && state.minutes>=1440 || old<1500 && state.minutes>=1500) Tell("Get home to bed before 2 AM.",5);
@@ -410,8 +411,8 @@ namespace DryCreek
                 }
                 Wildlife(dt);
             }
-            if(shopping && LeftCounter || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
-            Parcels(); HorseTick(dt);
+            if(shopping && LeftCounter || loot!=null && (pos-lootAt).sqrMagnitude>7.5f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
+            Parcels(); HorseTick(dt); Unpack(dt); Treasure();
             view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
             Mirror();
         }

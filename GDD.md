@@ -246,6 +246,14 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 
 Besides the 32 townsfolk, 19 visitors come in each morning, stroll Main Street alone or in pairs, stop to talk, look in shop windows, and take a room or leave by night. They wear the residents' clothes dyed other colours. A stagecoach and four, a freight wagon, a homesteaders' wagon and three riders go up and down the town road all day (`Traffic.cs`). They keep to their side, stop by the hotel or the store, and wait for people, each other and the train. Two market stalls, a wagon camp and a yard of freight stand by the depot.
 
+### Reasons to ride out
+
+- **Silver Flats**, a deserted mining town north of the road before Halfway Station.
+- **Searching.** Trunks, crates and barrels open beside the pack. Things turn up one at a time and drag across. The world doesn't pause. Most boxes fill up again after some days.
+- **Treasure maps** mark a lonely spot with an X. Dig there with a hoe or a pickaxe.
+- **Bandages, jerky, whiskey, silver ore and lockets** are found out there, to use or sell.
+- **Running out of health** wakes you at the doctor's in town the next morning, with a bill.
+
 ### Real art everywhere
 
 Scanned and modelled art replaces shapes drawn in code, from free libraries where they have good Western pieces and Blender where they don't. Everything stays true to the 1880s and is credited.

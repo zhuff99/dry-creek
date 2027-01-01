@@ -88,14 +88,18 @@ namespace DryCreek
             Text(f.x+358,f.y+22,152,"Food    "+Mathf.RoundToInt(state.Food)+"%",16,FoodColor);
             Text(f.x+786,f.y+22,152,"Water    "+Mathf.RoundToInt(state.Hydration)+"%",16,Ocean,false,TextAnchor.MiddleRight);
             Line(63,"Top row is your tool bar, keys 1–9    /    Wood "+state.wood+"    Stone "+state.stone+"    Fiber "+state.fiber,16,Ivory);
+            if(loot!=null) LootSide(mouse);
+            else {
             Text(f.x+22,f.y+13,304,"Your outfit",25,Gold,true,TextAnchor.MiddleCenter);
             Text(f.x+22,f.y+45,304,"Drag clothes on or off",14,Muted,false,TextAnchor.MiddleCenter);
             Text(f.x+16,f.y+389,316,armed?"Revolver drawn":state.Armed?"Q    Draws your revolver":state.GunError,14,state.Armed?Muted:Gold,false,TextAnchor.MiddleCenter);
+            }
 
             // The tool bar stands on a strip of its own.
             Fill(new Rect(PackSlot(0).x-7,PackSlot(0).y-7,594,74),new Color(.55f,.37f,.17f));
-            var held=drag>=0?state.bag[drag].item:dragWorn>=0?state.worn[dragWorn]:Tool.None; var garment=Garment.Of(held);
-            int hover=-1,over=-1;
+            var held=drag>=0?state.bag[drag].item:dragWorn>=0?state.worn[dragWorn]:dragLoot>=0?loot.goods[dragLoot].item:Tool.None; var garment=Garment.Of(held);
+            int hover=-1,over=-1,box=-1;
+            if(loot!=null) for(int i=0;i<loot.goods.Length;i++) if(LootSlot(i).Contains(mouse) && !Hidden(i)) box=i;
             for(int i=0;i<27;i++)
             {
                 var r=PackSlot(i); var s=state.bag[i]; bool active=!armed && i==state.selected;
@@ -103,25 +107,25 @@ namespace DryCreek
                 Cell(r,s.item,s.count,hover==i?Ivory:active?Gold:rim,active?new Color(.44f,.27f,.13f):Ebony,i==drag);
                 if(i<9) Text(r.x+4,r.y,19,(i+1).ToString(),12,active?Ivory:Muted);
             }
-            for(int i=0;i<Garment.Slots;i++)
+            if(loot==null) for(int i=0;i<Garment.Slots;i++)
             {
                 var r=WornSlot(i); var item=state.worn[i]; if(r.Contains(mouse)) over=i;
                 bool wanted=drag>=0 && garment!=null && (int)garment.slot==i;
                 Cell(r,item,item==Tool.None?0:1,over==i?Ivory:wanted?Gold:rim,wanted?new Color(.44f,.27f,.13f):Ebony,i==dragWorn);
                 if(item==Tool.None) Text(r.x,r.y+17,60,Garment.SlotNames[i],12,Muted,false,TextAnchor.MiddleCenter);
             }
-            Glass(PackGlass);
+            if(loot==null) Glass(PackGlass);
 
             if(PackMouse(e.type,e.button,e.shift,mouse)) { e.Use(); return; }
 
-            string info="Drag to swap    /    Shift to split    /    Drag outside to drop",note="Right-click    Eat, drink or put on    /    Tab    Close";
-            var shown=held!=Tool.None?held:hover>=0?state.bag[hover].item:over>=0?state.worn[over]:Tool.None;
+            string info=loot!=null?"Drag between the box and your pack":"Drag to swap    /    Shift to split    /    Drag outside to drop",note="Right-click    Eat, drink or put on    /    Tab    Close";
+            var shown=held!=Tool.None?held:hover>=0?state.bag[hover].item:over>=0?state.worn[over]:box>=0?loot.goods[box].item:Tool.None;
             if(shown!=Tool.None)
             {
-                int count=hover>=0 && held==Tool.None?state.bag[hover].count:1; int price=RanchState.Price(shown); var portion=Serving.From(shown); var g=Garment.Of(shown);
+                int count=hover>=0 && held==Tool.None?state.bag[hover].count:dragLoot>=0?loot.goods[dragLoot].count:box>=0 && held==Tool.None?loot.goods[box].count:1; int price=RanchState.Price(shown); var portion=Serving.From(shown); var g=Garment.Of(shown);
                 info=state.Title(shown)+(RanchState.Max(shown)>1?"    × "+count:"")+(price>0?"    /    $"+price+(RanchState.Max(shown)>1?" each":""):"");
-                note=g!=null?g.note:portion.food>0 || portion.drink>0?"Right-click    "+portion.Benefits:note;
-                if(held!=Tool.None) note=dragWorn>=0?"Drop it in your pack, or outside to leave it here":g!=null?"Drop it on yourself to put it on":note;
+                note=g!=null?g.note:portion.food>0 || portion.drink>0?"Right-click    "+portion.Benefits:shown==Tool.Bandage?"Right-click    Heals "+RanchState.Dressing:shown==Tool.Map?"Right-click to read it. Somebody buried something.":shown==Tool.Cash?"Goes straight in your pocket":shown is Tool.Silver or Tool.Locket or Tool.Watch or Tool.Nugget?"The store pays for these":note;
+                if(held!=Tool.None && dragLoot<0) note=dragWorn>=0?"Drop it in your pack, or outside to leave it here":g!=null?"Drop it on yourself to put it on":note;
             }
             else if(over>=0) { info=Garment.SlotNames[over]; note="Nothing worn"; }
             bool heard=Time.time<mealUntil; Line(341,info,16,Gold); Line(382,heard?mealNote:note,15,heard?Ocean:Muted);
@@ -137,6 +141,7 @@ namespace DryCreek
         {
             if(type!=EventType.MouseDown && type!=EventType.MouseUp) return false;
             int hover=-1,over=-1; for(int i=0;i<27;i++) if(PackSlot(i).Contains(mouse)) hover=i; for(int i=0;i<Garment.Slots;i++) if(WornSlot(i).Contains(mouse)) over=i;
+            if(loot!=null) { over=-1; if(LootMouse(type,button,mouse)) return true; }
             if(type==EventType.MouseDown)
             {
                 if(drag>=0 || dragWorn>=0 || hover<0 && over<0) return false;
@@ -153,7 +158,7 @@ namespace DryCreek
             bool outside=!PackFrame.Contains(mouse); int from=drag,off=dragWorn; drag=dragWorn=-1;
             if(from>=0)
             {
-                if(over>=0 || PackGlass.Contains(mouse)) Wear(from);
+                if(loot==null && (over>=0 || PackGlass.Contains(mouse))) Wear(from);
                 else if(hover>=0) state.Move(from,hover,quantity);
                 else if(outside) Drop(state.Take(from,quantity),pos,true);
                 view.Equip(tool,armed);

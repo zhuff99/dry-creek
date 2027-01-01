@@ -11,7 +11,7 @@ namespace DryCreek
             Tool.Lunch=>new(45,5), Tool.Lemonade=>new(0,60),
             Tool.Ear=>new(20), Tool.Milk=>new(12,35), Tool.Cheese=>new(45),
             Tool.Aged=>new(65), Tool.Smoked=>new(40), Tool.Preserves=>new(32,10),
-            Tool.Pickles=>new(25), _=>KitchenRecipe.For(item)?.serving??default };
+            Tool.Pickles=>new(25), Tool.Jerky=>new(24), Tool.Whiskey=>new(0,12), _=>KitchenRecipe.For(item)?.serving??default };
     }
 
     public readonly struct Dish

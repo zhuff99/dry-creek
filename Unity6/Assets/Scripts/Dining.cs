@@ -42,7 +42,7 @@ namespace DryCreek
 
         void EatFromPack(int slot)
         {
-            var item=state.bag[slot].item;
+            var item=state.bag[slot].item; if(UseFind(slot)) return;
             var portion=Serving.From(item);
             if(portion.food==0 && portion.drink==0) return;
             mealUntil=Time.time+2.5f;

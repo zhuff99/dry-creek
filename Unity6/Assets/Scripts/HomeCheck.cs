@@ -57,7 +57,7 @@ namespace DryCreek
             Haul(WornSlot((int)Worn.Scarf).center,new Vector2(4,Height/2)); Require(state.Wearing(Worn.Scarf)==Tool.None && state.drops.Count==drops+1 && state.drops[drops].stack.item==Tool.RedScarf,"drop a bandana on the ground");
             for(int i=0;i<400 && !view.Dressed;i++) { System.Threading.Thread.Sleep(10); view.Draw(state,pos,face,false,false,.01f); } Require(view.Dressed,"new clothes show in the world");
             Mirror(); Require(view.Reflection,"the rancher beside the pack");
-            var kept=Decode(JsonUtility.ToJson(state)); Require(kept!=null && kept.Wearing(Worn.Vest)==Tool.Duster && kept.Wearing(Worn.Scarf)==Tool.None && kept.Wearing(Worn.Hat)==Tool.StrawHat,"clothes survive a save");
+            var kept=Decode(JsonUtility.ToJson(state)); if(kept==null) Debug.Log("Unreadable: needs "+state.ValidNeeds+" barn "+state.ValidBarn()+" building "+state.ValidConstruction()+" horse "+state.ValidHorse()+" tools "+state.ValidTools()+" loot "+state.ValidLoot()+" town "+state.ValidTown()); Require(kept!=null && kept.Wearing(Worn.Vest)==Tool.Duster && kept.Wearing(Worn.Scarf)==Tool.None && kept.Wearing(Worn.Hat)==Tool.StrawHat,"clothes survive a save");
             var older=System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(state),"\"worn\":\\[[^\\]]*\\],?",""); var plain=Decode(older); Require(older.IndexOf("\"worn\"")<0 && plain!=null && plain.Armed && plain.Wearing(Worn.Hat)==Tool.TrailHat,"older saves start dressed and armed");
             ClosePanels(); state.worn=Garment.Starting(); state.bag=had; state.drops.RemoveRange(drops,state.drops.Count-drops); view.Equip(tool,false);
         }
@@ -238,6 +238,7 @@ namespace DryCreek
                     ShootAt(animals[7].position+Vector3.up*.3f); Require(life[7]==0 && markKill,"practice rail");
                     CheckShooting(Require);
                     Dawn(true); Require(state.day==3 && state.damage==0 && place==Place.Cabin,"pass out and repair");
+                    { var kept3=state; state=Decode(JsonUtility.ToJson(state)); state.health=0; WakeAtDoctor(); Require(state.day==4 && state.health==10 && place==Place.Indoors && Town.Lots[visiting].kind==Kind.Doctor && !Solid(pos),"wake at the doctor's"); state=kept3; view.NewDay(state); summaryTime=0; Change(Place.Cabin,Bedside,Vector3.back); }
                     break;
                 case 133:
                     StartDay(true);
@@ -659,8 +660,12 @@ namespace DryCreek
                 case 616: ScreenCapture.CaptureScreenshot("camp.png"); break;
                 case 618: OpenMap(); break;
                 case 620: ScreenCapture.CaptureScreenshot("country-map.png"); break;
-                case 621: mapOpen=false; Require(!InTown && place==Place.Ranch,"map closes"); break;
-                case 622:
+                case 621: mapOpen=false; Require(!InTown && place==Place.Ranch,"map closes");
+                    { var shut=Cache.Of(11); pos=CacheSpot(shut)+new Vector3(0,0,-1.3f); Require(!Solid(pos),"room to kneel by the trunk"); Interact(true); Require(loot!=null && backpack && lootName==shut.name,"lift a lid"); Unpack(.9f); Require(turnedUp==2,"things turn up one at a time"); } break;
+                case 622: { int n=LastFull(); Unpack(9); Require(n>0 && !Hidden(n-1),"everything found"); ScreenCapture.CaptureScreenshot("loot.png"); } break;
+                case 623: { int before=state.cash; var first=loot.goods[0].item; PackMouse(EventType.MouseDown,0,false,LootSlot(0).center); Require(dragLoot==0,"pick something out of the trunk"); PackMouse(EventType.MouseUp,0,false,PackSlot(26).center); Require(loot.goods[0].count==0 && (first==Tool.Cash?state.cash>before:state.Own(first)),"drag it to the pack");
+                    LootAll(); if(loot!=null) LootAll(); Require(loot==null && !Panel,"take everything"); state.bag[25]=new Stack(Tool.Map,1); EatFromPack(25); Require(state.digDay==state.day && waypoint.HasValue && !Panel,"read a map"); bannerUntil=0; waypoint=null; state.digX=SiteSpot(Country.Flats).x; state.digZ=SiteSpot(Country.Flats).z; pos=SiteSpot(Country.Flats)+new Vector3(.2f,0,-1.5f); Treasure(); state.energy=state.limit=100; Interact(true); Require(loot!=null && lootName=="Buried chest" && state.digDay==0,"dig up a chest"); Treasure(); LootAll(); if(loot!=null) ClosePanels(); } break;
+                case 624:
                     // A timed stretch of the open range with vertical sync off.
                     Change(Place.Ranch,new(0,0,-9),Vector3.back); view.Closer(36); state.minutes=720;
                     QualitySettings.vSyncCount=0; Application.targetFrameRate=-1; break;

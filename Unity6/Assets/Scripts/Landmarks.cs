@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using static DryCreek.Model;
 using V = System.Numerics.Vector3;
 
@@ -11,7 +12,12 @@ namespace DryCreek
         const int Timber=0x74482f,Pine=0xb27a4a,Grey=0x9b8a78,Dark=0x3d2a27,Canvas=0xf0dcb4,Iron=0x4a4a50,Adobe=0xc68c5c,AdobeDark=0xa87048,
             Stone=0x9a8a7c,StoneDark=0x786c6a,Brass=0xe0a63f,Red=0x9c3a2c;
 
-        public static Country.Block[] Solids(int site) => site switch {
+        public static IEnumerable<Country.Block> Solids(int site)
+        {
+            foreach(var b in Standing(site)) yield return b;
+            foreach(var c in Cache.At(site)) yield return c.Solid;
+        }
+        static Country.Block[] Standing(int site) => site switch {
             Country.Arch => new Country.Block[]{new(-4,-1,1.7f,-1,6.8f,Country.Stuff.Stone),new(4,1,1.7f,-1,6.8f,Country.Stuff.Stone)},
             Country.Homestead => new Country.Block[]{new(0,2.6f,3.1f,.25f,1.5f),new(-3,.4f,.25f,2.4f,1.5f),new(3.2f,.6f,.75f,.95f,3.9f,Country.Stuff.Stone),new(3,2.0f,.25f,.6f,1.2f),new(-2.1f,-2.4f,1.0f,.25f,0.65f),
                 new(-5.6f,-2.2f,1.0f,-1,0.6f),new(5.2f,-3.4f,.9f,.5f,0.6f)},
@@ -25,12 +31,13 @@ namespace DryCreek
             Country.BootHill => new Country.Block[]{new(-3.6f,3.4f,.34f,-1,2.6f),new(-1.3f,-4.6f,.16f,-1,2.5f),new(1.3f,-4.6f,.16f,-1,2.5f),new(-3.8f,-4.6f,2.3f,.12f,0.9f,Country.Stuff.Open),new(3.8f,-4.6f,2.3f,.12f,0.9f,Country.Stuff.Open),
                 new(-3,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(0,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(3,.2f,.36f,.16f,1.1f,Country.Stuff.Stone),new(-1.6f,2.8f,.36f,.16f,1f,Country.Stuff.Stone),new(1.5f,2.8f,.36f,.16f,1.1f,Country.Stuff.Stone)},
             Country.Coach => new Country.Block[]{new(0,0,1.45f,1.0f,1.4f),new(2.5f,-.8f,.5f,.4f,0.5f)},
+            Country.Flats => Ghost.Solids(),
             _ => Array.Empty<Country.Block>()};
 
         // Where to stand to use a place, measured from its middle.
         public static (float x,float z) Spot(int site) => site switch {
             Country.Arch=>(0,0),Country.Homestead=>(1.9f,.6f),Country.Station=>(0,2.9f),Country.Camp=>(3.6f,.4f),Country.Mine=>(-2.1f,-1.1f),Country.Lookout=>(0,-1.2f),
-            Country.Spring=>(0,-3.2f),Country.Mission=>(0,2.1f),Country.BootHill=>(0,-.6f),Country.Coach=>(2.5f,-1.8f),_=>(0,0)};
+            Country.Spring=>(0,-3.2f),Country.Mission=>(0,2.1f),Country.BootHill=>(0,-.6f),Country.Coach=>(2.5f,-1.8f),Country.Flats=>(0,-.6f),_=>(0,0)};
 
         public static Model Build(int site)
         {
@@ -57,8 +64,10 @@ namespace DryCreek
                 case Country.Mission: Mission(m); break;
                 case Country.BootHill: BootHill(m); break;
                 case Country.Coach: Coach(m); break;
+                case Country.Flats: Ghost.Town(m); break;
             }
             m.offset=default;
+            foreach(var c in Cache.At(site)) m.Set(c.kit,c.x,.02f,c.z,c.turn);
             return m;
         }
 

@@ -59,7 +59,7 @@ static class StateChecks
     {
         var kinds=new HashSet<string>();
         for(int i=0;i<Garment.All.Length;i++) { var g=Garment.All[i]; if(g.item!=Tool.TrailHat+i || Garment.Of(g.item)!=g || RanchState.Max(g.item)!=1 || !kinds.Add(RanchState.Names[(int)g.item])) Check(false,"Garment "+i); }
-        Check(RanchState.Names.Length==(int)Tool.Revolver+1 && Garment.Of(Tool.Hoe)==null && Garment.Of(Tool.Hotcakes)==null,"A name for all "+kinds.Count+" pieces of clothing");
+        Check(RanchState.Names.Length==(int)Tool.Cash+1 && Garment.Of(Tool.Hoe)==null && Garment.Of(Tool.Hotcakes)==null,"A name for all "+kinds.Count+" pieces of clothing");
         foreach(var g in Garment.All) if(!Sound(Figures.Garment(g.item))) Check(false,"Shape of "+g.item);
         var s=RanchState.Start(); Check(s.Armed && s.GunError=="" && s.worn.Length==Garment.Slots,"Start dressed and armed");
         s.cash=1000; Check(s.BuyGarment(Tool.BlackHat) && s.cash==940 && !s.BuyGarment(Tool.BlackHat) && !s.BuyGarment(Tool.TrailHat) && !s.BuyGarment(Tool.Revolver) && s.cash==940,"Buy a hat once");
@@ -244,6 +244,42 @@ static class StateChecks
         }
         foreach(var b in bad) Console.WriteLine("Floating "+b.Key+" x"+b.Value.n+", worst "+b.Value.worst.ToString("0.00")+" at "+b.Value.at);
         Check(bad.Count==0,"Nothing hangs in the air");
+    }
+
+    // Boxes to search, maps to follow, and a bill at the doctor's.
+    static void Hoards()
+    {
+        var ids=new HashSet<int>();
+        foreach(var c in Cache.All)
+        {
+            var s=Country.Sites[c.site]; bool reach=false;
+            for(float a=0;a<6.3f;a+=.2f) { float x=s.x+c.x+1.3f*(float)Math.Cos(a),z=s.z+c.z+1.3f*(float)Math.Sin(a); reach|=!Country.Blocked(x,z); }
+            bool alone=true; foreach(var b in Landmarks.Solids(c.site)) if((b.x!=c.x || b.z!=c.z) && b.Hit(c.x,c.z)) alone=false;
+            if(!ids.Add(c.id) || Cache.Of(c.id)!=c || !reach || !alone) Check(false,"Something in the way of "+c.name+" at "+s.name+(reach?"":", out of reach"));
+        }
+        foreach(Hoard h in Enum.GetValues(typeof(Hoard))) for(int i=0;i<200;i++)
+        {
+            var goods=RanchState.Fill(h,i); int n=0; bool sound=goods.Length==RanchState.LootSlots;
+            foreach(var g in goods) { if(g.count>0) n++; sound&=g.count==0?g.item==Tool.None:g.item>Tool.None && g.count<=Math.Max(RanchState.Max(g.item),g.item==Tool.Cash?200:0); }
+            if(!sound || n==0) Check(false,"Hoard "+h+" "+i);
+        }
+        Check(ids.Count==Cache.All.Length,ids.Count+" boxes to search");
+        var r=new RanchState{day=4}; r.cash=100; var trunk=Cache.Of(10); var o=r.Open(trunk); Check(r.Open(trunk)==o && r.opened.Count==1 && r.ValidLoot() && !r.Emptied(trunk),"A box stays as it was left");
+        o.goods=new Stack[RanchState.LootSlots]; o.goods[0]=new(Tool.Cash,40); o.goods[1]=new(Tool.Jerky,3); o.goods[2]=new(Tool.Jerky,4);
+        int free=Array.FindIndex(r.bag,b=>b.count==0);
+        Check(r.Loot(o.goods,0) && r.cash==140 && r.Loot(o.goods,1,free) && r.Loot(o.goods,2,free) && r.bag[free].count==7 && r.Emptied(trunk),"Money to the pocket, jerky to the pack");
+        Check(r.Stow(o.goods,free,5,3) && o.goods[5].count==3 && r.bag[free].count==4 && !r.Emptied(trunk),"Something put back");
+        o.goods[5]=default; r.day+=trunk.again; Check(!r.Emptied(trunk) && r.Open(trunk)==o && Array.Exists(o.goods,g=>g.count>0),"Filled again days later");
+        var once=Cache.Of(1); r.Open(once).goods=new Stack[RanchState.LootSlots]; r.day+=90; Check(r.Emptied(once),"The Harlans only left one trunk");
+        r.Add(Tool.Bandage,2); int at=Array.FindIndex(r.bag,b=>b.item==Tool.Bandage); r.health=3; Check(r.Bind(at) && r.health==7 && r.Bind(at) && r.health==10 && !r.Bind(at),"Bandages");
+        for(int i=0;i<12;i++)
+        {
+            r.day+=3; r.Add(Tool.Map,1); at=Array.FindIndex(r.bag,b=>b.item==Tool.Map); r.energy=r.limit=100; r.minutes=600;
+            if(!r.ReadMap(at) || !RanchState.Lonely(r.digX,r.digZ) || r.ReadMap(at) || r.Own(Tool.Map)) { Check(false,"Treasure map "+i); break; }
+            var found=r.Dig(); if(found==null || found.goods[0].count+found.goods[1].count<2 || r.digDay!=0 || !r.ValidLoot()) { Check(false,"Dig "+i); break; }
+        }
+        Check(true,"Treasure maps lead somewhere you can dig");
+        r.cash=200; r.health=0; int day=r.day; r.Rescued(); Check(r.cash==165 && r.health==10 && r.day==day+1 && r.minutes==540,"The doctor is paid"); r.cash=10; r.Rescued(); Check(r.cash==0,"Never more than you have");
     }
 
     // Dry Creek itself: open doors, people with somewhere to be, and a train that keeps time.
@@ -522,7 +558,7 @@ static class StateChecks
     {
         string part=args.Length>0?args[0]:"all"; bool all=part=="all";
         if(all || part=="talk") { Clothes(); Talk(); }
-        if(all || part=="town") TownLife();
+        if(all || part=="town") { TownLife(); Hoards(); }
         if(all || part=="ranch") Ranch();
         if(all || part=="land") { Wild(); Seated(); Planted(); }
         Console.WriteLine(count + " checks passed" + (failed>0?", "+failed+" FAILED.":"."));
