@@ -1191,6 +1191,17 @@ namespace DryCreek
                 float sum=0; int n=0; foreach(var (high,slide) in slides) if(high<least+.012f) { sum+=slide; n++; }
                 Debug.Log($"Planted feet at {speed} m/s slide {sum/n:0.00} m/s, lowest ankle {least:0.000}"); require(n>4 && sum/n<speed*.22f && least>.05f && least<.13f,$"feet stay put at {speed} m/s, {sum/n} {least}");
             }
+            // Up a hill and down again, no foot may jump from one frame to the next.
+            foreach(int way in new[]{1,-1})
+            {
+                var ahead=Vector3.right*way; var at=new Vector3(way>0?54:68,0,-66); pos=at; view.Equip(Tool.None,false); var last=new Vector3[2]; var before=new Vector3[2]; float worst=0;
+                for(int i=0;i<190;i++)
+                {
+                    pos=at+ahead*(i*3.6f*dt); view.Draw(state,pos,ahead,true,false,dt);
+                    for(int k=0;k<2;k++) { var b=body.foot[k].position; if(i>40) worst=Mathf.Max(worst,Mathf.Abs(b.y-2*last[k].y+before[k].y)); before[k]=last[k]; last[k]=b; }
+                }
+                Debug.Log($"Feet on a hill, way {way}, jolt {worst*100:0.0} cm"); require(worst<.04f,$"feet don't snap on a hill, {worst}");
+            }
             foreach(var item in new[]{Tool.Hoe,Tool.Axe,Tool.Pick,Tool.Scythe})
             {
                 view.Equip(item,false); for(int i=0;i<30;i++) view.Draw(state,pos,face,false,false,dt); view.Swing(); float worst=0;
