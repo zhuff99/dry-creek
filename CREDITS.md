@@ -38,6 +38,30 @@ The horses and cattle in `Unity6/Assets/Resources/Herd/` were given skeletons, h
 - [Western Horse Saddle](https://sketchfab.com/3d-models/8bde6991ce9a4be5994499df9aa0dc89) by Nicole Gueli, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: fitted to the horse and simplified.
 - Their walk, trot and gallop were measured from Eadweard Muybridge, *Animal Locomotion* (1887), plates 576, 596 and 626, which are in the public domain. Scans: Boston Public Library, on Wikimedia Commons.
 
+The other animals were prepared with the scripts in `Unity6/Tools/fauna/`. They are in `Unity6/Assets/Resources/Herd/`, except the cats, which are in `Unity6/Assets/Resources/Props/`. All were resized and simplified.
+
+- [Chicken](https://sketchfab.com/3d-models/98830a78e8c54354a7fbe5ca8346fbf9) by pooiloui2, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the hens. Given a skeleton and new movement, recoloured in three breeds.
+- [Animated Chick](https://sketchfab.com/3d-models/8fffaef7902c4823834dd783a99c4316) by FourthGreen, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the chicks. Recoloured.
+- [Dingo Walk Final](https://sketchfab.com/3d-models/c84f409d36be4523a1fbf06a2f35c960) by BeThere (betherevt), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the coyotes and Biscuit the dog. Reshaped, repainted and given new movement.
+- [Gazelle](https://sketchfab.com/3d-models/4afbf4bd95764e32b8a29168cb2549da) by hendrikReyneke, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the pronghorn. Reshaped, new horns and coat, given a skeleton.
+- [Rabbit Rigged](https://sketchfab.com/3d-models/e7213589744d436b9d96e2dbb31198a5) by FourthGreen, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the cottontails. Resized and repainted.
+- [Marmot rig](https://sketchfab.com/3d-models/bf70e9fdea114943b0dc5cff336bf3e0) by quentin.cdt, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the prairie dogs. Reshaped and repainted, given new movement.
+- [Gambel's Quail - Callipepla gambelii](https://sketchfab.com/3d-models/5916c6d5095945e5a8033d88ba1e5a22) by MooreLab, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the quail. Given legs, a skeleton and movement.
+- [Crow](https://sketchfab.com/3d-models/45a169ef98804f06a9b7a4af1a04d6f9) by zixisun02, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the ravens, magpies and roadrunners. Reshaped and repainted, given a skeleton.
+- [Scarlet Tanager](https://sketchfab.com/3d-models/1b850768909c4d5487f2a0c6eec1a49b) by RISD Nature Lab, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the perched songbirds. Repainted as four kinds, given a skeleton.
+- [Dove Bird Rigged](https://sketchfab.com/3d-models/6b91be2a28fb4404a2d57d5ca98bd4dc) by FourthGreen, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for songbirds in flight. Repainted.
+- [Pigeon](https://sketchfab.com/3d-models/5884a0f5200c44ceaa7d0399bea577f9) by FourthGreen, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for ravens, magpies, ducks and quail in flight. Repainted.
+- [Seagull](https://sketchfab.com/3d-models/dc42ffc81c86480e9e7f7752fa134174) by Dayvable, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the vultures, hawk and geese. Reshaped and repainted.
+- [Duck_Walk (Free)](https://sketchfab.com/3d-models/415584bc3224484fba20a482592e2157) by Nyilonelycompany, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the ducks. Repainted.
+- [Japanese Pit Viper](https://sketchfab.com/3d-models/6c0a89fdbce44ebc933a04f27326bf98) by ffish.asia and floraZia.com, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Used for the rattlesnakes. Recoloured, given a rattle, a skeleton and movement.
+- [Japanese Grass Lizard](https://sketchfab.com/3d-models/8ec4811184f34fc5b6699eca34008f68) by ffish.asia and floraZia.com, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Used for the lizards. Recoloured, given a skeleton and movement.
+- [Animated Flying Fluttering Butterfly Loop](https://sketchfab.com/3d-models/80f8d9a6dadc411e89ca366cb0cfb0d9) by LasquetiSpice, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the butterflies and moths. Recoloured.
+- [Dragonfly](https://sketchfab.com/3d-models/3cbbe9177ae24f1a8ca953ca7eb8bb86) by 7SkyArtist, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the dragonflies. Body only, recoloured.
+- [Bat](https://sketchfab.com/3d-models/28af38de4d2c401d809148c7f63a73f9) by matisosanimation, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the bats. Resized.
+- [Sleeping Cat On The Bed 1 - 3D scan](https://sketchfab.com/3d-models/ae07a741be6944e8ba5e2657069d3aaf) by Alben Tan (albentan2012), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the tabby cat. Cut out with its blanket.
+- [My other cat](https://sketchfab.com/3d-models/188c5a603ca64993b89bdc57ae0e047d) by Abby Crawford, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used for the ginger cat. Cut out with its blanket.
+- The coyotes, the pronghorn and Biscuit at a trot move by the same Muybridge plates as the horses.
+
 The three models were obtained through the [Objaverse](https://objaverse.allenai.org/) collection.
 
 The barrels, chairs, wagons, tents and other things in `Unity6/Assets/Resources/Props/` were resized, simplified and given lighter versions for a distance with the scripts in `Unity6/Tools/props/`. They come from:

@@ -68,13 +68,13 @@ Shader "DryCreek/Person"
             half4 Frag(Pixel p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
                 Trim(p.pos.xy,p.uv,p.world);
-                float3 n=normalize(p.normal)*IS_FRONT_VFACE(side,1,-1),albedo; float skin=0,steel=0,rough=1;
+                float3 n=SafeNormalize(p.normal)*IS_FRONT_VFACE(side,1,-1),albedo; float skin=0,steel=0,rough=1;
                 if(_Gear>.5) albedo=lerp(p.paint.rgb,_Vest.rgb*p.paint.rgb*4.67,p.paint.a)*_Wear.rgb;
                 else
                 {
-                    float3 t=normalize(p.tangent.xyz),b=cross(normalize(p.normal),t)*p.tangent.w;
+                    float3 t=SafeNormalize(p.tangent.xyz),b=cross(SafeNormalize(p.normal),t)*p.tangent.w;
                     float3 bump=UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BaseMap,p.uv));
-                    n=normalize(t*bump.x+b*bump.y+n*bump.z);
+                    n=SafeNormalize(t*bump.x+b*bump.y+n*bump.z);
                     albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p.uv).rgb; if(_Fabric>1.5) albedo*=_Wear.rgb;
                     float4 m=SAMPLE_TEXTURE2D(_MaskMap,sampler_BaseMap,p.uv); float front=min(m.r,m.g); m.rg-=front;
                     if(_Metal>.5) { steel=m.b; rough=max(.18,m.g+front); albedo*=lerp(float3(1,1,1),_Wear.rgb,.3+.7*steel); m=0; front=0; }
@@ -168,7 +168,7 @@ Shader "DryCreek/Person"
             Point Deep(Attributes v) { Point o; o.world=TransformObjectToWorld(v.pos.xyz); o.pos=TransformObjectToHClip(v.pos.xyz); o.uv=v.uv; o.normal=TransformObjectToWorldNormal(v.normal); return o; }
             half4 Normals(Point p,FRONT_FACE_TYPE side:FRONT_FACE_SEMANTIC):SV_Target
             {
-                Trim(p.pos.xy,p.uv,p.world); float3 n=normalize(p.normal)*IS_FRONT_VFACE(side,1,-1);
+                Trim(p.pos.xy,p.uv,p.world); float3 n=SafeNormalize(p.normal)*IS_FRONT_VFACE(side,1,-1);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
                 #else

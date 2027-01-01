@@ -384,6 +384,7 @@ namespace DryCreek
             public void Boots(float x,float z,float yaw,int c=0x5a3a2a) => At(x,z,() => { foreach(int s in new[]{-1,1}) { float a=s*.12f,t=s>0?.05f:0; m.Post(a,.05f+t,.05f,.36f,.075f,c,10,1.12f); m.Box(a,.05f,-.05f+t,.13f,.10f,.32f,c); m.Box(a,.015f,-.04f+t,.14f,.03f,.34f,Black); m.Post(a,.05f+t,.40f,.012f,.068f,Black,10); } },yaw);
             public void Cat(float x,float z,float yaw,int c=0xc98a4a) => At(x,z,() =>
             {
+                if(Kits.Real) { m.Set((c>>16&255)>(c&255)+50?Kit.Cat2:Kit.Cat1,0,0,0,0); return; }
                 bool soft=m.round; m.round=true; m.Ball(0,.11f,0,.27f,.12f,.20f,c); m.Ball(-.08f,.14f,.03f,.15f,.10f,.14f,Mix(c,Black,.10f)); m.Ball(.19f,.12f,-.12f,.095f,.085f,.09f,c); foreach(int s in new[]{-1,1}) m.Rod(P(.19f+s*.05f,.17f,-.10f),P(.19f+s*.065f,.255f,-.10f),.034f,.004f,c,6); m.Ball(.20f,.10f,-.20f,.035f,.028f,.03f,Linen); foreach(int s in new[]{-1,1}) m.Ball(.20f+s*.04f,.135f,-.198f,.018f,.005f,.006f,Black);
                 for(int i=0;i<7;i++) { float a=2.6f+i*.42f,b=a+.42f; m.Rod(P(.28f*(float)Math.Cos(a),.05f,.21f*(float)Math.Sin(a)),P(.28f*(float)Math.Cos(b),.05f,.21f*(float)Math.Sin(b)),.036f,.036f,i==6?Linen:c,7); } for(int i=0;i<3;i++) m.Box(-.10f+i*.10f,.229f,.0f,.03f,.012f,.16f,Mix(c,Black,.3f)); m.round=soft;
             },yaw);

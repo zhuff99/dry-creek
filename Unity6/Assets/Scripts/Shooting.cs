@@ -189,18 +189,18 @@ namespace DryCreek
                 if(life[i]<=0 || !Near(body)) continue;
                 if(i<3)
                 {
-                    Try(i,body,new(0,.50f,-.28f),new(0,.50f,.34f),.27f); Try(i,body,new(0,.2f,-.28f),new(0,.2f,.3f),.14f);
-                    Try(i,body,new(0,.74f,-.42f),new(0,.65f,-.78f),.19f,true);
+                    Try(i,body,new(0,.60f,-.20f),new(0,.60f,.42f),.20f); Try(i,body,new(0,.24f,-.12f),new(0,.24f,.46f),.15f);
+                    Try(i,body,new(0,.80f,-.32f),new(0,.72f,-.50f),.14f,true);
                 }
                 else if(i>5 && i<9) Try(i,body,new(0,.06f,0),new(0,.50f,0),.11f);
-                else { Try(i,body,new(0,.10f,0),new(0,.32f,0),.32f); Try(i,body,new(0,.40f,-.15f),new(0,.46f,-.38f),.15f,true); }
+                else { Try(i,body,new(0,.05f,0),new(0,.12f,0),.24f); Try(i,body,new(0,.15f,-.08f),new(0,.17f,-.21f),.12f,true); }
             }
             for(int i=0;i<view.GameCount;i++)
             {
                 var body=view.Game(i);
                 if(!view.GameAlive(i) || !Near(body)) continue;
-                Try(Wild+i,body,new(0,.80f,-.42f),new(0,.84f,.46f),.24f); Try(Wild+i,body,new(0,.3f,-.34f),new(0,.3f,.34f),.10f);
-                Try(Wild+i,body,new(0,1.0f,-.52f),new(0,1.29f,-.92f),.13f,true);
+                Try(Wild+i,body,new(0,.74f,-.22f),new(0,.74f,.46f),.22f); Try(Wild+i,body,new(0,.3f,-.22f),new(0,.3f,.46f),.11f);
+                Try(Wild+i,body,new(0,.74f,-.22f),new(0,.90f,-.40f),.11f); Try(Wild+i,body,new(0,1.0f,-.48f),new(0,.80f,-.59f),.13f,true);
             }
             if(gang!=null) for(int i=0;i<gang.Length;i++)
             {

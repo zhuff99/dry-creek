@@ -53,7 +53,7 @@ namespace DryCreek
             materials.Add(new Material(Resources.Load<Shader>("Haze")){hideFlags=HideFlags.DontSave});
             root=new GameObject("Dry Creek  /  ranch").transform;
             if(preview) root.gameObject.hideFlags=HideFlags.HideAndDontSave;
-            SculptAnimals(); SculptCritters();
+            SculptCritters();
             CreatePlaces();
             ranch.FindPastures();
             CreatePastureView();

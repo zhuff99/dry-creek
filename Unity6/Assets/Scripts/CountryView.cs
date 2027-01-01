@@ -22,7 +22,6 @@ namespace DryCreek
         public Transform Gus {get; private set;}
         Transform[] campFire,steam;
         readonly Transform[] herd=new Transform[10];
-        readonly Transform[] herdLegs=new Transform[40];
         readonly Vector3[] roam=new Vector3[10],flee=new Vector3[10];
         readonly float[] fright=new float[10],lope=new float[10];
         const float Span=Country.Cell*Country.Chunk;
@@ -87,9 +86,8 @@ namespace DryCreek
             {
                 float x=i<5?388+i*3.1f:176+i*2.6f,z=i<5?54+(i*7%5)*2.1f:104+(i*7%5)*2.3f;
                 roam[i]=new(x,0,z);
-                bool horns=i%5!=0; herd[i]=Keep("Pronghorn "+horns,()=>Beasts.Pronghorn(horns),OnGround(x,z));
+                herd[i]=NewDeer(i,i%5!=0); herd[i].position=OnGround(x,z);
                 herd[i].rotation=Quaternion.Euler(0,i*73,0); herd[i].localScale=Vector3.one*(i%5==4?.68f:1);
-                for(int k=0;k<4;k++) herdLegs[i*4+k]=Keep("Pronghorn leg",Beasts.PronghornLeg,new((k%2*2-1)*.13f,.66f,k<2?-.36f:.36f),herd[i]);
             }
             if(preview) Stream(Vector3.zero,120);
         }
@@ -249,11 +247,7 @@ namespace DryCreek
                     if(fright[i]>0) flee[i]=way;
                     beast.rotation=Quaternion.Slerp(beast.rotation,Quaternion.LookRotation(-way),1-Mathf.Exp(-dt*7));
                 }
-                lope[i]+=dt*(speed>5?15:speed*5);
-                float leap=speed>5?Mathf.Abs(Mathf.Sin(lope[i]*.5f))*.34f:0;
-                beast.position=at+Vector3.up*(Level(at)+leap);
-                for(int k=0;k<4;k++)
-                    herdLegs[i*4+k].localRotation=Quaternion.Euler(speed>5?Mathf.Sin(lope[i]*.5f+(k<2?0:2.6f))*52:speed>0?Mathf.Sin(lope[i]+(k==0 || k==3?0:Mathf.PI))*19:0,0,0);
+                beast.position=at+Vector3.up*Level(at); MoveDeer(i,speed,speed==0 && gap.sqrMagnitude>700 && Mathf.Sin(Time.time*.17f+i*2.6f)>-.25f,gap.sqrMagnitude<900,dt);
             }
             bool Closed(Vector3 v) => Country.Blocked(v.x,v.z) || Country.RanchDistance(v.x,v.z)<4 || Country.TownDistance(v.x,v.z)<6 || Country.CreekDistance(v.x,v.z)<2.4f;
         }

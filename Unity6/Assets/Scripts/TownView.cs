@@ -25,13 +25,6 @@ namespace DryCreek
         }
         // Something sculpted once and shared by everything that looks the same.
         public Transform Keep(string name,Func<Model> build,Vector3 at,Transform parent=null) => Stand(name,Stock(name,build),parent?parent:layers[0],at);
-        static void SculptAnimals()
-        {
-            for(int i=0;i<3;i++) Sculpt(new[]{"Coyote body","Coyote head","Rattlesnake"}[i],new Func<Model>[]{Beasts.WolfBody,Beasts.WolfHead,Beasts.Rattler}[i]);
-            foreach(bool b in new[]{false,true}) { bool x=b; Sculpt("Coyote leg "+x,()=>Beasts.WolfLeg(x)); Sculpt("Pronghorn "+x,()=>Beasts.Pronghorn(x)); }
-            Sculpt("Pronghorn leg",Beasts.PronghornLeg);
-            for(int i=3;i<6;i++) { int pen=i; Sculpt("Stock body "+pen,()=>Beasts.Body(pen)); Sculpt("Stock head "+pen,()=>Beasts.Head(pen)); Sculpt("Stock leg "+pen,()=>Beasts.Leg(pen<3,pen)); }
-        }
         Transform Stand(string name,Mesh mesh,Transform parent,Vector3 at,int mode=0)
         {
             var obj=new GameObject(name); obj.transform.SetParent(parent,false); obj.transform.localPosition=at;
@@ -87,7 +80,7 @@ namespace DryCreek
         sealed class Folk
         {
             public Transform root,body,head,hat,lids,skirt,bent; public readonly Transform[] arms=new Transform[2],elbows=new Transform[2],legs=new Transform[4],knees=new Transform[2];
-            public Transform brows,smile; public Biped rig; public float task,gaze;
+            public Transform brows,smile; public Biped rig; public Creature pup; public float task,gaze;
             public readonly Transform[] boots=new Transform[2];
             public float step,walk,turn,clock,gesture,accent;
             public Vector3 last; public bool shown,seated,asleep;
@@ -114,8 +107,7 @@ namespace DryCreek
             string key="Folk "+Passersby.Body(i)+" ";
             if(p.dog)
             {
-                f.body=Stand("Dog",Stock(key+"body",Townsfolk.DogBody),f.root,Vector3.zero);
-                for(int k=0;k<4;k++) f.legs[k]=Stand("Leg",Stock(key+"leg",Townsfolk.DogLeg),f.root,new((k%2*2-1)*.09f,.375f,k<2?-.2f:.24f)); return f;
+                f.pup=new Creature(f.root,"Dog",Hide("Dog_color")); f.body=f.pup.root; return f;
             }
             int like=Passersby.Body(i); var look=Passersby.Look(like); var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(like)) shapes[name]=build;
             Transform Part(string name,Transform parent,Vector3 at) => Stand(name,Stock(key+name,shapes[name]),parent,at);
@@ -165,7 +157,7 @@ namespace DryCreek
                 float angle=reset || bed?0:Mathf.DeltaAngle(f.root.eulerAngles.y,facing.eulerAngles.y);
                 if(bed) f.root.SetPositionAndRotation(at,Quaternion.LookRotation(Vector3.down,Vector3.forward));
                 else f.root.SetPositionAndRotation(at,reset?facing:Quaternion.Slerp(f.root.rotation,facing,1-Mathf.Exp(-dt*(walking?13:6))));
-                if(p.dog) { if(walking) f.step+=dt*8.6f; Hound(f,n,walking); continue; }
+                if(p.dog) { Hound(f,n,walking,dt); continue; }
                 var local=f.root.InverseTransformDirection(gap);
                 float gaze=watch?Mathf.Clamp(Mathf.Atan2(-local.x,-local.z)*Mathf.Rad2Deg,-52,52):0;
                 Gesture(f,n,i,walking,watch,listening==i,travel.magnitude/tall,angle,gaze,dt,reset);
@@ -199,12 +191,10 @@ namespace DryCreek
             }
         }
 
-        void Hound(Folk f,Townsfolk.Now n,bool walking)
+        void Hound(Folk f,Townsfolk.Now n,bool walking,float dt)
         {
-            float t=Time.time; bool down=!walking && n.act==Act.Lie; float play=n.act==Act.Play && !walking?1:0;
-            f.body.localPosition=Vector3.up*(down?-.27f:play*Mathf.Abs(Mathf.Sin(t*5))*.16f+(walking?Mathf.Abs(Mathf.Sin(f.step*1.3f))*.03f:0)); f.body.localRotation=Quaternion.Euler(0,Mathf.Sin(t*(down?1:9))*(down?1:3),0);
-            for(int k=0;k<4;k++) f.legs[k].localRotation=Quaternion.Euler(down?k<2?82:-82:walking || play>0?Mathf.Sin(f.step*1.3f+t*play*9+(k==0 || k==3?0:Mathf.PI))*32:0,0,0);
-            for(int k=0;k<4;k++) { var a=f.legs[k].localPosition; a.y=down?.09f:.375f; f.legs[k].localPosition=a; }
+            bool down=!walking && n.act==Act.Lie,play=n.act==Act.Play && !walking; float t=Time.time;
+            f.pup.Play(walking || play?"trot":down?"lie":"stand",dt,walking?1.35f:play?1.5f:1,down || f.pup.doing=="lie"?.7f:.18f); f.body.localPosition=play?Vector3.up*Mathf.Abs(Mathf.Sin(t*5))*.10f:Vector3.zero;
         }
 
         // ---- Indoors ----

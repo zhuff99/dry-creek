@@ -133,7 +133,7 @@ namespace DryCreek
             float before=fallen[i]; fallen[i]+=dt;
             beast.Rotate(0,0,(Down(fallen[i])-Down(before))*86,Space.Self);
             var at=beast.position; at.y=Level(at)+.17f*Down(fallen[i])-Mathf.Max(0,fallen[i]-8)*.6f; beast.position=at;
-            for(int k=0;k<4;k++) herdLegs[i*4+k].localRotation=Quaternion.Slerp(herdLegs[i*4+k].localRotation,Quaternion.Euler(k<2?24:-18,0,0),1-Mathf.Exp(-dt*6));
+            DropDeer(i,dt);
             return true;
         }
     }

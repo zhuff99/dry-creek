@@ -115,12 +115,12 @@ Shader "DryCreek/Wild"
                 UNITY_SETUP_INSTANCE_ID(p); float4 tone=UNITY_ACCESS_INSTANCED_PROP(Each,_Tone); float2 bark=Pale(tone.a); tone.a=bark.x; bool leaf=_Leaf>.5,rock=_Rock>.5;
                 float solid=Showing(p.world); if(solid<=0) discard; if(solid<.999) solid=saturate(solid+(Stipple(p.pos.xy)-.5)*.3);
                 if(leaf) { float a=Shape(p.uv); solid*=saturate((a-.45)/max(fwidth(a),.02)+.5); } clip(solid-.02);
-                float3 w=p.world,n=normalize(p.normal),albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p.uv).rgb*_Gain,toEye=normalize(_WorldSpaceCameraPos-w); float reach=distance(w,_WorldSpaceCameraPos); float4 land=Land(w.xz); float up=w.y-land.a;
+                float3 w=p.world,n=SafeNormalize(p.normal),albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p.uv).rgb*_Gain,toEye=normalize(_WorldSpaceCameraPos-w); float reach=distance(w,_WorldSpaceCameraPos); float4 land=Land(w.xz); float up=w.y-land.a;
                 if(!leaf)
                 {
                     // The bumps are laid along the picture, found from how it runs across the screen.
-                    float3 dx=ddx(w),dy=ddy(w),t,b; float2 ux=ddx(p.uv),uy=ddy(p.uv); float3 across=cross(dy,n),along=cross(n,dx); t=across*ux.x+along*uy.x; b=across*ux.y+along*uy.y; float s=rsqrt(max(max(dot(t,t),dot(b,b)),1e-20));
-                    float3 bump=UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,p.uv)); s*=dot(cross(dx,dy),n)<0?-1:1; n=normalize(t*s*bump.x+b*s*bump.y+n*bump.z);
+                    float3 dx=ddx(w),dy=ddy(w),t,b; float2 ux=ddx(p.uv),uy=ddy(p.uv); float3 across=cross(dy,n),along=cross(n,dx); t=across*ux.x+along*uy.x; b=across*ux.y+along*uy.y; float s=rsqrt(max(1e-20,max(max(dot(t,t),dot(b,b)),1e-20)));
+                    float3 bump=UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,p.uv)); s*=dot(cross(dx,dy),n)<0?-1:1; n=SafeNormalize(t*s*bump.x+b*s*bump.y+n*bump.z);
                 }
                 float bright=dot(albedo,float3(.3,.59,.11));
                 if(_Photo>.5)
@@ -218,7 +218,7 @@ Shader "DryCreek/Wild"
             Point Deep(Attributes v) { Point o; UNITY_SETUP_INSTANCE_ID(v); o.world=Bend(TransformObjectToWorld(v.pos.xyz),v.color); o.pos=TransformWorldToHClip(o.world); o.uv=v.uv; o.normal=TransformObjectToWorldNormal(v.normal); return o; }
             half4 Normals(Point p):SV_Target
             {
-                Trim(p.pos.xy,p.uv,p.world); float3 n=normalize(p.normal);
+                Trim(p.pos.xy,p.uv,p.world); float3 n=SafeNormalize(p.normal);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
                 #else

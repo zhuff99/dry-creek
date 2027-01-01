@@ -131,11 +131,12 @@ namespace DryCreek
             // How far the neck must come down for the lips to touch the grass.
             float Reach(float height)
             {
+                var lips=kind.mark.TryGetValue("lips",out var m) && kind.bone[0]=="pelvis" && kind.at[head].y<1.2f?(m.at-kind.at[head]).magnitude>.1f?m.at-kind.at[head]:new Vector3(0,-.07f,-.22f):new Vector3(0,-.37f,-.36f);
                 float low=0,high=2.5f;
                 for(int i=0;i<18;i++)
                 {
                     float a=(low+high)*.5f; Vector3 p=kind.at[neck1]; void Go(Vector3 to,Vector3 from,float t) { var v=to-from; p+=new Vector3(0,v.y*Mathf.Cos(t)+v.z*Mathf.Sin(t),-v.y*Mathf.Sin(t)+v.z*Mathf.Cos(t)); }
-                    Go(kind.at[neck2],kind.at[neck1],a*.62f); Go(kind.at[neck3],kind.at[neck2],a*.86f); Go(kind.at[head],kind.at[neck3],a); Go(kind.at[head]+new Vector3(0,-.37f,-.36f),kind.at[head],a*.52f);
+                    Go(kind.at[neck2],kind.at[neck1],a*.62f); Go(kind.at[neck3],kind.at[neck2],a*.86f); Go(kind.at[head],kind.at[neck3],a); Go(kind.at[head]+lips,kind.at[head],a*.52f);
                     if(p.y>height) low=a; else high=a;
                 }
                 return low;
@@ -226,6 +227,7 @@ namespace DryCreek
         }
         internal Transform Sitter(string animal,Transform parent,int layer)
         {
+            var other=Pose(animal,parent,layer); if(other) return other;
             var b=animal=="cow"?new Beast(parent,"Cow","Cow_gaits",CowHide(0)):new Beast(parent,"Horse","Horse_gaits",HorseHide(0),"Tack",Leather(0)); b.Rest(); b.Hooves(); b.Stand(0,.1f); b.Photo(layer); return b.root;
         }
     }

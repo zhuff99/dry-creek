@@ -136,7 +136,7 @@ namespace DryCreek
                 if(walking)
                 {
                     body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(from-goal),dt*(a.Cow?95:285));
-                    from=Vector3.MoveTowards(from,goal,dt*(a.Cow?.72f:1.08f));
+                    from=Vector3.MoveTowards(from,goal,dt*(a.Cow?.72f:.70f));
                 }
                 else if((waitForGrass[i]-=dt)<=0)
                 {
@@ -150,15 +150,11 @@ namespace DryCreek
                         stops[i]=next; break;
                     }
                 }
-                float size=(a.Cow?.80f:.82f)*(a.Adult?1:.69f+a.caredDays*.09f);
+                float size=a.Cow?.80f*(a.Adult?1:.69f+a.caredDays*.09f):HenSize(a);
                 body.localScale=Vector3.one*size;
-                body.position=from+Vector3.up*(.04f+love*Mathf.Abs(Mathf.Sin(love*9))*.21f);
+                body.position=from+Vector3.up*(love*Mathf.Abs(Mathf.Sin(love*9))*.12f);
                 if(a.Cow) { body.position=from+Vector3.up*(love*Mathf.Abs(Mathf.Sin(love*9))*.06f); GrowCow(i,a.Adult,a.caredDays); MoveCow(i,walking?.72f:0,!walking && waitForGrass[i]>.5f,love,dt); continue; }
-                float dip=walking?0:Mathf.SmoothStep(0,1,Mathf.Sin(t*4.8f)+.46f);
-                heads[i].localPosition=Neck-Vector3.up*dip*.42f;
-                heads[i].localRotation=Quaternion.Euler(-dip*33,Mathf.Sin(t)*12,love*15);
-                for(int k=0;k<2;k++)
-                    feet[i,k].localRotation=Quaternion.Euler(walking?(k==0 || k==3?1:-1)*Mathf.Sin(t*11)*24:0,0,0);
+                MoveHen(i,a,walking?.70f:0,love>0?"look":Mathf.Sin(t*.37f)>-.35f?"peck":"look",dt);
             }
         }
     }

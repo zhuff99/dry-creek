@@ -27,7 +27,7 @@ namespace DryCreek
         enum Haunt { Perch,Meadow,Water,Covey }
         sealed class Bird
         {
-            public Transform root,sat,air; public readonly Transform[] wing=new Transform[2]; public Vector3 from,mid,to,at,way=Vector3.forward;
+            public Transform root,sat,air; public Creature perch,fly; public Vector3 from,mid,to,at,way=Vector3.forward;
             public float t=1,seconds=1,delay=-1,wait,peck,phase; public bool flying; public Vector3 hopFrom,hopTo; public float hop=1;
         }
         sealed class Flock { public float away; public Fowl kind; public Haunt haunt; public Bird[] birds; public Vector3 home; public bool placed; public float restless,walk,sing; }
@@ -42,14 +42,6 @@ namespace DryCreek
 
         static void SculptCritters()
         {
-            foreach(Fowl f in System.Enum.GetValues(typeof(Fowl)))
-            {
-                var k=f; Sculpt("Bird "+k,()=>Critters.Bird(k,false)); Sculpt("Flying "+k,()=>Critters.Bird(k,true));
-                foreach(int s in new[]{-1,1}) { int side=s; Sculpt("Wing "+k+side,()=>Critters.Wing(k,side)); }
-            }
-            foreach(bool b in new[]{false,true}) { bool x=b; Sculpt("Rabbit "+x,()=>Critters.Rabbit(x)); }
-            Sculpt("Prairie dog",Critters.PrairieDog); for(int i=0;i<2;i++) { int k=i; Sculpt("Lizard "+k,()=>Critters.Lizard(k)); }
-            Sculpt("Trout",Critters.Trout);
             perching??=Task.Run(()=>
             {
                 // Bare branches, cactus crowns, treetops, fence posts and signs.
@@ -65,12 +57,16 @@ namespace DryCreek
         Bird Hatch(Fowl f)
         {
             var b=new Bird{root=new GameObject(f.ToString()).transform,phase=Roll(0,6)}; b.root.SetParent(layers[0],false);
-            // A good deal larger than life, like everything else here, or nobody would notice them from the saddle.
-            b.root.localScale=Vector3.one*(Critters.Size(f)<1.5f?1.65f:1.35f);
-            b.sat=Keep("Bird "+f,()=>Critters.Bird(f,false),Vector3.zero,b.root); b.air=Keep("Flying "+f,()=>Critters.Bird(f,true),Vector3.zero,b.root);
-            var h=Critters.Shoulder(f); for(int i=0;i<2;i++) { int s=2*i-1; b.wing[i]=Keep("Wing "+f+s,()=>Critters.Wing(f,s),new(h.X*s,h.Y,h.Z),b.air); }
+            // Larger than life, or nobody would notice them from the saddle.
+            b.root.localScale=Vector3.one*(f switch { Fowl.Meadowlark=>2.0f,Fowl.Robin=>2.0f,Fowl.Bluebird=>1.65f,Fowl.Goldfinch=>1.4f,Fowl.Magpie=>1.35f,Fowl.Quail=>1.35f,_=>1.2f });
+            var (shape,tail,wide)=f switch { Fowl.Vulture or Fowl.Hawk or Fowl.Goose=>(f.ToString(),1f,1f),Fowl.Raven=>("Wader",1.2f,1.65f),Fowl.Magpie=>("Wader",2f,1.05f),Fowl.Duck=>("Wader",.7f,1.45f),Fowl.Quail=>("Wader",.7f,.72f),_=>("Flyer",1f,1f) };
+            b.fly=new Creature(b.root,shape,Hide(f+(shape==f.ToString()?"_color":"Fly_color"))); b.air=b.fly.root; if(shape=="Wader") b.fly.Bone("tail").localScale=new(1,1,tail); b.air.localScale=Vector3.one*wide; b.air.localPosition=Vector3.up*.06f;
+            if(f==Fowl.Duck) b.sat=Statue(b.root,"Duck",Hide(ducks++%2==0?"Duck1_color":"Duck2_color"));
+            else if(shape==f.ToString()) { b.sat=new GameObject("Perch").transform; b.sat.SetParent(b.root,false); }
+            else { b.perch=new Creature(b.root,shape=="Flyer"?"Songbird":f.ToString(),Hide(f+"_color")); b.sat=b.perch.root; }
             b.air.gameObject.SetActive(false); b.root.gameObject.SetActive(false); return b;
         }
+        int ducks;
 
         void CreateWild()
         {
@@ -193,10 +189,9 @@ namespace DryCreek
             b.root.SetPositionAndRotation(p,Quaternion.Slerp(b.root.rotation,turn*Quaternion.Euler(flare*38,0,0),1-Mathf.Exp(-dt*14)));
             // Small birds bound: a burst of beats, then a moment with the wings shut.
             float beat=Beat(kind); b.phase+=dt*beat; bool rest=beat>30 && kind!=Fowl.Duck && kind!=Fowl.Quail && t>.25f && t<.86f && Mathf.Sin(b.phase*.17f)>.55f;
-            Flap(b,rest?-62:8+Mathf.Sin(b.phase)*(kind==Fowl.Quail?42:52));
+            b.fly.Play("flap",dt,beat/6.2832f*b.fly.Move("flap").seconds*(rest?.15f:1));
             if(t>=1) { b.flying=false; b.at=b.to; b.wait=Roll(.5f,2.5f); b.way=new(b.way.x,0,b.way.z); Show(b,false); if(kind==Fowl.Duck) Splash(b.at,.7f); }
         }
-        static void Flap(Bird b,float angle) { b.wing[0].localRotation=Quaternion.Euler(0,0,-angle); b.wing[1].localRotation=Quaternion.Euler(0,0,angle); }
 
         // Pecking, hopping, looking about, or paddling round.
         void Potter(Flock f,Bird b,float dt)
@@ -205,7 +200,7 @@ namespace DryCreek
             {
                 b.phase+=dt; b.way=Quaternion.Euler(0,Mathf.Sin(b.phase*.31f)*26*dt,0)*b.way; var next=b.at+b.way.normalized*dt*.34f;
                 bool wet=Country.CreekDistance(next.x,next.z)<1.15f || RanchLand.Shore(next.x,next.z)<.62f; if(wet) b.at=next; else b.way=Quaternion.Euler(0,150*dt,0)*b.way;
-                b.at.y=SurfaceOf(b.at)-.040f+Mathf.Sin(b.phase*2.1f)*.008f; float dab=Mathf.Max(0,Mathf.Sin(b.phase*.37f)-.86f)*7.1f;
+                b.at.y=SurfaceOf(b.at)-.018f+Mathf.Sin(b.phase*2.1f)*.008f; float dab=Mathf.Max(0,Mathf.Sin(b.phase*.37f)-.86f)*7.1f;
                 b.root.SetPositionAndRotation(b.at,Quaternion.LookRotation(-b.way)*Quaternion.Euler(-Mathf.Min(1,dab)*64,0,Mathf.Sin(b.phase*1.7f)*2)); return;
             }
             b.wait-=dt; b.peck=Mathf.Max(0,b.peck-dt);
@@ -214,12 +209,12 @@ namespace DryCreek
             {
                 b.wait=Roll(.35f,2.2f); float what=Roll(0,1);
                 if(f.haunt==Haunt.Perch && b.at.y>Level(b.at)+.4f) b.way=Quaternion.Euler(0,Roll(-110,110),0)*b.way;
-                else if(what<.5f) b.peck=Roll(.3f,.9f);
+                else if(what<.5f) { b.peck=b.wait=3.1f; if(b.perch?.doing=="peck") b.perch.doing=null; }
                 else { b.way=Quaternion.Euler(0,Roll(-75,75),0)*b.way; var to=b.at+b.way.normalized*Roll(.14f,.30f); if(Open(to)) { to.y=Level(to); b.hopFrom=b.at; b.hopTo=to; b.hop=0; } }
             }
             if(b.way.sqrMagnitude<.01f) b.way=Vector3.forward;
-            float nod=b.peck>0?-30-24*Mathf.Sin(Time.time*21+b.phase):3*Mathf.Sin(Time.time*1.3f+b.phase*3);
-            b.root.SetPositionAndRotation(b.at,Quaternion.Slerp(b.root.rotation,Quaternion.LookRotation(-new Vector3(b.way.x,0,b.way.z))*Quaternion.Euler(nod,0,0),1-Mathf.Exp(-dt*16)));
+            b.perch?.Play(b.peck>0?"peck":"look",dt,1,.12f);
+            b.root.SetPositionAndRotation(b.at,Quaternion.Slerp(b.root.rotation,Quaternion.LookRotation(-new Vector3(b.way.x,0,b.way.z)),1-Mathf.Exp(-dt*16)));
         }
         // Quail walk in single file and break into a trot when somebody is near.
         void March(Flock f,Vector3 pos,float dt)
@@ -228,12 +223,12 @@ namespace DryCreek
             if(f.walk<-2.5f) { f.walk=Roll(2,6); lead.way=Quaternion.Euler(0,Roll(-80,80),0)*lead.way; }
             for(int i=0;i<f.birds.Length;i++)
             {
-                var b=f.birds[i]; float go=speed; if(i>0) { var gap=f.birds[i-1].at-b.at; gap.y=0; float d=gap.magnitude; if(d>.05f) b.way=Vector3.Slerp(b.way,gap/d,dt*7); go=d>.34f?Mathf.Max(speed,.8f)*Mathf.Clamp(d/.42f,.7f,2):0; }
+                var b=f.birds[i]; float go=speed; if(i>0) { var gap=f.birds[i-1].at-b.at; gap.y=0; float d=gap.magnitude; if(d>.05f) b.way=Vector3.Slerp(b.way,gap/d,dt*7); go=d>.60f?Mathf.Max(speed,.8f)*Mathf.Clamp(d/.74f,.7f,2):0; }
                 else if(near) { var away=b.at-pos; away.y=0; b.way=Vector3.Slerp(b.way,away.normalized,dt*3); }
                 b.way.y=0; if(b.way.sqrMagnitude<.01f) b.way=Vector3.forward; b.way.Normalize();
                 if(go>0) { var to=b.at+b.way*go*dt; if(Open(to,true)) b.at=to; else b.way=Quaternion.Euler(0,170*dt,0)*b.way; } b.at.y=Level(b.at); b.phase+=dt*go*9;
-                bool peck=go==0 && Mathf.Sin(Time.time*.9f+i*1.9f)>.3f;
-                b.root.SetPositionAndRotation(b.at+Vector3.up*Mathf.Abs(Mathf.Sin(b.phase))*.018f,Quaternion.LookRotation(-b.way)*Quaternion.Euler(peck?-24-20*Mathf.Sin(Time.time*17+i*2):0,0,Mathf.Sin(b.phase)*4));
+                if(go>0) b.perch.Play("walk",dt,Mathf.Min(4.5f,b.perch.Pace("walk",go)),.08f); else b.perch.Play(Mathf.Sin(Time.time*.5f+i*1.9f)>-.2f?"peck":"look",dt);
+                b.root.SetPositionAndRotation(b.at,Quaternion.LookRotation(-b.way));
             }
             f.home=lead.at;
         }
@@ -254,7 +249,7 @@ namespace DryCreek
                 var at=new Vector3(mid.x+r*Mathf.Sin(a),Level(mid)+(hawk?17:21+i*3.6f)+Mathf.Sin(Time.time*.13f+i)*2,mid.z+r*Mathf.Cos(a)); b.at=at;
                 b.root.SetPositionAndRotation(at,Quaternion.LookRotation(-new Vector3(Mathf.Cos(a)*way,0,-Mathf.Sin(a)*way))*Quaternion.Euler(0,0,(hawk?15:18)*way)); b.root.localScale=Vector3.one*1.3f;
                 // Now and then a few slow beats to hold height.
-                float burst=Mathf.Clamp01((Mathf.Sin(Time.time*.41f+i*1.7f)-.80f)*9); Flap(b,(hawk?5:15)+Mathf.Sin(Time.time*2.7f+i)*1.6f+burst*Mathf.Sin(Time.time*Beat(hawk?Fowl.Hawk:Fowl.Vulture))*27);
+                bool burst=Mathf.Sin(Time.time*.41f+i*1.7f)>.84f; b.fly.Play(burst?"flap":"glide",dt,burst?Beat(hawk?Fowl.Hawk:Fowl.Vulture)/6.2832f*b.fly.Move("flap").seconds:.5f,.45f);
             }
             screech-=dt; if(screech<0) { screech=Roll(60,150); if(fine) Say(Cry.Screech,beat+Vector3.up*15); }
             for(int k=0;k<skeins.Length;k++)
@@ -274,30 +269,28 @@ namespace DryCreek
                 {
                     int row=(i+1)/2,arm=i%2==0?1:-1; var b=s.birds[i]; var off=geese?-s.way*row*1.5f+right*arm*row*1.35f:-s.way*(i*1.9f)+right*Mathf.Sin(i*2.6f+Time.time*.4f)*2.4f+Vector3.up*Mathf.Sin(i*1.7f+Time.time*.7f);
                     b.at=s.at+off+Vector3.up*Mathf.Sin(Time.time*1.1f+i)*.22f; b.phase+=dt*Beat(s.kind)*(1+.05f*(i%3)); b.root.SetPositionAndRotation(b.at,Quaternion.LookRotation(-s.way)); b.root.localScale=Vector3.one*1.15f;
-                    bool glide=!geese && Mathf.Sin(Time.time*.8f+i*2)>.2f; Flap(b,glide?6:5+Mathf.Sin(b.phase)*36); if(s.left<=0) b.root.gameObject.SetActive(false);
+                    bool glide=!geese && Mathf.Sin(Time.time*.8f+i*2)>.2f; b.fly.Play("flap",dt,Beat(s.kind)*(1+.05f*(i%3))/6.2832f*b.fly.Move("flap").seconds*(glide?.12f:1)); if(s.left<=0) b.root.gameObject.SetActive(false);
                 }
             }
         }
 
         // ---- Small game ----
         enum Prey { Rabbit,Roadrunner,Lizard }
-        sealed class Runner { public Prey kind; public Transform root,rest,dash; public Vector3 at,way=Vector3.forward; public float fear,wait,step,go,weave; public bool placed; }
+        sealed class Runner { public Prey kind; public Transform root; public Creature body; public Vector3 at,way=Vector3.forward; public float fear,wait,go,weave; public bool placed; }
         readonly List<Runner> runners=new();
-        readonly Transform[] dogs=new Transform[5],mounds=new Transform[Critters.Burrows]; readonly float[] peek=new float[5],down=new float[5]; readonly int[] hole=new int[5]; readonly float[] turned=new float[5];
+        readonly Creature[] diggers=new Creature[5]; readonly Transform[] dogs=new Transform[5],mounds=new Transform[Critters.Burrows]; readonly float[] peek=new float[5],down=new float[5]; readonly int[] hole=new int[5]; readonly float[] turned=new float[5];
         int colony=-1; Vector3 burrowAt=new(9999,0,0); float alarm; Task<(float x,float z)[]> digging; bool barked;
         void CreateGame()
         {
             for(int i=0;i<4;i++)
             {
                 var r=new Runner{kind=i<2?Prey.Rabbit:i<3?Prey.Roadrunner:Prey.Lizard,root=new GameObject("Critter").transform,weave=i*1.7f}; r.root.SetParent(layers[0],false); int k=i%2;
-                if(r.kind==Prey.Rabbit) { r.rest=Keep("Rabbit False",()=>Critters.Rabbit(false),Vector3.zero,r.root); r.dash=Keep("Rabbit True",()=>Critters.Rabbit(true),Vector3.zero,r.root); r.dash.gameObject.SetActive(false); r.root.localScale=Vector3.one*1.15f; }
-                else if(r.kind==Prey.Roadrunner) r.rest=Keep("Bird Roadrunner",()=>Critters.Bird(Fowl.Roadrunner,false),Vector3.zero,r.root);
-                else { r.rest=Keep("Lizard "+k,()=>Critters.Lizard(k),Vector3.zero,r.root); r.root.localScale=Vector3.one*1.35f; }
+                r.body=r.kind==Prey.Rabbit?new Creature(r.root,"Rabbit",Hide("Rabbit_color")):r.kind==Prey.Roadrunner?new Creature(r.root,"Roadrunner",Hide("Roadrunner_color")):new Creature(r.root,"Lizard",Hide("Lizard"+(k+1)+"_color")); r.root.localScale=Vector3.one*(r.kind==Prey.Rabbit?1.05f:1.3f);
                 r.root.gameObject.SetActive(false); runners.Add(r);
             }
             digging=Task.Run(()=>Critters.Colonies);
             for(int i=0;i<mounds.Length;i++) { int k=i%3; mounds[i]=Keep("Burrow "+k,()=>Critters.Burrow(k),Vector3.zero); mounds[i].gameObject.SetActive(false); }
-            for(int i=0;i<dogs.Length;i++) { dogs[i]=Keep("Prairie dog",Critters.PrairieDog,Vector3.zero); dogs[i].gameObject.SetActive(false); }
+            for(int i=0;i<dogs.Length;i++) { diggers[i]=new Creature(layers[0],"PrairieDog",Hide("PrairieDog_color")); dogs[i]=diggers[i].root; dogs[i].gameObject.SetActive(false); }
         }
         void DrawGame(float light,Vector3 pos,float dt)
         {
@@ -320,18 +313,13 @@ namespace DryCreek
                     // Jackrabbits run in zigzags.
                     var way=r.fear>0 && !lizard?Quaternion.Euler(0,Mathf.Sin(Time.time*(r.kind==Prey.Rabbit?5.2f:2)+r.weave)*(r.kind==Prey.Rabbit?34:12),0)*r.way:r.way; var next=r.at+way*speed*dt; bool ok=Open(next,!lizard);
                     for(int k=1;k<=5 && !ok;k++) { way=Quaternion.Euler(0,(k%2==0?1:-1)*k*30,0)*r.way; next=r.at+way*speed*dt; ok=Open(next,!lizard); if(ok) r.way=way; }
-                    if(ok) r.at=next; else r.way=Quaternion.Euler(0,137,0)*r.way; r.root.rotation=Quaternion.Slerp(r.root.rotation,Quaternion.LookRotation(-way),1-Mathf.Exp(-dt*13)); r.step+=dt*(r.kind==Prey.Rabbit?speed>5?12.5f:9:speed*9);
+                    if(ok) r.at=next; else r.way=Quaternion.Euler(0,137,0)*r.way; r.root.rotation=Quaternion.Slerp(r.root.rotation,Quaternion.LookRotation(-way),1-Mathf.Exp(-dt*13));
                 }
-                else r.step=0;
-                float hop=r.kind==Prey.Rabbit?Mathf.Abs(Mathf.Sin(r.step*.5f)):0; r.at.y=Level(r.at);
-                if(r.kind==Prey.Rabbit)
-                {
-                    bool out_=speed>0 && hop>.32f; if(r.dash.gameObject.activeSelf!=out_) { r.dash.gameObject.SetActive(out_); r.rest.gameObject.SetActive(!out_); }
-                    var lean=Quaternion.Euler(speed>0?Mathf.Cos(r.step)*(speed>5?15:8):speed==0 && Mathf.Sin(Time.time*.5f+r.weave)>.1f?-9-4*Mathf.Sin(Time.time*9):0,0,0); r.dash.localRotation=r.rest.localRotation=lean;
-                }
-                else if(r.kind==Prey.Roadrunner) r.rest.localRotation=Quaternion.Euler(speed>5?-13:Mathf.Sin(Time.time*.8f+r.weave)>.7f?-26:0,speed>0?0:Mathf.Sin(Time.time*.7f)*18,Mathf.Sin(r.step)*4);
-                else r.rest.localRotation=Quaternion.Euler(speed>0?0:Mathf.Max(0,Mathf.Sin(Time.time*6+r.weave))*(Mathf.Sin(Time.time*.7f+r.weave)>.4f?12:0),speed>0?Mathf.Sin(r.step*3)*14:0,0);
-                r.root.position=r.at+Vector3.up*(hop*(speed>5?.34f:.12f)+(r.kind==Prey.Roadrunner && speed>0?Mathf.Abs(Mathf.Sin(r.step))*.03f:0));
+                r.at.y=Level(r.at); var c=r.body;
+                if(r.kind==Prey.Rabbit) { if(speed>0) c.Play("run",dt,speed>5?1.75f:1.05f,.10f); else c.Play("sit",dt,1,.14f); }
+                else if(r.kind==Prey.Roadrunner) { if(speed>0) { string gait=speed>3?"run":"walk"; c.Play(gait,dt,Mathf.Min(3.2f,c.Pace(gait,speed)),.12f); } else c.Play("look",dt); }
+                else if(speed>0) c.Play("run",dt,speed>2?1.7f:1,.06f); else c.Play("look",dt,1,.10f);
+                r.root.position=r.at;
             }
             // The nearest prairie dog town.
             if(!digging.IsCompleted) return;
@@ -351,7 +339,7 @@ namespace DryCreek
                 peek[i]=Mathf.MoveTowards(peek[i],want,dt*(want>0?2.2f:5.5f)); bool seen=peek[i]>0; if(dogs[i].gameObject.activeSelf!=seen) dogs[i].gameObject.SetActive(seen); if(!seen) continue;
                 var at=mounds[hole[i]].position; float yip=Mathf.Max(0,Mathf.Sin(Time.time*.33f+i*2.4f)-.93f)*14; if(yip>.5f && near<30 && Roll(0,1)<dt*.3f) Say(Cry.Bark,at,1);
                 var look=pos-at; look.y=0; float face=near<24?Quaternion.LookRotation(-look).eulerAngles.y:turned[i]+Mathf.Sin(Time.time*.4f+i)*40;
-                dogs[i].position=at+Vector3.up*(-.30f+.42f*peek[i]+yip*.05f); dogs[i].rotation=Quaternion.Slerp(dogs[i].rotation,Quaternion.Euler(yip*13,face,0),1-Mathf.Exp(-dt*6)); dogs[i].localScale=Vector3.one*1.12f;
+                diggers[i].Play(yip>.1f?"bark":"look",dt,1,.15f); dogs[i].position=at+Vector3.up*(-.34f+.44f*peek[i]); dogs[i].rotation=Quaternion.Slerp(dogs[i].rotation,Quaternion.Euler(0,face,0),1-Mathf.Exp(-dt*6)); dogs[i].localScale=Vector3.one*1.12f;
             }
         }
 

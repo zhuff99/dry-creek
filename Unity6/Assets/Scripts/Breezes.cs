@@ -16,11 +16,11 @@ namespace DryCreek
             void Quiet(Transform t) { t.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off; }
             for(int i=0;i<flutter.Length+moths.Length;i++)
             {
-                bool moth=i>=flutter.Length; int k=moth?Critters.Butterflies:i%Critters.Butterflies; var b=Hatchling(moth?"Moth":"Butterfly"); Quiet(Keep("Midge",Critters.Midge,Vector3.zero,b.root));
-                for(int j=0;j<2;j++) { int s=2*j-1; Quiet(b.wing[j]=Keep("Flutter "+k+s,()=>Critters.Flutter(k,s),Vector3.zero,b.root)); }
+                bool moth=i>=flutter.Length; var b=Hatchling(moth?"Moth":"Butterfly"); var skin=Hide(moth?"Moth_color":"Butterfly"+(1+i%4)+"_color"); Statue(b.root,"Butterfly",skin,false);
+                for(int j=0;j<2;j++) b.wing[j]=Statue(b.root,j==0?"ButterflyR":"ButterflyL",skin,false);
                 b.root.localScale=Vector3.one*(moth?.72f:1.15f+.12f*(i%3)); if(moth) moths[i-flutter.Length]=b; else flutter[i]=b;
             }
-            for(int i=0;i<darners.Length;i++) { int k=i%2; var b=darners[i]=Hatchling("Dragonfly"); Quiet(Keep("Dragonfly "+k,()=>Critters.Dragonfly(k),Vector3.zero,b.root)); Quiet(b.wing[0]=Keep("Gauze",Critters.Gauze,Vector3.zero,b.root)); b.root.localScale=Vector3.one*1.3f; }
+            for(int i=0;i<darners.Length;i++) { int k=i%2; var b=darners[i]=Hatchling("Dragonfly"); Statue(b.root,"Darner",Hide("Darner"+(k+1)+"_color"),false); Quiet(b.wing[0]=Keep("Gauze",Critters.Gauze,Vector3.zero,b.root)); b.root.localScale=Vector3.one*1.3f; }
             for(int i=0;i<hoppers.Length;i++) { int k=i%3; var b=hoppers[i]=Hatchling("Grasshopper"); Quiet(Keep("Hopper "+k,()=>Critters.Hopper(k),Vector3.zero,b.root)); b.root.localScale=Vector3.one*1.3f; }
             var glow=new Model(); glow.Ball(0,0,0,.055f,.055f,.055f,0xf6ff8a);
             for(int i=0;i<sparks.Length;i++) { sparks[i]=Make("Firefly",glow,Vector3.zero,null,2); sparks[i].gameObject.SetActive(false); sparkAt[i]=new(9999,0,0); }
@@ -102,7 +102,7 @@ namespace DryCreek
             for(int i=0;i<whirl.Length;i++) { whirl[i]=Puff("Dust devil",i%3==0?0xd9ae78:0xe6c491); whirl[i].gameObject.SetActive(false); }
             for(int i=0;i<steps.Length;i++) { steps[i]=Puff("Footfall",0xe3c08d); steps[i].gameObject.SetActive(false); }
             for(int i=0;i<rings.Length;i++) { rings[i]=Keep("Ripple",Critters.Ring,Vector3.zero); rings[i].GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off; rings[i].gameObject.SetActive(false); }
-            trout=Keep("Trout",Critters.Trout,Vector3.zero); trout.gameObject.SetActive(false);
+            var fish=new Model(); fish.Put(Kit.Trout,System.Numerics.Vector3.Zero,0,System.Numerics.Vector3.One,0x8a8464); trout=Make("Trout",fish,Vector3.zero); trout.gameObject.SetActive(false);
             // Washing.
             for(int i=-2;i<=2;i++) { int dye=i%2==0?0xffe6af:i==1?0x317372:0xa53d2b,hem=dye==0xffe6af?0x317372:0xffe6af; float h=1.919f+.032f*i*i; Hang(layers[0],new(-11.82f+i*.74f,h-.01f,5),.54f,.86f,8,9,(u,v)=>v>.84f && v<.93f?hem:dye,false,i*1.3f); }
             foreach(var kind in new[]{Kind.School,Kind.Depot})

@@ -102,15 +102,6 @@ namespace DryCreek
             Pictures(take => Plates((name,model,tilt,spin)=>plates[name]=take(model,Quaternion.Euler(-tilt,0,0)*Quaternion.Euler(0,spin,0))),256);
         }
 
-        // Adds one model to another, turned about its own joint.
-        static void Join(Model into,Model part,float x,float y,float z,float pitch=0,float scale=1)
-        {
-            double r=pitch*Math.PI/180; float c=(float)Math.Cos(r),s=(float)Math.Sin(r);
-            V Turn(V p) => new(p.X,p.Y*c-p.Z*s,p.Y*s+p.Z*c);
-            for(int i=0;i<part.points.Count;i++) { into.points.Add(Turn(part.points[i])*scale+new V(x,y,z)); into.normals.Add(Turn(part.normals[i])); }
-            into.colors.AddRange(part.colors); into.surface.AddRange(part.surface); into.part.AddRange(part.part);
-        }
-
         // Everything pictured in the book, taken from the models in the game.
         static void Plates(Action<string,Model,float,float> take)
         {
@@ -121,16 +112,9 @@ namespace DryCreek
             for(int k=1;k<Growth.Count;k++) { var kind=(Obstacle)k; take(kind.ToString(),FarmModels.Tile(new Plot{x=kind==Obstacle.Slab || kind==Obstacle.Boulder?20:-20,z=-12,obstacle=kind}),14,28); }
             foreach(var piece in new[]{Piece.Barn,Piece.Shed,Piece.Dairy,Piece.Mill,Piece.Smokehouse,Piece.Cannery,Piece.Workshop,Piece.Silo,Piece.Trough,Piece.Fence,Piece.Gate,Piece.Lantern,Piece.Hitch,Piece.Bench,Piece.Arbor,Piece.Flowers})
                 take(piece.ToString(),Plot_(new Plot{piece=piece}),16,28);
-            Model Hen(int pen)
-            {
-                var m=new Model(); Join(m,Beasts.Body(pen),0,0,0); Join(m,Beasts.Head(pen),0,.869f,-.308f);
-                for(int k=0;k<2;k++) Join(m,Beasts.Leg(false,pen),(k%2==0?-1:1)*.112f,.324f,0);
-                return m;
-            }
-            take("cow",new Model{animal="cow"},8,58); take("hen",Hen(3),8,50);
+            take("cow",new Model{animal="cow"},8,58); take("hen",new Model{animal="hen"},8,50);
             take("horse",new Model{animal="horse"},5,62);
-            var antelope=Beasts.Pronghorn(true); for(int k=0;k<4;k++) Join(antelope,Beasts.PronghornLeg(),(k%2*2-1)*.13f,.66f,k<2?-.36f:.36f);
-            take("pronghorn",antelope,5,60); take("coyote",Beasts.Coyote(),8,55); take("rattler",Beasts.Rattler(),24,40); take("quail",Critters.Bird(Fowl.Quail,false),8,55); take("prairie dog",Critters.PrairieDog(),6,30); take("rabbit",Critters.Rabbit(false),8,58);
+            foreach(var (wild,tip,turn) in new[]{("pronghorn",5f,60f),("coyote",8f,55f),("rattler",24f,40f),("quail",8f,55f),("prairie dog",6f,30f),("rabbit",8f,58f)}) take(wild,new Model{animal=wild},tip,turn);
             take("revolver",Sidearm.Whole(),0,90);
             var people=new (string name,Func<Model> make)[]{("rancher",()=>Figures.Whole(Figures.Rancher)),("ruth",()=>MainStreet.Person(6)),("amos",()=>MainStreet.Person(4)),("elias",()=>MainStreet.Person(5)),("gus",Landmarks.Prospector)};
             var sitting=Array.ConvertAll(people,one=>System.Threading.Tasks.Task.Run(one.make)); for(int i=0;i<people.Length;i++) take(people[i].name,sitting[i].Result,4,20);

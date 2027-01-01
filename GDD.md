@@ -264,8 +264,8 @@ Scanned and modelled art replaces shapes drawn in code, from free libraries wher
 - Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world. Trees, bushes, cactus, boulders, logs, stumps and the seven tools. Grass, weeds, flowers, reeds, yucca, water lilies, tilled soil, and corn, beans and hay at every stage. Horses and cattle, with gaits measured from Muybridge's photographs of 1887.
 - Done in town: barrels, crates, chairs, trunks, tents, wagons, a stagecoach and a market, 43 pieces in all.
 - Done indoors: every room in town, all the homes, the three shops, the cellar and the ranch house. Counters and back bars, iron and wooden beds, stoves, hearths, a forge, a piano, a safe, pews, desks, shelves of goods and books, 54 pieces in all. Pictures, rugs, signs and small things on hooks are still drawn.
-- Next: hens and wildlife, which now look the most drawn.
-- Then: the water; cliffs; the buildings themselves; Gus the prospector and Biscuit the dog.
+- Done: hens and chicks, the cats, Biscuit, coyotes, rattlesnakes, pronghorn, rabbits, prairie dogs, lizards, bats, butterflies and every bird. Grasshoppers and fireflies are still drawn.
+- Then: the water; cliffs; the buildings themselves; Gus the prospector.
 
 ### Next up, in this order
 

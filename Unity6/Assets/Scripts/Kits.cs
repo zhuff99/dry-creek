@@ -15,7 +15,7 @@ namespace DryCreek
         Anvil,Bale,Barrel,Basket,Bedroll,Box,Boxes,Bucket,Campfire,Cart,Cask,Chair,Chest,Churn,Coach,Crate,Fruit,Grindstone,Handcart,Haycart,Kettle,Ladder,Lantern,
         Ore,Orecart,Outhouse,Timbers,Pump,Rifle,Rocker,Rod,Round,Sack,Seat,Skull,Stall,Stool,Table,Tent,Tray,Trout,Trunk,
         // Furniture.
-        Armchair,Backbar,Barberchair,Barstool,Bed,Bellows,Billiards,Books,Bottle,Bowl,Bureau,Cabinet,Candle,Carver,Casket,Cell,Coffin,Counter,
+        Armchair,Backbar,Barberchair,Barstool,Bed,Bellows,Billiards,Books,Bottle,Bowl,Bureau,Cabinet,Candle,Carver,Casket,Cat1,Cat2,Cell,Coffin,Counter,
         Cupboard,Desk,Drawers,Dresser,Dressform,Fern,Fireplace,Flask,Forge,Hutch,Ironbed,Ivy,Jug,Lamp,Longtable,Mantelclock,Mirror,Nightstand,
         Pedestal,Pew,Phial,Piano,Press,Range,Safe,Settee,Shelves,Sideboard,Sofa,Spinner,Stag,Stove,Tallclock,Tea,Treadle,Urn,
         Wagon,

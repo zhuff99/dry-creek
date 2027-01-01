@@ -10,29 +10,20 @@ namespace DryCreek
         bool howled;
 
         // Coyotes trot, and dip their heads when they stop to dig at something.
-        readonly Transform[,] paws=new Transform[3,4];
-        readonly Transform[] muzzles=new Transform[3];
         readonly Vector3[] tracks=new Vector3[3];
-        readonly float[] trot=new float[3],pacing=new float[3];
+        readonly float[] pacing=new float[3];
         void Trot(int i,float dt)
         {
             if(dt<=0) return;
             var wolf=animals[i]; float moved=(wolf.position-tracks[i]).magnitude; tracks[i]=wolf.position; if(moved>1) moved=0;
-            trot[i]+=moved*5.2f; pacing[i]=Mathf.MoveTowards(pacing[i],life[i]>0 && moved>dt*.4f?1:0,dt*6);
-            for(int k=0;k<4;k++) paws[i,k].localRotation=Quaternion.Euler((k==0 || k==3?1:-1)*Mathf.Sin(trot[i])*30*pacing[i],0,0);
-            float dig=life[i]>0 && wait[i]>0?1:0;
-            muzzles[i].localRotation=Quaternion.Euler(-6*pacing[i]*Mathf.Sin(trot[i]*2)-dig*(30+22*Mathf.Sin(Time.time*13)),(1-pacing[i])*(1-dig)*18*Mathf.Sin(Time.time*.9f+i*2),0);
+            pacing[i]=Mathf.Lerp(pacing[i],life[i]>0?moved/dt:0,1-Mathf.Exp(-dt*9)); view.MoveCoyote(i,pacing[i],life[i]>0 && wait[i]>0,life[i]<=0,dt);
         }
 
         void InitAnimals()
         {
             for(int i=0;i<3;i++)
             {
-                animals[i]=view.Keep("Coyote body",Beasts.WolfBody,Vector3.zero);
-                muzzles[i]=view.Keep("Coyote head",Beasts.WolfHead,new(0,Beasts.WolfHeadY,Beasts.WolfHeadZ),animals[i]);
-                for(int k=0;k<4;k++) { bool rear=k>1; paws[i,k]=view.Keep("Coyote leg "+rear,()=>Beasts.WolfLeg(rear),new((k%2*2-1)*Beasts.WolfLegX,Beasts.WolfLegY,k<2?Beasts.WolfFront:Beasts.WolfRear),animals[i]); }
-                animals[i+3]=view.Keep("Rattlesnake",Beasts.Rattler,new(i==1?-14:13,0,i==2?-6:i==1?-8:-3));
-                animals[i+9]=view.Keep("Rattlesnake",Beasts.Rattler,Vector3.zero);
+                animals[i]=view.NewCoyote(i); animals[i+3]=view.NewSnake(); animals[i+3].position=new(i==1?-14:13,0,i==2?-6:i==1?-8:-3); animals[i+9]=view.NewSnake();
                 var bottle=new Model();
                 bottle.Post(0,0,0,.38f,.104f,0x268177);
                 bottle.Post(0,0,.36f,.19f,.05f,0x215450);
@@ -82,7 +73,6 @@ namespace DryCreek
                 if(candidates.Count==0) { life[i]=0; animals[i].gameObject.SetActive(false); continue; }
                 var point=candidates[rng.Next(candidates.Count)];
                 animals[i].position=point;
-                animals[i].localScale=Vector3.one;
                 candidates.RemoveAll(at=>(at-point).sqrMagnitude<8);
             }
             // Three more sun themselves out in the red rock and the tall grass, somewhere new each day.
@@ -91,7 +81,7 @@ namespace DryCreek
                 float x=0,z=0;
                 do { x=RanchLand.Edge+34+(float)rng.NextDouble()*420; z=-112+(float)rng.NextDouble()*232; }
                 while(!Country.Free(x,z,1.5f) || Country.TrailDistance(x,z)>9 && Country.RoadDistance(x,z)>14 || Country.Blocked(x,z));
-                animals[i].position=new(x,Country.Ground(x,z),z); animals[i].localScale=Vector3.one;
+                animals[i].position=new(x,Country.Ground(x,z),z);
             }
         }
 
@@ -107,15 +97,14 @@ namespace DryCreek
             Topple(dt);
             for(int i=3;i<12;i++)
             {
-                if(i>5 && i<9 || life[i]==0) continue;
-                var snake=animals[i];
+                if(i>5 && i<9) continue;
+                var snake=animals[i]; if(!snake.gameObject.activeSelf || life[i]==0) continue;
                 Vector3 away=snake.position-pos; away.y=0;
-                if(away.magnitude>3.1f) { wait[i]=0; snake.localScale=Vector3.one; continue; }
+                if(away.magnitude>3.1f) { wait[i]=0; if(away.sqrMagnitude<3600) view.MoveSnake(snake,0,dt); continue; }
                 if(wait[i]==0) { Play("Wings"); Tell("Rattlesnake! Back away."); }
                 if(away.sqrMagnitude>.001f) snake.rotation=Quaternion.LookRotation(away);
                 wait[i]+=dt;
-                snake.localScale=Vector3.one+Vector3.up*(.34f+.14f*Mathf.Sin(Time.time*17));
-                if(wait[i]>.8f && away.magnitude<1.62f) { Bite(away); wait[i]=-1; }
+                if(wait[i]>.8f && away.magnitude<1.62f) { Bite(away); wait[i]=-1; view.MoveSnake(snake,2,dt); } else view.MoveSnake(snake,1,dt);
             }
             if(state.minutes>=1290 && !howled && OnRanch)
             { howled=true; Play("Dog"); Tell("Howling in the hills. Coyotes arrive at 10 PM.",5); }

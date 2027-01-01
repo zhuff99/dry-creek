@@ -1339,7 +1339,7 @@ namespace DryCreek
             ShootAt(near+Vector3.up*.5f); Require(life[0]==1 && !markKill && anger[0]>0,"a body shot wounds a coyote at 12 paces");
             ShootAt(near+Vector3.up*.5f); Require(life[0]==0 && toppled[0]>0 && markKill,"a second one drops it");
             near=Place(1,On(108),2);
-            ShootAt(animals[1].TransformPoint(0,.69f,-.62f)); Require(life[1]==0,"a clean shot to the head drops a coyote");
+            ShootAt(animals[1].TransformPoint(0,.76f,-.42f)); Require(life[1]==0,"a clean shot to the head drops a coyote");
             near=Place(2,On(108),2);
             ShootAt(near+Vector3.up*1.9f); Require(life[2]==2,"a high shot goes over");
             Topple(.5f); Require(Mathf.Abs(Mathf.DeltaAngle(animals[1].eulerAngles.z,84))<2,"it falls on its side");
@@ -1357,7 +1357,7 @@ namespace DryCreek
             view.RestoreGame(); Rounds();
             var game=view.Game(0); game.gameObject.SetActive(true); int meat=state.Count(Tool.Meat);
             var stand=On(100)+Vector3.right*9; stand.y=Country.Ground(stand.x,stand.z); game.position=stand;
-            ShootAt(game.TransformPoint(0,1.2f,-.78f)); Require(!view.GameAlive(0) && state.Count(Tool.Meat)==meat+2,"pronghorn hunted for meat");
+            ShootAt(game.TransformPoint(0,.94f,-.53f)); Require(!view.GameAlive(0) && state.Count(Tool.Meat)==meat+2,"pronghorn hunted for meat");
             view.RestoreGame(); Require(view.GameAlive(0),"the herd is whole again in the morning");
             // Never the horse, Gus or anyone in town.
             Require(Target(view.Gus.position+new Vector3(-3,1,0),Vector3.right,9,out _,out _)>=Gentle,"Gus is off limits");

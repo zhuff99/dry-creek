@@ -5,7 +5,7 @@ namespace DryCreek
     // Lamps, silver and bats under Hollow Hill.
     public sealed partial class RanchView
     {
-        public bool lampsOut; Transform[] silver,candles,wicks,bats; readonly Vector4[] mineLamps=new Vector4[16]; float batClock=-1; Vector3 batFrom; readonly Transform[] spall=new Transform[8]; readonly Vector3[] spallGo=new Vector3[8]; float spallTime=-1;
+        public bool lampsOut; Transform[] silver,candles,wicks; Creature[] bats; readonly Vector4[] mineLamps=new Vector4[16]; float batClock=-1; Vector3 batFrom; readonly Transform[] spall=new Transform[8]; readonly Vector3[] spallGo=new Vector3[8]; float spallTime=-1;
         static Vector3 Hollow(float x,float z,float up=0) { var s=Country.Sites[Country.Lode]; return OnGround(s.x+x,s.z+z,up); }
 
         void RaiseLode(Transform mark)
@@ -28,13 +28,7 @@ namespace DryCreek
         public void Spall(Vector3 at) { spallTime=0; for(int i=0;i<spall.Length;i++) { spall[i].position=OnGround(at.x,at.z,1.1f); spallGo[i]=new Vector3(Roll(-1.3f,1.3f),Roll(1,2.6f),Roll(-1.3f,1.3f)); } }
         public void Bats(Vector3 from)
         {
-            batFrom=from; batClock=0; if(bats!=null) return; bats=new Transform[22];
-            for(int i=0;i<bats.Length;i+=2)
-            {
-                var body=new Model{round=true}; body.Ball(0,0,0,.032f,.030f,.065f,0x2a2024); body.Ball(0,.012f,-.065f,.024f,.024f,.026f,0x35282a); body.round=false; bats[i]=Make("Bat",body,from);
-                for(int s=-1;s<=1;s+=2) { var w=new Model(); w.Tri(new(0,0,-.05f),new(s*.13f,.01f,-.07f),new(0,0,.05f),0x2e2226); w.Tri(new(s*.13f,.01f,-.07f),new(s*.24f,0,.03f),new(s*.11f,0,.045f),0x3a2c30); w.Tri(new(s*.13f,.01f,-.07f),new(s*.11f,0,.045f),new(0,0,.05f),0x33272b);
-                    w.Tri(new(0,0,.05f),new(s*.13f,.01f,-.07f),new(0,0,-.05f),0x2e2226); w.Tri(new(s*.11f,0,.045f),new(s*.24f,0,.03f),new(s*.13f,.01f,-.07f),0x3a2c30); w.Tri(new(0,0,.05f),new(s*.11f,0,.045f),new(s*.13f,.01f,-.07f),0x33272b); var wing=Make("Wing",w,default,bats[i]); if(s>0) bats[i+1]=wing; else wing.name="Left"; }
-            }
+            batFrom=from; batClock=0; if(bats!=null) return; bats=new Creature[11]; for(int i=0;i<bats.Length;i++) { bats[i]=new Creature(layers[0],"Bat",Hide("Bat_color"),false); bats[i].root.position=from; }
         }
         static readonly Vector2[] flight={new(Lode.ChamberX,Lode.ChamberZ),new(-.5f,-8.5f),new(-6,-9.5f),new(-11.3f,-3.4f),new(-9,3),new(-3,4.5f),new(0,9),new(0,22)};
         void DrawLode(Vector3 pos,float dt)
@@ -44,11 +38,11 @@ namespace DryCreek
             for(int i=0;i<wicks.Length;i++) { wicks[i].gameObject.SetActive(near && !lampsOut); wicks[i].localScale=new(1,1+.12f*Mathf.Sin(Time.time*7+i*3),1); }
             if(spallTime>=0) { spallTime+=dt; for(int i=0;i<spall.Length;i++) { spall[i].gameObject.SetActive(spallTime<.7f); spallGo[i].y-=9*dt; spall[i].position+=spallGo[i]*dt; } if(spallTime>.7f) spallTime=-1; }
             if(batClock<0 || bats==null) return; batClock+=dt; if(batClock>11) batClock=-1;
-            for(int i=0;i<bats.Length;i+=2)
+            for(int i=0;i<bats.Length;i++)
             {
-                float t=batClock*.95f-i*.07f; bool on=batClock>0 && t>0 && t<flight.Length-1.01f; bats[i].gameObject.SetActive(on); if(!on) continue; int k=(int)t; var a=Vector2.Lerp(flight[k],flight[k+1],t-k); var ahead=flight[k+1]-flight[k];
-                float beat=Time.time*(21+i%5)+i; bats[i].position=Hollow(a.x+Mathf.Sin(t*5+i)*.55f,a.y+Mathf.Cos(t*4+i*2)*.55f,1.75f+.35f*Mathf.Sin(t*6+i*1.3f)); bats[i].rotation=Quaternion.LookRotation(new Vector3(-ahead.x,0,-ahead.y))*Quaternion.Euler(0,Mathf.Sin(t*7+i)*24,0);
-                foreach(Transform w in bats[i]) w.localRotation=Quaternion.Euler(0,0,Mathf.Sin(beat)*48*(w.name=="Left"?-1:1));
+                float t=batClock*.95f-i*.14f; var bat=bats[i].root; bool on=batClock>0 && t>0 && t<flight.Length-1.01f; bat.gameObject.SetActive(on); if(!on) continue; int k=(int)t; var a=Vector2.Lerp(flight[k],flight[k+1],t-k); var ahead=flight[k+1]-flight[k];
+                bat.position=Hollow(a.x+Mathf.Sin(t*5+i)*.55f,a.y+Mathf.Cos(t*4+i*2)*.55f,1.75f+.35f*Mathf.Sin(t*6+i*1.3f)); bat.rotation=Quaternion.LookRotation(new Vector3(-ahead.x,0,-ahead.y))*Quaternion.Euler(0,Mathf.Sin(t*7+i)*24,0);
+                bats[i].Play("flap",dt,2.5f+.2f*(i%5));
             }
         }
     }
