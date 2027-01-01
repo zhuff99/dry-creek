@@ -20,7 +20,7 @@ namespace DryCreek
         readonly PlayableGraph graph;
         readonly AnimationMixerPlayable mixer;
         readonly AnimationClipPlayable[] clips;
-        float pace,phase,clock; readonly Performer.Act[] acts; readonly float[] doing,since; int act=-1;
+        float pace,phase,clock,settle; readonly Performer.Act[] acts; readonly float[] doing,since; int act=-1;
         readonly Material[] hair;
         readonly Material cloth,strap,shaft,kerchief;
         public readonly Renderer[] skin;
@@ -88,12 +88,27 @@ namespace DryCreek
         // Plays the recordings on either side of this speed, in step with each other, as far along as the ground covered.
         public void Travel(float speed,float covered,float dt)
         {
-            pace=dt<=0?speed:Mathf.Lerp(pace,speed,1-Mathf.Exp(-dt*(speed>pace?9:11))); if(speed<=0 && pace<.05f) pace=0;
+            // Stride was measured on the unscaled import. The drawn body is smaller, so the cycle has to shorten with it.
+            float size=Mathf.Max(.01f,root.lossyScale.y);
+            if(dt<=0) { pace=speed; settle=0; }
+            else if(speed>.04f)
+            {
+                settle=0; pace=Mathf.Lerp(pace,speed,1-Mathf.Exp(-dt*(speed>pace?26:22)));
+            }
+            else
+            {
+                // The capsule has stopped. Keep the stride turning while the gait blends out, instead of freezing a mid-step pose.
+                if(settle<=0 && pace>.08f) settle=pace;
+                settle=Mathf.MoveTowards(settle,0,dt*Mathf.Max(18f,settle*9f)); pace=settle;
+            }
+            if(speed<=0 && pace<.05f) { pace=0; settle=0; }
             clock+=dt; var g=cast.gaits; int high=0; while(high<g.Length-1 && g[high].speed<pace) high++;
             float low=high==0?0:g[high-1].speed,w=Mathf.Clamp01((pace-low)/(g[high].speed-low));
-            float stride=high==0?g[0].stride:Mathf.Lerp(g[high-1].stride,g[high].stride,w); if(pace>g[^1].speed) stride=g[^1].stride*Mathf.Lerp(1,pace/g[^1].speed,.15f);
-            if(pace<.06f && speed>0) phase=.12f;
-            phase=Mathf.Repeat(phase+covered/stride,1);
+            // Keep the recorded stride. Past the fastest clip the cycle simply turns faster, which is what keeps the feet with the capsule.
+            float stride=(high==0?g[0].stride:Mathf.Lerp(g[high-1].stride,g[high].stride,w))*size;
+            if(pace>g[^1].speed) stride=g[^1].stride*size;
+            float step=covered; if(speed<=.04f && settle>0 && dt>0) step=settle*dt;
+            if(stride>1e-4f) phase=Mathf.Repeat(phase+step/stride,1);
             for(int i=0;i<clips.Length;i++) mixer.SetInputWeight(i,0);
             float busy=0; for(int i=0;i<acts.Length;i++) { doing[i]=dt<=0?(i==act?1:0):Mathf.MoveTowards(doing[i],i==act?1:0,dt*2.8f); since[i]+=dt; busy+=doing[i]; }
             float free=1-Mathf.Clamp01(busy); mixer.SetInputWeight(high,(1-w)*free); mixer.SetInputWeight(high+1,w*free);
@@ -214,14 +229,34 @@ namespace DryCreek
         public Vector3 Along(int k)=>hand[k].TransformDirection(along[k]);
         public Vector3 Across(int k)=>hand[k].TransformDirection(across[k]);
         public Vector3 Palm(int k)=>hand[k].TransformPoint(palm[k]);
-        // Follow the lie of the land: each foot goes up or down with the ground under it, and the hips follow the lower one.
+        // Follow the lie of the land: a planted foot moves only when its own ground differs, and a swing foot is never locked down.
         public void Stand(Func<float,float,float> ground,float level,float sink)
         {
             if(ground==null && sink<=0) return;
-            Span<float> up=stackalloc float[2]; for(int k=0;k<2;k++) { var p=foot[k].position; up[k]=ground==null?0:Mathf.Clamp(ground(p.x,p.z)-level,-.16f,.20f); }
-            var at0=foot[0].position; var at1=foot[1].position; var r0=foot[0].rotation; var r1=foot[1].rotation;
-            hips.position+=Vector3.up*(Mathf.Min(0,Mathf.Min(up[0],up[1]))-sink);
-            Reach(thigh[0],shin[0],foot[0],at0+Vector3.up*up[0],null,1); Reach(thigh[1],shin[1],foot[1],at1+Vector3.up*up[1],null,1); foot[0].rotation=r0; foot[1].rotation=r1;
+            const float flat=.012f,plant=.145f;
+            Span<Vector3> at=stackalloc Vector3[2]; Span<Quaternion> turn=stackalloc Quaternion[2];
+            Span<float> lift=stackalloc float[2]; Span<bool> planted=stackalloc bool[2];
+            float drop=0; bool any=sink>0;
+            for(int k=0;k<2;k++)
+            {
+                at[k]=foot[k].position; turn[k]=foot[k].rotation; lift[k]=0; planted[k]=true;
+                if(ground==null) continue;
+                float g=ground(at[k].x,at[k].z),hover=at[k].y-g;
+                planted[k]=hover<=plant;
+                if(!planted[k]) { if(hover<flat) { lift[k]=flat-hover; any=true; } continue; }
+                if(Mathf.Abs(g-level)>flat) { lift[k]=Mathf.Clamp(g-level,-.16f,.20f); any=true; drop=Mathf.Min(drop,lift[k]); }
+                else if(hover<flat) { lift[k]=flat-hover; any=true; }
+            }
+            if(!any) return;
+            hips.position+=Vector3.up*(drop-sink);
+            for(int k=0;k<2;k++)
+            {
+                // Sink keeps a planted foot where the recording put it. A swing foot stays on the clip unless it would pass through the ground.
+                if(planted[k] && (sink>0 || Mathf.Abs(lift[k])>0)) Reach(thigh[k],shin[k],foot[k],at[k]+Vector3.up*lift[k],null,1);
+                else if(!planted[k] && lift[k]>0) Reach(thigh[k],shin[k],foot[k],at[k]+Vector3.up*lift[k],null,1);
+                else continue;
+                foot[k].rotation=turn[k];
+            }
         }
         public void Dispose()
         {
