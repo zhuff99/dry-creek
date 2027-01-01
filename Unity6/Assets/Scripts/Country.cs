@@ -168,6 +168,17 @@ namespace DryCreek
             float a=(x-Sites[Lookout].x)/40,b=(z-Sites[Lookout].z)/40,t=Math.Max(0,1-a*a-b*b);
             return h+12.5f*t*t*Ease(0,9,TownDistance(x,z));
         }
+        // The creek runs wide and narrow, shallow over riffles and deeper in the pools. It is steady under the bridge.
+        public const float CreekTop=-.19f;
+        public const int CreekWater=0x359999,PondWater=0x80a040,HotWater=0xf0b0a0;
+        public static float SpringTop => Ground(Sites[Spring].x,Sites[Spring].z-5)-.17f;
+        static float Steady(float x) => Ease(5,13,Math.Abs(x-Sites[Bridge].x));
+        static float Wander(float x,float z)
+        {
+            float s=z>CreekLine(x)?2.1f:5.3f,near=RanchDistance(x,0)<=0?.55f:1;
+            return ((float)Math.Sin(x*.23f+s)*.20f+(float)Math.Sin(x*.61f+s*3)*.15f+(float)Math.Sin(x*1.37f+s*7)*.08f)*Steady(x)*near;
+        }
+        static float Bed(float x) => .62f+(.11f*(float)Math.Sin(x*.17f+1)+.06f*(float)Math.Sin(x*.47f+2))*Steady(x);
         static float Shape(float x,float z)
         {
             float h=Raw(x,z);
@@ -182,7 +193,7 @@ namespace DryCreek
             // Steep country walls it all in, open only where the creek comes and goes.
             float edge=Beyond(x,z,MinX,MaxX,MinZ,MaxZ);
             h+=15*Ease(1,12,edge)*(.75f+.6f*Drift(x*.09f,z*.09f,54))*Ease(3.4f,9,creek)*Ease(4,12,RailDistance(x));
-            h-=.62f*(1-Ease(1.1f,2.25f,creek));
+            if(creek<3) { float w=Wander(x,z); h-=Bed(x)*(1-Ease(1.1f+w*.6f,2.25f+w,creek)); }
             foreach(var p in Pools)
             {
                 float a=x-Sites[Spring].x-p.x,b=z-Sites[Spring].z-p.z;
@@ -461,6 +472,12 @@ namespace DryCreek
                     case Flora.Red: case Flora.Grey: foreach(var s in Pile(g)) Loose(s); break;
                 }
             }
+            // Stones the creek could not move.
+            for(float x=West+6;x<East-6;x+=4.1f)
+            {
+                float a=RanchLand.Noise((int)(x*3)+900,7,71),b=RanchLand.Noise((int)(x*3)+900,7,72),c=RanchLand.Noise((int)(x*3)+900,7,73); if(a>.55f || Steady(x)<1) continue;
+                float z=CreekLine(x)+(b<.5f?-1:1)*(1.15f+c*1.1f); var g=new Growth(Flora.Grey,x,z,.45f+.65f*c*b+.25f*a,1); growth[(int)((z-South)/(Cell*Chunk))*ChunksWide+(int)((x-West)/(Cell*Chunk))].Add(g); foreach(var k in Pile(g)) Loose(k);
+            }
             for(int i=0;i<Buttes.Length;i++)
             {
                 Solid(new(Buttes[i].x,Buttes[i].z,towers[i].Reach,-1,Buttes[i].h,Stuff.Stone,-1-i));
@@ -648,8 +665,8 @@ namespace DryCreek
         public static Model Water()
         {
             var m=new Model();
-            const float level=-.19f,half=2.7f;
-            const int color=0x359999;
+            const float level=CreekTop,half=3.05f;
+            const int color=CreekWater;
             V Edge(int i,int side)
             {
                 float x=West+i,slope=CreekLine(x+.5f)-CreekLine(x-.5f),l=(float)Math.Sqrt(1+slope*slope);
@@ -657,12 +674,12 @@ namespace DryCreek
             }
             for(int i=0;i<(int)(East-West);i++) m.Quad(Edge(i,-1),Edge(i,1),Edge(i+1,1),Edge(i+1,-1),color);
             var spring=Sites[Spring];
-            float y=Ground(spring.x,spring.z-5)-.17f;
+            float y=SpringTop;
             foreach(var p in Pools)
                 for(int i=0;i<28;i++)
                 {
-                    V Rim(int k) => P(spring.x+p.x+p.r*1.05f*(float)Math.Cos(k*Math.PI/14),y,spring.z+p.z+p.r*1.05f*(float)Math.Sin(k*Math.PI/14));
-                    m.Tri(P(spring.x+p.x,y,spring.z+p.z),Rim(i+1),Rim(i),0x4fb0a0);
+                    V Rim(int k) => P(spring.x+p.x+p.r*1.14f*(float)Math.Cos(k*Math.PI/14),y,spring.z+p.z+p.r*1.14f*(float)Math.Sin(k*Math.PI/14));
+                    m.Tri(P(spring.x+p.x,y,spring.z+p.z),Rim(i+1),Rim(i),HotWater);
                 }
             return m;
         }

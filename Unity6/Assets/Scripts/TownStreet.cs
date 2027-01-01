@@ -136,7 +136,7 @@ namespace DryCreek
                 case Prop.Barrels: Barrel(m,-.38f,0,.86f,0x7d5638,foot); Barrel(m,.34f,.06f,.8f,0x8b6646,foot); break;
                 case Prop.Crates: Crate(m,-.22f,0,.72f,foot,6); Crate(m,.42f,.12f,.5f,foot,-12); Crate(m,-.2f,.04f,.46f,foot+.72f,20); break;
                 case Prop.Bench: m.Box(0,foot+.45f,0,1.6f,.07f,.42f,Pale); m.Box(0,foot+.78f,.21f,1.6f,.24f,.05f,Pale); foreach(int s in new[]{-1,1}) { m.Box(s*.68f,foot+.22f,0,.08f,.44f,.38f,Raw); m.Box(s*.68f,foot+.65f,.21f,.07f,.5f,.06f,Raw); } break;
-                case Prop.Trough: m.Box(0,.32f,0,2,.44f,.62f,Raw); m.Box(0,.52f,0,1.8f,.05f,.44f,0x4f7c80); foreach(int s in new[]{-1,1}) m.Box(s*.8f,.12f,0,.18f,.24f,.72f,Old); for(int s=-1;s<=1;s+=2) m.Box(s*.55f,.32f,0,.06f,.46f,.66f,Iron); break;
+                case Prop.Trough: m.Box(0,.32f,0,2,.44f,.62f,Raw); m.Box(0,.52f,0,1.8f,.05f,.44f,Model.Still); foreach(int s in new[]{-1,1}) m.Box(s*.8f,.12f,0,.18f,.24f,.72f,Old); for(int s=-1;s<=1;s+=2) m.Box(s*.55f,.32f,0,.06f,.46f,.66f,Iron); break;
                 case Prop.Buggy:
                     foreach(int s in new[]{-1,1}) { Outskirts.Wheel(m,P(-.85f,.62f,s*.72f),P(0,0,1),.62f); Outskirts.Wheel(m,P(.75f,.52f,s*.72f),P(0,0,1),.52f); }
                     foreach(float x in new[]{-.85f,.75f}) { m.Rod(P(x,.57f,-.75f),P(x,.57f,.75f),.045f,.045f,Iron,8); m.Box(x,.65f,0,.3f,.09f,.5f,Iron); } m.Box(-.05f,.74f,0,2.2f,.12f,.86f,0x3a2a28); m.Box(-.45f,.98f,0,.75f,.36f,.92f,0x54342c); m.Box(-.45f,1.2f,0,.7f,.12f,.88f,0x7a3b30); m.Box(-.82f,1.42f,0,.12f,.5f,.9f,0x7a3b30,0,0,8); m.Box(.95f,.95f,0,.06f,.45f,.86f,0x3a2a28,0,0,-14);

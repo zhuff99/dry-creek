@@ -214,7 +214,7 @@ namespace DryCreek
             }
             Stones.Lay(m,6.7f,.3f,1.2f,.75f,.75f,.6f,0xb09a80); Stones.Lay(m,-5.9f,.3f,1.7f,.65f,.62f,.6f,0xa08b74);
             // Somebody hauled a washtub and a bench up here.
-            m.Post(-1.2f,-4.1f,0,.42f,.36f,0x8d5f3c,14,1.15f); foreach(float y in new[]{.08f,.3f}) m.Post(-1.2f,-4.1f,y,.05f,.41f,Iron,14); m.Post(-1.2f,-4.1f,.4f,.02f,.37f,0x4fb0a0,14);
+            m.Post(-1.2f,-4.1f,0,.42f,.36f,0x8d5f3c,14,1.15f); foreach(float y in new[]{.08f,.3f}) m.Post(-1.2f,-4.1f,y,.05f,.41f,Iron,14); m.Post(-1.2f,-4.1f,.4f,.025f,.37f,Model.Still,14);
             m.Box(1.4f,.36f,-4.3f,1.5f,.08f,.36f,Pine,0,8); foreach(int s in new[]{-1,1}) m.Box(1.4f+s*.6f,.18f,-4.3f-s*.08f,.1f,.34f,.3f,Timber,0,8);
             m.Box(1.6f,.43f,-4.3f,.5f,.05f,.32f,0xe9e2d0,0,14);
             for(int i=0;i<14;i++) Frontier.Grass(m,m.Rand(-6,6),i%2==0?m.Rand(-4.6f,-3.4f):m.Rand(5.2f,6.4f),m.Rand(1.2f,2.4f),0x6f8a3c);

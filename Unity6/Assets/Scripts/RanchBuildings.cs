@@ -77,7 +77,7 @@ namespace DryCreek
                     m.Box(.916f*i,.34f,0,.12f,.42f,.735f,color);
                     m.Box(.61f*i,.337f,0,.105f,.48f,.91f,Iron);
                 }
-                if(p.stored>0) m.Box(0,.25f+.014f*p.stored,0,1.71f,.039f,.655f,0x4fc7df);
+                if(p.stored>0) m.Box(0,.25f+.014f*p.stored,0,1.71f,.039f,.655f,Model.Still);
             }
             else if(k==Piece.Flowers || k==Piece.Arbor)
             {

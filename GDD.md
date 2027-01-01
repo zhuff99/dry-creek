@@ -265,7 +265,8 @@ Scanned and modelled art replaces shapes drawn in code, from free libraries wher
 - Done in town: barrels, crates, chairs, trunks, tents, wagons, a stagecoach and a market, 43 pieces in all.
 - Done indoors: every room in town, all the homes, the three shops, the cellar and the ranch house. Counters and back bars, iron and wooden beds, stoves, hearths, a forge, a piano, a safe, pews, desks, shelves of goods and books, 54 pieces in all. Pictures, rugs, signs and small things on hooks are still drawn.
 - Done: hens and chicks, the cats, Biscuit, coyotes, rattlesnakes, pronghorn, rabbits, prairie dogs, lizards, bats, butterflies and every bird. Grasshoppers and fireflies are still drawn.
-- Then: the water; cliffs; the buildings themselves; Gus the prospector.
+- Done: the water. The creek, pond and hot pools have real beds of river stones you see down to, a current, reflections, froth in the shallows, rain rings and winter ice.
+- Then: cliffs; the buildings themselves; Gus the prospector.
 
 ### Next up, in this order
 

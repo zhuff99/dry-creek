@@ -19,6 +19,13 @@ namespace DryCreek
             float a=(x-PondX)/4.65f,b=(z-PondZ)/3.48f;
             return a*a+b*b;
         }
+        // The pond: how high the water stands, and the ground under and around it. The edge wanders a little.
+        public const float PondTop=-.09f;
+        public static float Basin(float x,float z)
+        {
+            float r=(float)Math.Sqrt(Shore(x,z)),a=(float)Math.Atan2(z-PondZ,x-PondX); r/=1+.035f*(float)Math.Sin(a*3+1)+.025f*(float)Math.Sin(a*5+4)+.012f*(float)Math.Sin(a*11);
+            return -.85f*(1-Country.Ease(.45f,1.07f,r));
+        }
         public static bool AtWater(float x,float z) => Country.CreekDistance(x,z)<3.02f || Shore(x,z)<2.17f;
         public static bool Field(int x,int z)
         {

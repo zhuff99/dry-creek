@@ -15,7 +15,7 @@ The 32 townsfolk are from the same library and license: 32 more of its adults an
 
 The revolver is [Colt Single Action Army](https://sketchfab.com/3d-models/colt-single-action-army-6ccdd2a5b4164e57acbaf770cc15615e) by Foxx Assets, licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/), obtained through the [Objaverse](https://objaverse.allenai.org/) collection. Changes: the barrel was shortened, the cylinder and hammer were separated so they move, and the steel and walnut were recoloured.
 
-The scanned ground, rock and timber in `Unity6/Assets/Resources/Surfaces/` are from [Poly Haven](https://polyhaven.com), CC0: `dirt_floor`, `gravelly_sand`, `forrest_ground_01`, `cliff_side`, `rock_face_03` and `rough_wood`. The world shader lays them over the project's own shapes and colours.
+The scanned ground, rock and timber in `Unity6/Assets/Resources/Surfaces/` are from [Poly Haven](https://polyhaven.com), CC0: `dirt_floor`, `gravelly_sand`, `forrest_ground_01`, `cliff_side`, `rock_face_03`, `rough_wood` and, on the beds of the creek, pond and hot pools, `ganges_river_pebbles`. The world shader lays them over the project's own shapes and colours. The ripples, froth and bed light on the water were made for this project by `Unity6/Tools/water/bake.py`.
 
 The trees, bushes, rocks, logs, stumps, grass, flowers, crops and tools in `Unity6/Assets/Resources/Wild/` were prepared in Blender with the scripts in `Unity6/Tools/wild/`, which simplify them, photograph their leaves and make lighter versions for a distance. They come from:
 

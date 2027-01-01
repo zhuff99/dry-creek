@@ -144,7 +144,7 @@ namespace DryCreek
             c.mesh.vertices=c.now; c.mesh.RecalculateNormals();
         }
 
-        void Splash(Vector3 at,float size) { int i=nextRing++%rings.Length; at.y=(Country.CreekDistance(at.x,at.z)<3?-.19f:.036f)+.012f; rings[i].position=at; ringAge[i]=1; ringSize[i]=size; rings[i].gameObject.SetActive(true); }
+        void Splash(Vector3 at,float size) { int i=nextRing++%rings.Length; at.y=(Country.CreekDistance(at.x,at.z)<3?Country.CreekTop:RanchLand.PondTop)+.012f; rings[i].position=at; ringAge[i]=1; ringSize[i]=size; rings[i].gameObject.SetActive(true); }
         void DrawAdrift(float light,Vector3 pos,float dt)
         {
             bool dry=Rain+Snow<.05f && !ranch.Winter; float blow=Gust(pos);
@@ -188,7 +188,7 @@ namespace DryCreek
             if(leap<0)
             {
                 bool pond=Flat(pos,new(RanchLand.PondX,0,RanchLand.PondZ))<18; if(!pond && Country.CreekDistance(pos.x,pos.z)>15 || ranch.Winter) return; leapWait-=dt; if(leapWait>0) return; leapWait=Roll(16,50);
-                float x=pos.x+Roll(-9,9); leapFrom=pond?new(RanchLand.PondX+Roll(-2.6f,2.6f),.036f,RanchLand.PondZ+Roll(-1.6f,1.6f)):new(x,-.19f,Country.CreekLine(x)+Roll(-.5f,.5f)); leapTo=leapFrom+new Vector3(Roll(0,1)<.5f?-.95f:.95f,0,Roll(-.2f,.2f)); if(!pond) leapTo.z=Country.CreekLine(leapTo.x)+Roll(-.4f,.4f);
+                float x=pos.x+Roll(-9,9); leapFrom=pond?new(RanchLand.PondX+Roll(-2.6f,2.6f),RanchLand.PondTop,RanchLand.PondZ+Roll(-1.6f,1.6f)):new(x,Country.CreekTop,Country.CreekLine(x)+Roll(-.5f,.5f)); leapTo=leapFrom+new Vector3(Roll(0,1)<.5f?-.95f:.95f,0,Roll(-.2f,.2f)); if(!pond) leapTo.z=Country.CreekLine(leapTo.x)+Roll(-.4f,.4f);
                 leap=0; Splash(leapFrom,.7f); Say(Cry.Splash,leapFrom); trout.gameObject.SetActive(true);
             }
             leap+=dt/.72f; var way=leapTo-leapFrom; way.y=0; float rise=4*leap*(1-leap)*.62f,slope=(1-2*leap)*62; trout.SetPositionAndRotation(Vector3.Lerp(leapFrom,leapTo,leap)+Vector3.up*(rise-.06f),Quaternion.LookRotation(-way)*Quaternion.Euler(slope,0,0));

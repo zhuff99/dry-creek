@@ -21,7 +21,7 @@ namespace DryCreek
         Vector3 Ahead(Vector3 at,float near,float far) { float a=Mathf.Atan2(bearing.x,bearing.z)+Roll(-1.7f,1.7f),r=Roll(near,far); return new(at.x+r*Mathf.Sin(a),0,at.z+r*Mathf.Cos(a)); }
         Vector3 bearing=Vector3.forward,lastSpot; float pace;
         static float Flat(Vector3 a,Vector3 b) { float x=a.x-b.x,z=a.z-b.z; return Mathf.Sqrt(x*x+z*z); }
-        static float SurfaceOf(Vector3 at) => Country.CreekDistance(at.x,at.z)<1.5f?-.19f:RanchLand.Shore(at.x,at.z)<.9f?.04f:Level(at);
+        static float SurfaceOf(Vector3 at) => Country.CreekDistance(at.x,at.z)<1.5f?Country.CreekTop:RanchLand.Shore(at.x,at.z)<.9f?RanchLand.PondTop:Level(at);
 
         // ---- Birds ----
         enum Haunt { Perch,Meadow,Water,Covey }

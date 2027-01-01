@@ -32,6 +32,7 @@ Shader "DryCreek/Frontier"
         bool IsRock(float kind) { return abs(kind*255-250)<.5; }
         bool IsDirt(float kind) { return abs(kind*255-249)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
+        bool IsStill(float kind) { return abs(kind*255-248)<.5; }
 
         // Every pass must bend leaves the same way or their shadows and shading would come loose.
         float3 Breeze(float3 w,float kind)
@@ -49,7 +50,7 @@ Shader "DryCreek/Frontier"
         // Walls open completely. A tree keeps its whole shape and only turns see-through over the rancher.
         float Showing(float3 w,float kind)
         {
-            if(IsEarth(kind) || _Mode>.5 && _Mode<1.5) return 1;
+            if(IsEarth(kind)) return 1;
             float up=w.y-Land(w.xz).a;
             // A whole building in the way fades down to the ground.
             if(_Open>0) return 1-_Open;
@@ -121,7 +122,7 @@ Shader "DryCreek/Frontier"
 
             // Scanned surfaces. Each is divided by its own average, so it only adds what the painted colours lack.
             TEXTURE2D(_TrackMap); TEXTURE2D(_TrackBump); TEXTURE2D(_SoilMap); TEXTURE2D(_SoilBump); TEXTURE2D(_GrassMap); TEXTURE2D(_GrassBump);
-            TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump);
+            TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump); TEXTURE2D(_PebbleMap); TEXTURE2D(_PebbleBump); TEXTURE2D(_WaterMap);
             SAMPLER(sampler_TrackMap);
             #define SCAN(map,uv) SAMPLE_TEXTURE2D(map,sampler_TrackMap,uv).rgb
             // Two patches of the same ground, so that no pattern repeats across a field.
@@ -145,44 +146,14 @@ Shader "DryCreek/Frontier"
                 return dot(g*.65+fine*.35,side);
             }
 
-            float Ripple(float2 uv,float2 flow)
+            // A little standing water in something built: a trough, a tub, a well.
+            float3 Still(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
             {
-                return Noise(uv*float2(1.1,2.7)-flow)*.55+Noise(uv*float2(3.1,5.6)-flow*2.2+9)*.3+Noise(uv*float2(9,13)-flow*4)*.15;
-            }
-
-            float RainRings(float2 at)
-            {
-                float2 tile=at*1.9;
-                float seed=Hash(floor(tile));
-                float age=frac(_Time.y*2.4+seed*15);
-                float r=length(frac(tile)-.5+.31*(float2(seed,frac(seed*81))-.5));
-                return (1-smoothstep(.012,.05,abs(r-age*.39)))*(1-age)*_FrontSky.y;
-            }
-
-            float3 Water(float3 w,float3 toEye,Light sun,float3 sky,float clouds)
-            {
-                float2 uv=w.xz;
-                bool pond=abs(uv.x+16)<7 && abs(uv.y+25)<6;
-                float across=Creek(uv);
-                bool creek=!pond && abs(across)<4;
-                float2 flow=creek?float2(_Time.y*.62,0):float2(.08,.05)*_Time.y;
-                float h=Ripple(uv,flow);
-                float3 n=normalize(float3(h-Ripple(uv+float2(.07,0),flow),creek?.17:.3,h-Ripple(uv+float2(0,.07),flow)));
-                float edge=creek?abs(across)/1.62:pond?length((uv-float2(-16,-25))/float2(4.65,3.48)):.62;
-                float3 tint=lerp(float3(.010,.105,.150),float3(.060,.360,.320),smoothstep(.25,1.02,edge+(h-.5)*.35));
-                float3 light=sky*.75+sun.color*sun.shadowAttenuation*clouds*.62*saturate(sun.direction.y);
-                float3 color=tint*light*1.25;
-                float grazing=pow(1-saturate(dot(n,toEye)),3);
-                color+=sky*lerp(float3(.9,1.05,1.2),float3(1.5,.85,.5),_Evening)*(.05+.75*grazing);
-                float3 half_=normalize(sun.direction+toEye);
-                color+=sun.color*sun.shadowAttenuation*clouds*pow(saturate(dot(n,half_)),190)*3.2;
-                float lace=Noise(uv*float2(1.7,6)-flow*1.5)*.6+Noise(uv*float2(5,11)-flow*2.6)*.4;
-                float bank=smoothstep(.70,1,edge);
-                float foam=smoothstep(.60,.70,lace+bank*.32-.12)*bank+smoothstep(.76,.82,lace)*.35*(creek?1:0);
-                color=lerp(color,float3(.80,.90,.90)*light*1.15,saturate(foam)*.72);
-                if(_Frost>.5) color=lerp(color,float3(.62,.78,.88)*light,smoothstep(.62,.9,edge+(h-.5)*.3)*.8);
-                if(_FrontSky.y>0) color+=RainRings(uv)*sky*.62;
-                return color;
+                float2 a=SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,w.xz*.45+_Time.y*float2(.011,.017)).rg-.5,b=SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,w.zx*.61-_Time.y*float2(.013,.009)).rg-.5;
+                float3 n=normalize(float3((a.x+b.y)*.16,1,(a.y+b.x)*.16)); float grazing=.03+.97*pow(1-saturate(dot(n,toEye)),5);
+                float3 color=float3(.030,.040,.030)*(sky+sun.color*sun.shadowAttenuation*clouds*.5)+sky*(grazing*1.15+.05);
+                color+=sun.color*sun.shadowAttenuation*clouds*pow(saturate(dot(n,normalize(sun.direction+toEye))),420)*3;
+                return color+RainRings(w.xz*1.6)*sky*.5*(_Room<.5);
             }
 
             float3 bareside(float3 n) { float3 s=pow(abs(n)+1e-4,4); return s/dot(s,1); }
@@ -224,8 +195,9 @@ Shader "DryCreek/Frontier"
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
+                float sunk=Sunk(w);
                 bool earth=IsEarth(p.kind), rock=IsRock(p.kind), dirt=IsDirt(p.kind);
-                bool ground=earth || !leaf && !rock && !dirt && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && abs(land.a)<.01;
+                bool ground=earth || !leaf && !rock && !dirt && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && (ranch || abs(land.a)<.01);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -236,7 +208,6 @@ Shader "DryCreek/Frontier"
                 float3 bounce=lerp(float3(.060,.066,.125),float3(.40,.295,.205),_SunUp);
                 sky*=lerp(float3(1,1,1),float3(.68,.78,.97),_FrontSky.x);
                 bounce*=1-.39*_FrontSky.x;
-                if(_Mode>.5) return half4(Air(Water(w,toEye,sun,sky,clouds),w,reach),solid);
 
                 float3 albedo=lerp(p.paint,float3(2,.32,.16),_Hurt);
                 if(ground && !earth) n=float3(0,1,0);
@@ -277,11 +248,20 @@ Shader "DryCreek/Frontier"
                         float3 sward=Scatter(TEXTURE2D_ARGS(_GrassMap,sampler_TrackMap),uv*.42,patch)/float3(.293,.250,.113);
                         albedo=lerp(albedo,blade*lerp(1,sward,.85)*.82,turf*.86);
                         relief=lerp(relief,ScatterBump(TEXTURE2D_ARGS(_GrassBump,sampler_TrackMap),uv*.42,patch),turf);
-                        albedo*=lerp(.70,1,smoothstep(2.1,3.3,abs(Creek(uv))));
                         // Slopes too steep for soil show the layers of stone.
                         float bare=smoothstep(.84,.68,normalize(p.normal+float3(0,1e-5,0)).y);
                         float strata=Noise(float2(w.y*1.7+Noise(uv*.3)*1.6,3.1));
                         albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*.82*lerp(1,Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),w*.16,bareside(p.normal))/float3(.216,.089,.029),.8),bare);
+                    }
+                    if(sunk>-1)
+                    {
+                        // Washed stones on the bed and along the edge. Anything the water reaches is dark.
+                        float dry=sunk*(abs(uv.x+16)<7 && abs(uv.y+25)<6?2.1:1); float stony=smoothstep(-.17,-.02,(sunk<0?dry:sunk)+(Noise(uv*1.3+5)-.5)*.22+(fine-.5)*.05);
+                        float3 stones=Scatter(TEXTURE2D_ARGS(_PebbleMap,sampler_TrackMap),uv*.47,patch)*float3(.92,.94,.90);
+                        albedo=lerp(albedo,stones,stony); relief=lerp(relief,ScatterBump(TEXTURE2D_ARGS(_PebbleBump,sampler_TrackMap),uv*.47,patch)*1.5,stony);
+                        albedo*=lerp(1,.50,smoothstep(-.12,-.01,(sunk<0?dry:sunk)+(mid-.5)*.06));
+                        // Silt and weed gather where it is deep.
+                        albedo=lerp(albedo,albedo*float3(.74,.80,.60),smoothstep(.25,.60,sunk)*.6);
                     }
                     n=normalize(n+float3(relief.x,0,relief.y)*1.1*saturate(1.35-reach/60));
                 }
@@ -350,7 +330,7 @@ Shader "DryCreek/Frontier"
                 if(_Frost>.5)
                 {
                     float drift=sin(w.x*.91+w.z*.63)*.09+cos(w.z*1.79)*.06;
-                    float snow=smoothstep(.54,.95,n.y+drift);
+                    float snow=smoothstep(.54,.95,n.y+drift)*smoothstep(.03,-.05,sunk);
                     float path=ranch?smoothstep(.32,1.25,min(abs(w.x),min(abs(w.z),abs(w.z+17)))):smoothstep(-.6,.5,land.r);
                     // It brushes off people, horses and cattle.
                     if(!IsSoft(p.kind)) albedo=lerp(albedo,float3(.77,.88,1),snow*(earth || w.y<.05?.52+.42*path:.65));
@@ -358,6 +338,7 @@ Shader "DryCreek/Frontier"
 
                 float facing=dot(n,sun.direction);
                 float key=(leaf?saturate(facing*.62+.38):saturate(facing*.92+.08))*sun.shadowAttenuation*ao.directAmbientOcclusion*clouds;
+                if(inside && IsStill(p.kind)) return half4(Still(w,toEye,sun,lerp(float3(.10,.10,.16),float3(.50,.47,.45),_Room>1.5?1:_SunUp),1),solid);
                 if(inside)
                 {
                     float fire=saturate(1-distance(w,float3(2.96,1,2.48))/5.4);
@@ -381,6 +362,9 @@ Shader "DryCreek/Frontier"
                     return half4(lit,solid);
                 }
 
+                if(IsStill(p.kind)) return half4(Air(Still(w,toEye,sun,sky,clouds),w,reach),solid);
+                // Sunlight gathered by the ripples plays over the bed.
+                if(sunk>0) { float2 at=w.xz+sun.direction.xz*sunk; float play=min(SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,at*.37+_Time.y*float2(.021,.013)).a,SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,at*.31-_Time.y*float2(.017,-.019)+.4).a); key*=lerp(1,.62+play*5.5,saturate(sunk*6)*saturate(1.5-reach/24)); }
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
                 if(!ground) ambient*=lerp(.72,1,smoothstep(0,.7,up));
                 float3 color=albedo*(ambient+sun.color*key);

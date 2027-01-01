@@ -157,7 +157,8 @@ Shader "DryCreek/Wild"
                     float grit=Noise(w.xz*8),level=smoothstep(.70,.95,n.y); float3 settled=lerp(float3(.62,.36,.16),float3(.36,.37,.12),saturate(land.g*1.3-land.b)*smoothstep(.35,.62,Noise(w.xz*.9)));
                     albedo=lerp(albedo,settled*(.7+.4*grit),level*.38*smoothstep(2.6,.4,up)); albedo=lerp(albedo*float3(.80,.68,.58),albedo,smoothstep(-.05,.30,up));
                 }
-                if(_Frost>.5) { float drift=sin(w.x*.91+w.z*.63)*.09+cos(w.z*1.79)*.06; albedo=lerp(albedo,float3(.77,.88,1),smoothstep(.54,.95,n.y+drift)*(leaf?.62*open:.72)); }
+                if(!leaf) albedo*=lerp(1,.52,smoothstep(-.10,-.02,Sunk(w)+(Noise(w.xz*5)-.5)*.05));
+                if(_Frost>.5) { float drift=sin(w.x*.91+w.z*.63)*.09+cos(w.z*1.79)*.06; albedo=lerp(albedo,float3(.77,.88,1),smoothstep(.54,.95,n.y+drift)*smoothstep(.03,-.05,Sunk(w))*(leaf?.62*open:.72)); }
 
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos)); if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*(_Low>.5?.22:.7):w)); float clouds=lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);

@@ -43,10 +43,11 @@ namespace DryCreek
             camera=cam; Unpack(); RenderPipelineManager.beginContextRendering+=BeforeDrawing;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
-            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
+            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber","Pebble"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
+            Shader.SetGlobalTexture("_WaterMap",Resources.Load<Texture2D>("Surfaces/Water_ripple")); Shader.SetGlobalFloat("_PondTop",RanchLand.PondTop);
             for(int i=0;i<6;i++)
             {
-                var mat=new Material(shader){hideFlags=HideFlags.DontSave};
+                var mat=new Material(i==1?Resources.Load<Shader>("Water"):shader){hideFlags=HideFlags.DontSave};
                 mat.SetFloat("_Mode",i);
                 materials.Add(mat);
             }
@@ -61,19 +62,8 @@ namespace DryCreek
             CreateCountry(preview);
             house=Make("Farmhouse",Frontier.House(state.housePaint,state.expanded),Vector3.zero);
             CreateChips();
-            var water=new Model();
-            for(int i=0;i<48;i++)
-            {
-                Vector3 Shore(int step)
-                {
-                    float angle=step*Mathf.PI/24;
-                    float scale=1+.033f*Mathf.Cos(5*angle);
-                    return new(RanchLand.PondX+4.65f*scale*Mathf.Cos(angle),.036f,
-                        RanchLand.PondZ+3.48f*scale*Mathf.Sin(angle));
-                }
-                var a=Shore(i); var b=Shore(i+1);
-                water.Tri(P(RanchLand.PondX,.036f,RanchLand.PondZ),P(b.x,b.y,b.z),P(a.x,a.y,a.z),0x359999);
-            }
+            var water=new Model(); Vector3 Shore(int step) => new(RanchLand.PondX+5.4f*Mathf.Cos(step*Mathf.PI/24),RanchLand.PondTop,RanchLand.PondZ+4.1f*Mathf.Sin(step*Mathf.PI/24));
+            for(int i=0;i<48;i++) { var a=Shore(i); var b=Shore(i+1); water.Tri(P(RanchLand.PondX,RanchLand.PondTop,RanchLand.PondZ),P(b.x,b.y,b.z),P(a.x,a.y,a.z),Country.PondWater); }
             Make("Willow Pond",water,Vector3.zero,null,1);
             rotor=Make("Windmill",Frontier.Rotor(),new(6,4.71f,3.87f));
             well=Make("Well",Frontier.Well(state.well),new(3.45f,0,2.23f));

@@ -24,7 +24,7 @@ namespace DryCreek
                     food.Rand(-.23f,.23f),.18f,.043f,.055f,0xffdf71,0,food.Rand(-50,50),food.Rand(-38,38));
                 fodder[i]=Make("Hay",food,new(x,0,z+.375f),parent);
                 var water=new Model();
-                water.Box(0,.566f,0,.557f,.017f,.625f,0x4faeb6);
+                water.Box(0,.566f,0,.557f,.017f,.625f,Model.Still);
                 drinks[i]=Make("Water",water,new(x,0,z-.375f),parent);
             }
         }

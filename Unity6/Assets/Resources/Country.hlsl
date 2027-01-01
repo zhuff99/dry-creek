@@ -53,6 +53,27 @@ float Gust(float2 at)
     return smoothstep(.34,.86,Noise(float2(a*.055-_Time.y*.55,b*.035)));
 }
 
+// RanchLand.PondTop and the top of the hot pools: x, z and height.
+float4 _SpringTop; float _PondTop;
+#define CREEK_TOP -.19
+// How far a point lies under the water near it. Less than nothing on dry land.
+float Sunk(float3 w)
+{
+    if(_Room>.5) return -9;
+    float2 pond=w.xz-float2(-16,-25),spring=w.xz-_SpringTop.xy;
+    if(abs(pond.x)<7 && abs(pond.y)<6) return _PondTop-w.y;
+    if(dot(spring,spring)<72) return _SpringTop.z-w.y;
+    return abs(Creek(w.xz))<4.6?CREEK_TOP-w.y:-9;
+}
+float RainRings(float2 at)
+{
+    float2 tile=at*1.9;
+    float seed=Hash(floor(tile));
+    float age=frac(_Time.y*2.4+seed*15);
+    float r=length(frac(tile)-.5+.31*(float2(seed,frac(seed*81))-.5));
+    return (1-smoothstep(.012,.05,abs(r-age*.39)))*(1-age)*_FrontSky.y;
+}
+
 float3 Air(float3 color,float3 at,float reach)
 {
     float haze=max(smoothstep(38,165,reach)*.84,smoothstep(165,228,reach));

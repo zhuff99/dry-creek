@@ -1,4 +1,5 @@
 using System;
+using V = System.Numerics.Vector3;
 using static DryCreek.Model;
 
 namespace DryCreek
@@ -12,7 +13,10 @@ namespace DryCreek
         {
             var m = new Model();
             // Level ground inside the fences. Country draws the rest, creek bed included.
-            const float over=RanchLand.Edge+2.5f,low=RanchLand.South-1.5f; m.Box(0,-0.6f,(7.5f+low)/2,over*2,1.2f,7.5f-low,0xdba161);
+            const float over=RanchLand.Edge+2.5f,low=RanchLand.South-1.5f; 
+            void Slab(float x0,float x1,float z0,float z1) => m.Box((x0+x1)/2,-.6f,(z0+z1)/2,x1-x0,1.2f,z1-z0,0xdba161);
+            const float px0=RanchLand.PondX-7,px1=RanchLand.PondX+7,pz0=RanchLand.PondZ-6,pz1=RanchLand.PondZ+6;
+            Slab(-over,px0,low,7.5f); Slab(px1,over,low,7.5f); Slab(px0,px1,low,pz0); Slab(px0,px1,pz1,7.5f); Basin(m,px0,pz0,14,12);
             for (int side=-1; side<=1; side+=2)
             {
                 for (int i=0;i<156;i++)
@@ -66,6 +70,19 @@ namespace DryCreek
             return m;
         }
 
+        // The pond is dug out of the yard.
+        static void Basin(Model m,float x0,float z0,int wide,int deep)
+        {
+            const int fine=3; int w=wide*fine,d=deep*fine;
+            V At(int i,int j) { float x=x0+(float)i/fine,z=z0+(float)j/fine; return P(x,RanchLand.Basin(x,z),z); }
+            V Up(V p) => V.Normalize(P(RanchLand.Basin(p.X-.2f,p.Z)-RanchLand.Basin(p.X+.2f,p.Z),.4f,RanchLand.Basin(p.X,p.Z-.2f)-RanchLand.Basin(p.X,p.Z+.2f)));
+            for(int j=0;j<d;j++) for(int i=0;i<w;i++)
+            {
+                V a=At(i,j),b=At(i,j+1),c=At(i+1,j+1),e=At(i+1,j);
+                m.Land(a,b,c,Up(a),Up(b),Up(c),0xdba161); m.Land(a,c,e,Up(a),Up(c),Up(e),0xdba161);
+            }
+        }
+
         static void BackForty(Model m)
         {
             const int e=RanchLand.Edge, south=RanchLand.South;
@@ -111,12 +128,12 @@ namespace DryCreek
             for(int i=0;i<19;i++)
             {
                 float x=m.Rand(-3.4f,3.4f),z=m.Rand(.77f,2.05f);
-                if(Kits.Real) { float k=.75f+m.Rand(.16f,.31f)*2; m.Put(i%4==0?Kit.Lily2:Kit.Lily1,P(x,.052f,z),i*2.1f,P(k,k,k),i%4==0?0x9a8890:0x808080); continue; }
+                if(Kits.Real) { float k=.75f+m.Rand(.16f,.31f)*2; m.Put(i%4==0?Kit.Lily2:Kit.Lily1,P(x,RanchLand.PondTop+.016f,z),i*2.1f,P(k,k,k),i%4==0?0x9a8890:0x808080); continue; }
                 m.Post(x,z,.049f,.025f,m.Rand(.16f,.31f),i%2==0?0x7ca443:0x449260,8);
                 if(i%4==0) m.Rock(x,.124f,z,.117f,.081f,.12f,0xff9b83);
             }
-            for(int i=0;i<6;i++) m.Box(4.05f+i*.29f,.099f,0,.274f,.15f,1.64f,Wood);
-            for(int i=-1;i<=1;i+=2) m.Post(4.13f,.734f*i,0,.56f,.106f,Dark);
+            for(int i=-4;i<6;i++) m.Box(4.05f+i*.29f,.099f,0,.274f,.15f,1.64f,Wood);
+            for(int i=-1;i<=1;i+=2) { m.Post(4.13f,.734f*i,-.5f,1.06f,.106f,Dark); m.Post(3.0f,.734f*i,-.8f,1.36f,.1f,Dark); }
             m.offset=P(0,0,0);
         }
 
@@ -385,7 +402,7 @@ namespace DryCreek
             var m = new Model();
             m.Post(0,0,.01f,.64f,.88f,0x947362,12);
             m.Post(0,0,.64f,.14f,.94f,0xc49e78,12);
-            m.Post(0,0,.78f,.01f,.68f,fixedUp?0x308b9a:Dark,12);
+            m.Post(0,0,.78f,.01f,.68f,fixedUp?Model.Still:Dark,12);
             for(int i=-1;i<=1;i+=2)
             {
                 m.Box(i*.74f,1.11f,0,.125f,fixedUp?1.78f:1,.15f,Wood);

@@ -14,7 +14,7 @@ namespace DryCreek
             var s=Country.Sites[Country.Spring]; foreach(var p in Country.Pools) { float dx=x-s.x-p.x,dz=z-s.z-p.z; if(dx*dx+dz*dz<p.r*p.r*.9f) return Water.Falls; }
             return Water.None;
         }
-        public static float Level(Water w) { var s=Country.Sites[Country.Spring]; return w==Water.Pond?.036f:w==Water.Falls?Country.Ground(s.x,s.z-5)-.17f:-.19f; }
+        public static float Level(Water w) { return w==Water.Pond?RanchLand.PondTop:w==Water.Falls?Country.SpringTop:Country.CreekTop; }
         // Fish feed in the cool of the day and while it rains. Water that has given up a lot of fish goes quiet.
         public static float Wait(Random r,float minutes,bool rain,int today)
         {

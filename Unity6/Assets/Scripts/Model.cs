@@ -9,7 +9,9 @@ namespace DryCreek
     public class Model
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
-        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Leaf=200;
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Wet=248, Leaf=200;
+        // Paint anything this colour and it is drawn as standing water.
+        public const int Still=0x2f6f74;
         public readonly List<V> points = new();
         // Matches points. A zero normal is worked out from the face.
         public readonly List<V> normals = new();
@@ -57,7 +59,7 @@ namespace DryCreek
             points.Add(a+offset); points.Add(b+offset); points.Add(c+offset);
             normals.Add(na); normals.Add(nb); normals.Add(nc);
             colors.Add(rgb);
-            surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):Lit(rgb)?Glow:kind);
+            surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):rgb==Still?Wet:Lit(rgb)?Glow:kind);
             part.Add(shape);
         }
         void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,dirt?Dirt:round?Soft:rocky?Rocky:Crafted);
