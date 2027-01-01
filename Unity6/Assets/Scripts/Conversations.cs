@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DryCreek
 {
-    public enum Ask { Life,News,Work,Places,Wares,Trains,Doctor,Deliver,Take,Decline,Mark,MarkShop,Back,Leave }
+    public enum Ask { Life,News,Work,Places,Wares,Trains,Doctor,Deliver,Take,Decline,Mark,MarkShop,Back,Leave,Bounty }
 
     // One thing you can say back.
     public sealed class Reply
@@ -46,7 +46,7 @@ namespace DryCreek
     public static class Conversations
     {
         public const int Gus=33, Count=34, Longest=236, Widest=44, Most=4;
-        const int Ada=0,Wes=1,Amos=4,Elias=5,Ruth=6,Clara=7,Lottie=10,Doc=12,Walter=19,Mei=21,Hattie=22,Biscuit=32,Percival=30;
+        const int Ada=0,Wes=1,Amos=4,Elias=5,Ruth=6,Clara=7,Lottie=10,Doc=12,Josiah=8,Walter=19,Mei=21,Hattie=22,Biscuit=32,Percival=30;
         public static string Name(int who) => who==Gus?"Gus":Townsfolk.All[who].name;
         public static string Job(int who) => who==Gus?"Prospector":Townsfolk.All[who].job;
 
@@ -333,7 +333,8 @@ namespace DryCreek
             "The old mission's north of the road. Folks used to bury their savings there, back when there were bandits.",
             "Boot Hill's just north of the road before town. Go by daylight.",
             "The stage went over on the bend west of town. They never did find the strongbox.",
-            "Silver Flats is north of the road, short of Halfway Station. The silver quit and so did everybody. Look in the cupboards."};
+            "Silver Flats is north of the road, short of Halfway Station. The silver quit and so did everybody. Look in the cupboards.",
+            "There's a gang in the rocks east of the tracks, south of the road. The sheriff pays for them. Bring plenty of rounds."};
 
         static readonly string[] another={"That's a story for another day. Ask me tomorrow.","Now, I hardly know you. Come by again and I'll tell you the rest.","I've gone on long enough. Another day.","Let me think on how to tell the rest of it. Tomorrow, maybe."};
 
@@ -468,6 +469,7 @@ namespace DryCreek
             if(brought) { var o=s.Offer(row); list.Add(new(Ask.Deliver,o.who==who?"I've brought what you asked for.":"I've a delivery here for "+o.Customer+".",row)); }
             if(Shop(who).HasValue || who==Percival) list.Add(new(Ask.Wares,Wares(who)));
             else if(who==Walter) list.Add(new(Ask.Trains,"When is the next train?"));
+            else if(who==Josiah && s.bounty>0) list.Add(new(Ask.Bounty,"I've come about the bounty."));
             else if(who==Doc && s.health<10) list.Add(new(Ask.Doctor,"Can you patch me up?    $"+s.DoctorBill));
             int heard=s.Heard(who);
             list.Add(new(Ask.Life,heard==0?All[who].ask:heard==1?"Tell me more about that.":heard==2?"Is there more to it?":"Tell me that story again."));

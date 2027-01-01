@@ -24,7 +24,7 @@ namespace DryCreek
         }
 
         // The order is part of the save format. Append new places at the end.
-        public const int Arch=0,Bridge=1,Homestead=2,Station=3,Camp=4,Mine=5,Lookout=6,Spring=7,Mission=8,BootHill=9,Coach=10,Flats=11;
+        public const int Arch=0,Bridge=1,Homestead=2,Station=3,Camp=4,Mine=5,Lookout=6,Spring=7,Mission=8,BootHill=9,Coach=10,Flats=11,Roost=12;
         static readonly Func<float,float> road=Road,creek=CreekLine;
         static readonly float crossing=Crossing();
         public static readonly Site[] Sites={
@@ -32,19 +32,19 @@ namespace DryCreek
             new("Halfway Station",320,Road(320)+8,11,7), new("Prospector's Camp",304,CreekLine(304)+9.5f,11,6.5f), new("Lucky Strike Mine",370,-152,12,6),
             new("Lookout Hill",480,-68,9,3.5f), new("Hot Spring",356,144,12,8), new("Old Mission",236,148,14,8.5f),
             new("Boot Hill",508,156,12,8), new("Wrecked Stage",428,72,10,5),
-            new("Silver Flats",292,58,17,13)};
+            new("Silver Flats",292,58,17,13), new("Rattler Roost",742,-50,17,13)};
 
         // Side paths, as x, z pairs.
         public static readonly float[][] Trails={
             new[]{90,Road(90),113,-20,115,-46,110,-62,119,-71.4f}, new float[]{0,RanchLand.South,10,-86,37,-102,68,-99,96,-90,117,-77}, new[]{98,Road(98),108,14,113,34,125,53,137.4f,84},
             new[]{262,Road(262),252,60,247,82,237,102,240,122,236,139}, new[]{334,Road(334),339,48,346,72,340,95,346,118,352,136}, new[]{280,Road(280),293,-18,286,-46,297,-72,302,CreekLine(304)+16},
             new[]{304,CreekLine(304)+8.5f,313,-116,327,-122,343,-134,366,-151}, new[]{444,Road(444),462,-6,468,-34,480,-60}, new[]{486,Road(486),483,84,496,108,491,128,506,145},
-            new[]{412,Road(412),425,44,428,64}, new[]{286,Road(286),289,28,292,43,292,57},
+            new[]{412,Road(412),425,44,428,64}, new[]{286,Road(286),289,28,292,43,292,57}, new[]{728,Road(728),733,24,741,2,739,-20,742.4f,-36},
             // Two that only join one place to another, for anybody in no hurry.
             new float[]{240,156,263,147,293,144,322,150,346,152}, new float[]{430,79,447,103,468,116,482,137,502,149}};
 
         // Ground kept free of rock towers for places still to come: x, z, radius.
-        public static readonly (float x,float z,float r)[] Reserved={(-62,160,28),(-74,52,28),(-20,-116,28),(178,142,28),(430,-38,28),(616,-80,26),(742,-50,28)};
+        public static readonly (float x,float z,float r)[] Reserved={(-62,160,28),(-74,52,28),(-20,-116,28),(178,142,28),(430,-38,28),(616,-80,26)};
 
         // Red rock with names of its own on the way to town, by hand, and then everything farther off. x, z, radius, height.
         public static readonly (float x,float z,float r,float h)[] Buttes=Raise(new (float x,float z,float r,float h)[]{

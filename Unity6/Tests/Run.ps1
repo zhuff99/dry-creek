@@ -11,6 +11,7 @@ $models = 'Model','FarmModels','Frontier','RanchState','Inventory','Rooms','Main
 $models += "$project/Assets/Scripts/Weather.cs"
 $models += "$project/Assets/Scripts/Loot.cs"
 $models += "$project/Assets/Scripts/Ghost.cs"
+$models += "$project/Assets/Scripts/Gang.cs"
 $models += "$project/Assets/Scripts/Meals.cs"
 $models += "$project/Assets/Scripts/Cooking.cs"
 $models += "$project/Assets/Scripts/KitchenModels.cs"

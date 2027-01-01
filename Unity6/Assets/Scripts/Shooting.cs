@@ -123,12 +123,13 @@ namespace DryCreek
             int hit=Target(from,line,reach,out float at,out bool head);
             if(hit>=0) reach=at;
             view.Shoot(from+line*reach,hit>=0?hit>=6 && hit<9?4:5:reach<gun.reach-.01f?(int)stuff:-1);
-            Spook(); view.Startle(pos);
+            Spook(); view.Startle(pos); lastLine=line; if(gang!=null && (pos-Camp_((0,0))).sqrMagnitude<80*80) Provoke();
             if(hit>=0 && hit<Gentle) Wound(hit,head?2:1,head);
         }
 
         void Wound(int hit,int harm,bool head)
         {
+            if(hit>=Outlaws) { HurtBandit(hit-Outlaws,harm,head); return; }
             if(hit<3) anger[hit]=6;
             Play("Hit7");
             bool game=hit>=Wild;
@@ -200,6 +201,11 @@ namespace DryCreek
                 if(!view.GameAlive(i) || !Near(body)) continue;
                 Try(Wild+i,body,new(0,.80f,-.42f),new(0,.84f,.46f),.24f); Try(Wild+i,body,new(0,.3f,-.34f),new(0,.3f,.34f),.10f);
                 Try(Wild+i,body,new(0,1.0f,-.52f),new(0,1.29f,-.92f),.13f,true);
+            }
+            if(gang!=null) for(int i=0;i<gang.Length;i++)
+            {
+                if(!state.Stands(i) || !view.BanditUp(i)) continue; var (feet,hip,neck,skull)=view.BanditBody(i);
+                Try(Outlaws+i,view.World,hip,neck,.19f); Try(Outlaws+i,view.World,feet,hip,.13f); Try(Outlaws+i,view.World,skull,skull+Vector3.up*.06f,.12f,true);
             }
             if(!riding && Near(view.HorseBody)) { Try(Gentle,view.HorseBody,new(0,1.0f,-.75f),new(0,1.0f,.75f),.38f); Try(Gentle,view.HorseBody,new(0,1.3f,-.8f),new(0,1.7f,-1.2f),.25f); }
             if(Near(view.Gus)) Try(Gentle+1,view.Gus,new(0,.2f,0),new(0,1.5f,0),.32f);

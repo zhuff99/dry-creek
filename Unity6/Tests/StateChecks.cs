@@ -257,6 +257,14 @@ static class StateChecks
             bool alone=true; foreach(var b in Landmarks.Solids(c.site)) if((b.x!=c.x || b.z!=c.z) && b.Hit(c.x,c.z)) alone=false;
             if(!ids.Add(c.id) || Cache.Of(c.id)!=c || !reach || !alone) Check(false,"Something in the way of "+c.name+" at "+s.name+(reach?"":", out of reach"));
         }
+        // Every man has a way round from his post to each place he shoots from, and between them.
+        for(int i=0;i<Gang.Size;i++)
+        {
+            var man=Gang.Men[i]; var way=new List<(float x,float z)>(man.cover); if(man.act!="sit") way.Add((man.x,man.z)); if(i==Gang.Watch) way.Add(Gang.Far); var den=Country.Sites[Country.Roost];
+            foreach(var a in way) { if(Country.Blocked(den.x+a.x,den.z+a.z)) Check(false,"Bandit "+i+" stands in something at "+a); foreach(var b in way) { var path=Gang.Route(a,b); if(path==null || path.Count>6) Check(false,"Bandit "+i+" from "+a+" to "+b); } }
+        }
+        var law=new RanchState{day=9}; law.cash=0; for(int i=0;i<Gang.Size;i++) if(law.Downed(i)!=(i==Gang.Size-1) || law.Downed(i)) Check(false,"Bandit "+i+" down once");
+        Check(law.GangGone && law.bounty==Gang.Each*Gang.Size+Gang.Whole && law.CollectBounty()==150 && law.cash==150 && law.bounty==0 && !law.GangBack(),"The sheriff pays a bounty"); law.day+=Gang.Back; Check(law.GangBack() && law.Stands(0) && !law.GangGone,"Another gang moves in");
         foreach(Hoard h in Enum.GetValues(typeof(Hoard))) for(int i=0;i<200;i++)
         {
             var goods=RanchState.Fill(h,i); int n=0; bool sound=goods.Length==RanchState.LootSlots;

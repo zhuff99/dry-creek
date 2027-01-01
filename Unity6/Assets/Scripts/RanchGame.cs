@@ -412,7 +412,7 @@ namespace DryCreek
                 Wildlife(dt);
             }
             if(shopping && LeftCounter || loot!=null && (pos-lootAt).sqrMagnitude>7.5f || storing && ((pos-storagePoint).sqrMagnitude>6.25f || place==Place.Ranch && storageAnchor?.piece!=Piece.Shed)) ClosePanels();
-            Parcels(); HorseTick(dt); Unpack(dt); Treasure();
+            Parcels(); HorseTick(dt); Unpack(dt); Treasure(); Gangs(dt);
             view.Draw(state,pos,face,(pos-before).sqrMagnitude>.000001f,aiming,dt,running:sprinting);
             Mirror();
         }

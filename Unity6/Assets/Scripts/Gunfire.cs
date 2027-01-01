@@ -25,8 +25,10 @@ namespace DryCreek
             streakFrom=muzzle.position; streakTo=end; streakAge=0;
             // Impulse in degrees per second. Holding breath steadies the kick.
             punchTo+=braced?46:75; sidewaysTo+=Random.Range(-17f,17f)*(braced?.6f:1);
-            if(kick<0) return;
-            Vector3 back=(streakFrom-end).normalized;
+            if(kick>=0) Kick(end,(streakFrom-end).normalized,kick);
+        }
+        void Kick(Vector3 end,Vector3 back,int kick)
+        {
             for(int n=0;n<4;n++)
             {
                 int i=nextImpact++%4+kick*4;

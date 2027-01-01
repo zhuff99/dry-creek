@@ -101,6 +101,7 @@ namespace DryCreek
                     else Answer("Money first is a poor way to run a practice, but I do have to eat. Come back when you've got it.","Costs $"+bill+"    /    You have $"+state.cash);
                     break;
                 }
+                case Ask.Bounty: { bool all=state.GangGone; int pay=state.CollectBounty(); Play("Coin2"); Answer(all?"All five? Then the stage runs on time this month. Sign here. And thank you.":"That's some of them. The rest will be sore about it. Here's what I can pay.","+ $"+pay); break; }
                 case Ask.Wares: ShowWares(); break;
                 case Ask.Leave: ClosePanels(); break;
                 default: Answer("Anything else?"); break;

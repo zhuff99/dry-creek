@@ -7,7 +7,7 @@ namespace DryCreek
 {
     // A real person's body, moved by recordings of real people. The game still decides where the rancher is and where the
     // hands need to be. This plays the walk or run that suits the speed, then bends the arms and legs onto their marks.
-    sealed class Human : IDisposable
+    sealed partial class Human : IDisposable
     {
         public readonly Transform root,hips,head,chest;
         public readonly Transform[] foot=new Transform[2],hand=new Transform[2],shoulder=new Transform[2];
