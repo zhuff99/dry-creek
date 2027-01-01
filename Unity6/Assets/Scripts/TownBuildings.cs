@@ -29,7 +29,7 @@ namespace DryCreek
                 default: Shop(m,lit,l); break;
             }
             if(flue!=default) Flues[index]=Spin(flue,l.turn)+P(l.x,0,l.z);
-            m.Turn(0,l.turn,l.x,l.z); lit.Turn(0,l.turn,l.x,l.z);
+            m.Turn(0,l.turn,l.x,l.z,0); lit.Turn(0,l.turn,l.x,l.z);
             return (m,lit);
         }
         const float Foot=.16f;
@@ -365,14 +365,17 @@ namespace DryCreek
 
         static void Barrel(Model m,float x,float z,float high=.86f,int color=0x7d5638,float foot=0)
         {
+            if(Kits.Real) { bool wide=color!=0x7d5638; m.Set(wide?Kit.Cask:Kit.Barrel,x,foot,z,x*97+z*41,high/.9f); return; }
             m.Post(x,z,foot,high/2,.29f,color,12,1.16f); m.Post(x,z,foot+high/2,high/2,.336f,color,12,.862f); foreach(float t in new[]{.12f,.36f,.64f,.88f}) m.Post(x,z,foot+high*t-.02f,.045f,.30f+.045f*(1-Math.Abs(t-.5f)*2),Iron,12); m.Post(x,z,foot+high-.02f,.03f,.26f,Mix(color,Ink,.3f),12);
         }
         static void Crate(Model m,float x,float z,float s,float foot=0,float turn=0)
         {
+            if(Kits.Real) { m.Set(Kit.Tray,x,foot,z,turn,s/.58f); return; }
             m.Box(x,foot+s/2,z,s*.94f,s*.96f,s*.94f,Mix(Pale,Ink,.35f),0,turn); for(int i=0;i<4;i++) m.Box(x,foot+s*(.13f+i*.247f),z,s,s*.21f,s,Mix(Pale,i%2==0?Raw:Old,.35f),0,turn);
         }
         static void Privy(Model m,float x,float z,int color)
         {
+            if(Kits.Real) { m.Set(Kit.Outhouse,x,0,z); return; }
             m.Box(x,1.1f,z,1.12f,2.2f,1.12f,Mix(color,Ink,.35f)); foreach(int side in new[]{0,1}) Batten(m,side,z+(side==0?-1:1)*.57f,.02f,2.2f,Flat(x-.57f,x+.57f),color); foreach(int side in new[]{2,3}) Batten(m,side,x+(side==2?-1:1)*.57f,.02f,2.2f,Flat(z-.57f,z+.57f),color);
             Trim(m,0,z-.57f,x,1.02f,.72f,1.85f,.03f,.08f,Mix(color,0xffffff,.1f)); m.Post(x,z-.655f,1.6f,.02f,.01f,Ink); Trim(m,0,z-.57f,x,1.6f,.2f,.2f,.075f,.09f,Ink,45);
             Shingles(m,P(x-.72f,2.15f,z+.72f),P(x+.72f,2.15f,z+.72f),P(x+.72f,2.55f,z-.72f),P(x-.72f,2.55f,z-.72f),Shake);
@@ -380,6 +383,7 @@ namespace DryCreek
         static void Woodpile(Model m,float x,float z,float w) { int n=(int)(w/.2f); for(int row=0;row<4;row++) for(int i=0;i<n-row%2;i++) { float u=x-w/2+.1f+(i+row%2*.5f)*.2f,y=.1f+row*.17f; m.Rod(P(u,y,z-.24f),P(u,y,z+.24f),.1f,.095f,Worn(m,0x8a6a48,.3f),7); m.Rod(P(u,y,z-.245f),P(u,y,z-.25f),.075f,.075f,0xcaa878,7); } }
         public static void Chair(Model m,float x,float z,float foot,int color)
         {
+            if(Kits.Real) { m.Set(Kit.Chair,x,foot,z,0,1,Mix(color,0x2e1a10,.45f)); return; }
             m.Box(x,foot+.44f,z,.5f,.06f,.48f,color); foreach(int s in new[]{-1,1}) { m.Box(x+s*.22f,foot+.23f,z-.2f,.05f,.46f,.05f,color); m.Box(x+s*.22f,foot+.56f,z+.22f,.05f,1.12f,.05f,color); } for(int i=0;i<3;i++) m.Box(x,foot+.68f+i*.17f,z+.22f,.44f,.08f,.03f,color);
         }
     }

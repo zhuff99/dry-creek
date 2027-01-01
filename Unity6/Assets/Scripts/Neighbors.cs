@@ -6,14 +6,14 @@ namespace DryCreek
     // out where busy hands go, unseen. These bodies walk, talk and sit the way people were recorded doing it.
     public sealed partial class RanchView
     {
-        readonly ResourceRequest[] coming=new ResourceRequest[Townsfolk.All.Length];
+        readonly ResourceRequest[] coming=new ResourceRequest[Passersby.Everyone.Length];
         // Pictures and shapes are fetched in the background, long before anybody is close enough to see.
-        void SendForFolk() { for(int i=0;i<coming.Length;i++) if(!Townsfolk.All[i].dog) coming[i]=Resources.LoadAsync<Performer>("People/Folk/"+Townsfolk.All[i].name); }
+        void SendForFolk() { for(int i=0;i<coming.Length;i++) { var p=Passersby.Everyone[i]; if(!p.dog) coming[i]=Resources.LoadAsync<Performer>("People/Folk/"+(p.body??p.name)); } }
 
         void Embody(Folk f,int i)
         {
-            var p=Townsfolk.All[i]; f.old=f.root.GetComponentsInChildren<Renderer>(true);
-            f.person=Human.Create(coming[i]?.asset as Performer,f.root,(p.child?.90f:Stature)/Grown(p)); if(f.person==null) return;
+            var p=Passersby.Everyone[i]; f.old=f.root.GetComponentsInChildren<Renderer>(true);
+            f.person=Human.Create(coming[i]?.asset as Performer,f.root,(p.child?.90f:Stature)/Grown(p)); if(f.person==null) return; if(p.body!=null) f.person.Tint(p.tint);
             Swap(f,human==null || human.Shown);
         }
         bool Lifelike => human==null || human.Shown;
@@ -22,7 +22,7 @@ namespace DryCreek
         // Some come with a cap of their own.
         static bool OwnHat(Folk f) => f.root.name is "Walter Pike" or "Elias Boone";
         // There is no hair under this one.
-        bool NeverBareheaded(Folk f) => Lifelike && !f.asleep && f.root.name=="Tobias Reed";
+        bool NeverBareheaded(Folk f) => Lifelike && !f.asleep && f.root.name is "Tobias Reed" or "Miner";
         static void Swap(Folk f,bool real)
         {
             f.person.Shown=real; foreach(var r in f.old) if(r && r.transform!=f.hat) r.forceRenderingOff=real;
@@ -44,6 +44,7 @@ namespace DryCreek
             string act=walking?null:bed?"idle":sits?(n.act is Act.Sit?"sit":"table"):saying?(f.talks%3==0?"talk1":f.talks%3==1?"talk2":"talk3"):listening?"listen":n.act switch
             {
                 Act.Work=>i%2==0 || !f.person.Gentle?"work":"busy",Act.Read=>"read",Act.Drink=>"drink",Act.Play=>Mathf.Repeat(f.clock,7)<2.6f?"wave":"look",
+                Act.Chat=>Mathf.Repeat(Time.time*.14f+(Passersby.Everyone[i].with>=0?.5f:0)+i*.37f*(Passersby.Everyone[i].with>=0?0:1),1)<.5f?i%3==0?"talk1":i%3==1?"talk2":"talk3":"listen",
                 Act.Stand=>Mathf.Repeat(f.clock+i*2.3f,17)<4.4f?"look":"idle",_=>"idle"
             };
             h.Undress(bed); h.Do(act,Mathf.Repeat(i*3.7f+f.talks*5.3f,11)); h.Travel(dt>0 && walking?Mathf.Min(covered/dt,2.6f):0,covered,reset?0:dt);

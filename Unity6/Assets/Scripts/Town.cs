@@ -152,6 +152,7 @@ namespace DryCreek
             list.Add(new(WellX,WellZ,1.21f,1.21f)); list.Add(new(TankX,TankZ,1.9f,1.9f,7));
             Box(HorseModels.LiveryX,HorseModels.LiveryZ,3.98f,2.62f,3.4f);
             foreach(var p in TownBuild.Props) if(p.w>0) Box(p.x,p.z,p.w,p.d);
+            foreach(var p in TownBuild.Dressing) if(p.w>0) Box(p.x,p.z,p.w,p.d,p.kit is Kit.Stall or Kit.Wagon or Kit.Coach or Kit.Tent or Kit.Outhouse?2.4f:1);
             foreach(int s in new[]{-1,1}) list.Add(new(Gate,s*6.3f,.35f));
             for(float z=FirstPole;z<LastPole;z+=22) list.Add(new(Rail+4.4f,z,.22f));
             return list;

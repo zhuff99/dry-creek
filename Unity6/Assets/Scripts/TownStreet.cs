@@ -19,6 +19,37 @@ namespace DryCreek
             (Prop.Garden,-38.1f,43.6f,0,0,0),(Prop.Garden,57.5f,41.4f,0,0,0),(Prop.Garden,-17.9f,41.9f,0,0,0),(Prop.Garden,-25.6f,-43.5f,0,0,0),(Prop.Garden,-55.6f,-42.6f,0,0,0),(Prop.Garden,40.8f,-42.6f,0,0,0),(Prop.Garden,110.6f,12.6f,0,0,0),
             (Prop.Coop,-8.9f,42.9f,0,.9f,.7f),(Prop.Coop,26,-43.6f,0,.9f,.7f),(Prop.Swing,33.6f,43.9f,0,1.6f,.5f),(Prop.Stocks,16.4f,38.6f,0,1.1f,.35f)};
 
+        // Single things left about: what, where, which way round, how big, and half the ground it blocks. Zero can be stepped over.
+        public static readonly (Kit kit,float x,float z,float turn,float size,float w,float d)[] Dressing={
+            // On the boardwalks.
+            (Kit.Rocker,-61.9f,9.3f,180,1,.35f,.4f),(Kit.Barrel,-70,9.45f,0,1,.38f,.35f),(Kit.Seat,-55.2f,9.55f,0,1,.75f,.3f),(Kit.Basket,-40.0f,9.5f,20,.7f,0,0),(Kit.Churn,-32.0f,9.5f,0,.9f,.2f,.2f),(Kit.Grindstone,-33.4f,9.5f,0,.9f,.5f,.25f),(Kit.Stool,-23.4f,9.4f,0,.75f,.25f,.25f),
+            (Kit.Cask,-12.6f,9.45f,40,1,.34f,.34f),(Kit.Rocker,-.9f,9.3f,165,1,.35f,.4f),(Kit.Lantern,-12.6f,9.45f,20,1.1f,0,0),(Kit.Trunk,20.4f,9.5f,0,.7f,.5f,.3f),(Kit.Rocker,25.1f,9.3f,190,1,.35f,.4f),(Kit.Ladder,43.6f,9.45f,90,.8f,.4f,.35f),(Kit.Bucket,36.0f,9.5f,0,1,0,0),(Kit.Anvil,53.6f,8.9f,70,.95f,.36f,.36f),(Kit.Bucket,54.4f,9.3f,120,1,0,0),(Kit.Cask,62.5f,8.6f,0,1,.34f,.34f),
+            (Kit.Rocker,-64.9f,-9.3f,0,1,.35f,.4f),(Kit.Crate,-38.2f,-9.55f,90,.8f,.5f,.25f),(Kit.Boxes,-43.4f,-10.9f,10,.9f,.8f,.75f),(Kit.Basket,-3.5f,-9.7f,0,.6f,0,0),(Kit.Cask,-1.9f,-9.45f,0,1,.34f,.34f),(Kit.Bale,69.3f,-9.1f,80,1,.33f,.5f),(Kit.Bale,69.3f,-9.1f,86,.96f,0,0),(Kit.Rocker,50.0f,-9.3f,10,1,.35f,.4f),
+            // Alleys between the buildings.
+            (Kit.Boxes,-28.7f,11.6f,70,1,.85f,.9f),(Kit.Barrel,-27.1f,10.6f,0,1,.4f,.4f),(Kit.Cask,-26.8f,11.5f,60,1,.36f,.36f),(Kit.Handcart,-15.6f,12.2f,80,1,.65f,1.3f),(Kit.Outhouse,-44.0f,21.5f,10,1,.6f,.95f),(Kit.Barrel,46.4f,10.8f,0,1,.4f,.4f),(Kit.Boxes,47.9f,12.3f,20,.95f,.85f,.8f),(Kit.Ladder,45.6f,12.6f,10,1,.9f,.5f),
+            (Kit.Barrel,-28.3f,-10.9f,0,1,.4f,.4f),(Kit.Cask,-29.1f,-11.4f,0,1,.36f,.36f),(Kit.Tray,-28.4f,-12.0f,24,1.1f,.35f,.3f),(Kit.Haycart,-56.9f,-13.2f,4,.8f,.9f,2.4f),(Kit.Skull,16.3f,-7.9f,40,1,0,0),(Kit.Pump,13.4f,-18.2f,200,1,.35f,.3f),(Kit.Bucket,13.3f,-17.4f,0,1,0,0),(Kit.Bale,31.6f,-20.4f,0,1,.52f,.32f),(Kit.Bale,31.7f,-20.35f,7,1,0,0),(Kit.Bale,30.7f,-21.2f,80,1,.33f,.52f),
+            // The market, past the forge.
+            (Kit.Stall,70.2f,10.6f,0,1,1.6f,.85f),(Kit.Stall,77.5f,10.8f,-3,1,1.6f,.85f),(Kit.Fruit,67.7f,9.7f,15,1,.28f,.28f),(Kit.Fruit,67.8f,10.35f,-8,1,.28f,.28f),(Kit.Sack,73.6f,10.9f,30,.8f,.6f,.6f),(Kit.Barrel,74.9f,10.2f,0,1,.4f,.4f),(Kit.Basket,75.0f,9.3f,0,.8f,0,0),(Kit.Handcart,81.6f,11.6f,190,1,1.3f,.65f),(Kit.Crate,79.6f,9.6f,95,.9f,.5f,.26f),(Kit.Boxes,67.2f,12.9f,8,.95f,.85f,.8f),(Kit.Bale,80.8f,9.4f,12,1,.52f,.32f),
+            // Homesteaders camped where the wagons turn round.
+            (Kit.Wagon,80.2f,-16.2f,-14,1,2.3f,1.1f),(Kit.Campfire,79.8f,-11.9f,20,.9f,.75f,.6f),(Kit.Tent,86.0f,-16.4f,8,1,1.5f,2.6f),(Kit.Trunk,76.4f,-13.9f,15,.7f,.5f,.35f),(Kit.Stool,77.3f,-11.2f,0,.7f,0,0),(Kit.Bedroll,82.9f,-13.2f,70,.95f,0,0),(Kit.Barrel,77.2f,-17.6f,0,.9f,.36f,.36f),(Kit.Bucket,81.2f,-12.9f,50,1,0,0),
+            // The depot yard.
+            (Kit.Trunk,91.0f,11.1f,90,.7f,.33f,.5f),(Kit.Boxes,86.3f,27.0f,0,1,.9f,.85f),(Kit.Sack,85.9f,25.0f,10,.9f,.7f,.7f),(Kit.Coach,78.8f,24.6f,76,1,1.3f,2.1f)};
+        // Five sacks of something, thrown down the way a tired man throws them.
+        public static void Pile(Model m,float x,float y,float z,float turn,float size)
+        {
+            float a=turn*.0174533f,c=(float)Math.Cos(a),s=(float)Math.Sin(a); foreach(var (u,v,w,r) in new[]{(-.27f,0f,0f,84f),(.05f,0f,.06f,97f),(.36f,0f,-.03f,88f),(-.10f,.17f,.02f,91f),(.20f,.18f,.05f,80f)}) m.Set(Kit.Sack,x+(u*c+w*s)*size,y+v*size,z+(w*c-u*s)*size,turn+r,size);
+        }
+        static void Strew(Model m,bool north)
+        {
+            if(!Kits.Real) return;
+            foreach(var p in Dressing)
+            {
+                if(p.z>0!=north) continue; float foot=0; foreach(var k in Town.Decks) if(p.x>k.x0 && p.x<k.x1 && p.z>k.z0 && p.z<k.z1) foot=k.h; if(p.x>Town.PlatformWest && p.x<Town.PlatformEast && p.z>5) foot=Town.PlatformHeight;
+                // A bale on a bale, and a lamp on a cask.
+                if(p.w==0) foreach(var q in Dressing) if(q.w>0 && Math.Abs(q.x-p.x)<.12f && Math.Abs(q.z-p.z)<.12f) foot+=q.kit==Kit.Bale?.37f:.90f; if(p.kit==Kit.Sack) Pile(m,p.x,foot,p.z,p.turn,p.size); else m.Set(p.kit,p.x,foot,p.z,p.turn,p.size);
+            }
+        }
+
         // The parts share nothing, so they can be made side by side. The last ones are the railroad.
         public const int StreetParts=6;
         public static Model Street(int part)
@@ -28,8 +59,8 @@ namespace DryCreek
             {
                 case 0: Walks(m,true); break;
                 case 1: Walks(m,false); break;
-                case 2: for(int i=0;i<Props.Length;i++) if(Props[i].z<0) Place(m,i); HorseModels.Livery(m); break;
-                case 3: for(int i=0;i<Props.Length;i++) if(Props[i].z>=0) Place(m,i); Arch(m); break;
+                case 2: for(int i=0;i<Props.Length;i++) if(Props[i].z<0) Place(m,i); Strew(m,false); HorseModels.Livery(m); break;
+                case 3: for(int i=0;i<Props.Length;i++) if(Props[i].z>=0) Place(m,i); Strew(m,true); Arch(m); break;
                 case 4: Track(m); break;
                 case 5: Platform(m); break;
             }
@@ -93,9 +124,15 @@ namespace DryCreek
 
         static void Place(Model m,int index)
         {
-            var p=Props[index]; int first=m.points.Count; float foot=0; foreach(var k in Town.Decks) if(p.x>k.x0 && p.x<k.x1 && p.z>k.z0 && p.z<k.z1) foot=k.h; if(p.x>Town.PlatformWest && p.x<Town.PlatformEast && p.z>5) foot=Town.PlatformHeight;
+            var p=Props[index]; int first=m.points.Count,stood=m.Stood; float foot=0; foreach(var k in Town.Decks) if(p.x>k.x0 && p.x<k.x1 && p.z>k.z0 && p.z<k.z1) foot=k.h; if(p.x>Town.PlatformWest && p.x<Town.PlatformEast && p.z>5) foot=Town.PlatformHeight;
             switch(p.kind)
             {
+                case Prop.Crates when Kits.Real: m.Set(Kit.Box,0,foot,0,4,.95f); m.Set(Kit.Tray,-.2f,foot+.475f,0,-14,.85f); m.Set(Kit.Fruit,.32f,foot+.47f,.02f,11,.72f); break;
+                case Prop.Buggy when Kits.Real: m.Set(Kit.Handcart,0,0,0,0,1.1f); Pile(m,-.1f,.72f,0,20,.8f); break;
+                case Prop.Freight when Kits.Real: m.Set(Kit.Haycart,0,0,0,90,.80f); m.Set(Kit.Barrel,-.9f,.62f,.12f,30,.85f); m.Set(Kit.Cask,-.2f,.62f,-.15f,80,.85f); m.Set(Kit.Box,.9f,.62f,0,84,.8f); break;
+                case Prop.Sacks when Kits.Real: Pile(m,-.2f,foot,0,10,1); m.Set(Kit.Sack,.62f,foot,.05f,70); break;
+                case Prop.Luggage when Kits.Real: m.Set(Kit.Trunk,-.3f,foot,0,6,.66f); m.Set(Kit.Trunk,-.26f,foot+.45f,0,-11,.5f); m.Set(Kit.Crate,.55f,foot,.05f,8,.7f); m.Set(Kit.Basket,.56f,foot+.34f,0,70,.6f); break;
+                case Prop.Hay when Kits.Real: for(int i=0;i<7;i++) m.Set(Kit.Bale,i<4?(i%2-.5f)*1.08f:i<6?(i-4.5f)*1.0f:.05f,i<4?0:i<6?.37f:.74f,i<4?(i/2-.5f)*.66f:.04f,i*7%5*2-4+(i%3==0?180:0)); break;
                 case Prop.Barrels: Barrel(m,-.38f,0,.86f,0x7d5638,foot); Barrel(m,.34f,.06f,.8f,0x8b6646,foot); break;
                 case Prop.Crates: Crate(m,-.22f,0,.72f,foot,6); Crate(m,.42f,.12f,.5f,foot,-12); Crate(m,-.2f,.04f,.46f,foot+.72f,20); break;
                 case Prop.Bench: m.Box(0,foot+.45f,0,1.6f,.07f,.42f,Pale); m.Box(0,foot+.78f,.21f,1.6f,.24f,.05f,Pale); foreach(int s in new[]{-1,1}) { m.Box(s*.68f,foot+.22f,0,.08f,.44f,.38f,Raw); m.Box(s*.68f,foot+.65f,.21f,.07f,.5f,.06f,Raw); } break;
@@ -126,7 +163,7 @@ namespace DryCreek
                 case Prop.Swing: foreach(int s in new[]{-1,1}) { m.Rod(P(s*1.5f,0,-.5f),P(s*1.3f,2.5f,0),.07f,.06f,Raw,8); m.Rod(P(s*1.5f,0,.5f),P(s*1.3f,2.5f,0),.07f,.06f,Raw,8); m.Rod(P(s*.62f-.2f,.5f,0),P(s*.62f-.2f,2.48f,0),.012f,.012f,0xc9b083,4); m.Rod(P(s*.62f+.2f,.5f,0),P(s*.62f+.2f,2.48f,0),.012f,.012f,0xc9b083,4); m.Box(s*.62f,.5f,0,.52f,.05f,.24f,Pale); } m.Rod(P(-1.45f,2.48f,0),P(1.45f,2.48f,0),.065f,.065f,Raw,8); break;
                 case Prop.Notice: foreach(int s in new[]{-1,1}) m.Post(s*.42f,0,foot,1.75f,.05f,Raw,8); m.Box(0,foot+1.32f,0,1.0f,.85f,.07f,Pale); m.Box(0,foot+1.79f,-.03f,1.15f,.07f,.22f,Raw); foreach(int s in new[]{-1,1}) { m.Box(s*.23f,foot+1.33f,-.045f,.36f,.56f,.02f,0xe6d9b6); m.Box(s*.23f,foot+1.38f,-.058f,.2f,.22f,.015f,0x8d7a60); m.Box(s*.23f,foot+1.56f,-.058f,.28f,.055f,.015f,Ink); m.Box(s*.23f,foot+1.15f,-.058f,.26f,.05f,.015f,0x8c3228); } break;
             }
-            m.Turn(first,p.turn,p.x,p.z);
+            m.Turn(first,p.turn,p.x,p.z,stood);
         }
 
         // Rails on ties and stone, clear across the map, with a trestle at the creek.

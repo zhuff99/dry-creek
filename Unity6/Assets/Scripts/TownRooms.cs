@@ -36,7 +36,7 @@ namespace DryCreek
         static void Seat(Room r,float x,float z,int heading,int color=Pine2)
         {
             // Nobody pushes a chair in quite straight.
-            var m=r.model; int first=m.points.Count; TownBuild.Chair(m,0,0,0,color); float a=(heading-180+m.Rand(-7,7))*.0174533f,c=(float)Math.Cos(a),s=(float)Math.Sin(a);
+            var m=r.model; int first=m.points.Count; float askew=heading-180+m.Rand(-7,7); if(Kits.Real) m.Set(Kit.Chair,x,0,z,askew,1,Mix(color,0x2e1a10,.52f)); else TownBuild.Chair(m,0,0,0,color); float a=askew*.0174533f,c=(float)Math.Cos(a),s=(float)Math.Sin(a);
             for(int i=first;i<m.points.Count;i++) { var p=m.points[i]; m.points[i]=P(p.X*c+p.Z*s+x,p.Y,-p.X*s+p.Z*c+z); var n=m.normals[i]; m.normals[i]=P(n.X*c+n.Z*s,n.Y,-n.X*s+n.Z*c); }
              r.seats.Add((x,z,heading,.47f)); r.solids.Add(new(x,z,.30f));
         }
@@ -90,7 +90,7 @@ namespace DryCreek
             m.Box(x,y,3.67f,w+.14f,h+.14f,.05f,Brass); m.Box(x,y,3.64f,w,h,.04f,color); if(kind==1) { m.Box(x,y-h*.22f,3.615f,w,h*.5f,.02f,0x7d8a56); m.Box(x+w*.15f,y+.02f,3.612f,w*.3f,h*.3f,.02f,0xa05a3a); }
             if(kind==2) for(int i=0;i<5;i++) m.Box(x-w*.1f+(i%2)*.1f,y+h*.34f-i*h*.16f,3.612f,w*.62f,.022f,.02f,Black);
         }
-        static void Crates(Room r,float x,float z,float s=.8f) { Chest(r.model,x,z); r.solids.Add(new(x,z,s,.55f)); }
+        static void Crates(Room r,float x,float z,float s=.8f) { if(!Kits.Real) Chest(r.model,x,z); else if(r.model.Rand(0,1)<.5f) r.model.Set(Kit.Boxes,x,0,z,r.model.Rand(-12,12),.85f); else { r.model.Set(Kit.Trunk,x,0,z,r.model.Rand(-9,9),.95f); r.model.Set(Kit.Basket,x+.1f,.645f,z,r.model.Rand(0,90),.6f); } r.solids.Add(new(x,z,s,.55f)); }
         static void Case(Room r,float x,float z) { Shelf(r.model,x,z); r.solids.Add(new(x,z,.95f,.5f)); }
 
         static Room Furnish(int index)

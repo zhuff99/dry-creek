@@ -68,6 +68,12 @@ namespace DryCreek
             AnimationPlayableOutput.Create(graph,"Body",a).SetSourcePlayable(mixer); graph.Play();
         }
 
+        // Another colour over clothes that came with one of their own.
+        public void Tint(int color)
+        {
+            var dye=new Color32((byte)(color>>16),(byte)(color>>8),(byte)color,255);
+            foreach(var r in new Renderer[]{cast.body,cast.belt}) if(r) r.sharedMaterials=Array.ConvertAll(r.sharedMaterials,m=>{ if(m.GetFloat("_Fabric")<.5f && m.GetFloat("_Gear")<.5f) return m; var n=new Material(m){hideFlags=HideFlags.DontSave}; if(n.GetFloat("_Gear")<.5f) n.SetFloat("_Fabric",2); n.SetColor("_Wear",dye); return n; });
+        }
         // Dyes the cloth to match what is worn. Somebody without a shirt is in red flannels.
         public void Dress(Tool[] worn)
         {

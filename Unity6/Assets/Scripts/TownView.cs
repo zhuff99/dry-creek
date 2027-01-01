@@ -44,6 +44,7 @@ namespace DryCreek
         void RaiseTown()
         {
             for(int i=0;i<Townsfolk.All.Length;i++) if(!Townsfolk.All[i].dog) foreach(var (name,build) in Shapes(i)) Sculpt("Folk "+i+" "+name,build);
+            for(int i=Townsfolk.All.Length;i<Passersby.Everyone.Length;i++) { int who=i; Sculpt("Folk "+i+" hat",()=>Figures.Hat(Passersby.Look(who))); }
             int lots=Town.Lots.Length;
             raised=new Transform[lots+TownBuild.StreetParts+1]; panes=new Transform[lots]; shade??=new Stood[raised.Length][];
             if(raising!=null) return;
@@ -92,8 +93,8 @@ namespace DryCreek
             public Vector3 last; public bool shown,seated,asleep;
             public Human person; public Renderer[] old; public float hands,look,idle,held,due; public Vector3 toward; public int talks;
         }
-        readonly Folk[] folk=new Folk[Townsfolk.All.Length];
-        public Townsfolk.Now[] now=new Townsfolk.Now[Townsfolk.All.Length];
+        readonly Folk[] folk=new Folk[Passersby.Everyone.Length];
+        public Townsfolk.Now[] now=new Townsfolk.Now[Passersby.Everyone.Length];
         // Where somebody is standing, or null when they can't be seen.
         public Vector3? Seen(int who) => folk[who]!=null && folk[who].shown?folk[who].root.position:null;
 
@@ -109,19 +110,19 @@ namespace DryCreek
         Folk Meet(int i)
         {
             if(folk[i]!=null) return folk[i];
-            var p=Townsfolk.All[i]; var f=folk[i]=new Folk{root=new GameObject(p.name).transform}; f.root.SetParent(root,false);
-            string key="Folk "+i+" ";
+            var p=Passersby.Everyone[i]; var f=folk[i]=new Folk{root=new GameObject(p.name).transform}; f.root.SetParent(root,false);
+            string key="Folk "+Passersby.Body(i)+" ";
             if(p.dog)
             {
                 f.body=Stand("Dog",Stock(key+"body",Townsfolk.DogBody),f.root,Vector3.zero);
                 for(int k=0;k<4;k++) f.legs[k]=Stand("Leg",Stock(key+"leg",Townsfolk.DogLeg),f.root,new((k%2*2-1)*.09f,.375f,k<2?-.2f:.24f)); return f;
             }
-            var look=Townsfolk.Looks[i]; var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(i)) shapes[name]=build;
+            int like=Passersby.Body(i); var look=Passersby.Look(like); var shapes=new Dictionary<string,Func<Model>>(); foreach(var (name,build) in Shapes(like)) shapes[name]=build;
             Transform Part(string name,Transform parent,Vector3 at) => Stand(name,Stock(key+name,shapes[name]),parent,at);
             f.body=Part("body",f.root,Vector3.zero); f.skirt=Part("skirt",f.body,Vector3.zero); f.head=Part("head",f.body,Vector3.up*Figures.HeadJoint); f.head.localScale=Biped.HeadSize(look);
             f.brows=Part("brows",f.head,Vector3.up*(Figures.BrowY-Figures.Neck));
             f.smile=Part("smile",f.head,Vector3.up*(Figures.SmileY-Figures.Neck));
-            f.lids=Part("lids",f.head,Vector3.zero); f.lids.gameObject.SetActive(false); if(look.hat!=Townsfolk.Hat.None) f.hat=Part("hat",f.head,Vector3.zero);
+            f.lids=Part("lids",f.head,Vector3.zero); f.lids.gameObject.SetActive(false); if(like!=i) f.hat=Stand("hat",Stock("Folk "+i+" hat",()=>Figures.Hat(Passersby.Look(i))),f.head,Vector3.zero); else if(look.hat!=Townsfolk.Hat.None) f.hat=Part("hat",f.head,Vector3.zero);
             for(int k=0;k<2;k++)
             {
                 int s=2*k-1;
@@ -140,6 +141,7 @@ namespace DryCreek
         {
             bool inside=place==Place.Indoors,near=inside || place==Place.Ranch && Country.TownDistance(pos.x,pos.z)<150;
             if(inside) foreach(var c in covers) c.gameObject.SetActive(false);
+            bool met=false;
             for(int i=0;i<folk.Length;i++)
             {
                 var n=now[i]; Vector3 at=default; float turn=n.heading; int seat=-1; bool bed=false,show=near;
@@ -147,9 +149,12 @@ namespace DryCreek
                 else if(near) { at=townAt+new Vector3(n.at.X,0,n.at.Z); show=n.lot<0 && !n.away && (at-pos).sqrMagnitude<12100; at.y=Country.Ground(at.x,at.z); if(show && !n.walking) at+=Sitting(n); }
                 var f=folk[i];
                 if(!show) { if(f!=null && f.shown) { f.shown=false; f.root.gameObject.SetActive(false); } continue; }
+                if(f==null && i>=Townsfolk.All.Length) { if(met && dt>0) continue; met=true; }
+                // Somebody keeping another company falls in beside them, and doesn't snap to it.
+                if(f!=null && f.shown && Passersby.Everyone[i].with>=0 && dt>0) { var beside=at-f.last; beside.y=0; if(beside.sqrMagnitude<6) { float y=at.y; at=Vector3.MoveTowards(f.last,at,dt*3.6f); at.y=y; } }
                 f=Meet(i); bool reset=!f.shown || dt<=0 || (at-f.last).sqrMagnitude>2.25f;
                 if(!f.shown) { f.shown=true; f.root.gameObject.SetActive(true); f.last=at; }
-                var p=Townsfolk.All[i]; var travel=at-f.last; travel.y=0; f.last=at;
+                var p=Passersby.Everyone[i]; var travel=at-f.last; travel.y=0; f.last=at;
                 bool walking=n.walking && travel.sqrMagnitude>.00000001f && listening!=i;
                 float tall=(inside?1.02f:1)*Grown(p); f.root.localScale=Vector3.one*tall;
                 var gap=pos-at; gap.y=0; bool sits=seat>=0 || !inside && !n.walking && Sits(n);
@@ -210,7 +215,7 @@ namespace DryCreek
         {
             var parent=layers[(int)Place.Indoors]; var room=Rooms.Enter(visiting); if(furnished==visiting) return;
             furnished=visiting; taken.Clear();
-            if(!interior) interior=Make("Room",room.model,Vector3.zero,parent); else Fill(interior.GetComponent<MeshFilter>().sharedMesh,room.model);
+            if(!interior) interior=Make("Room",room.model,Vector3.zero,parent); else { Fill(interior.GetComponent<MeshFilter>().sharedMesh,room.model); Furnish(interior,Things(room.model)); }
             foreach(var c in covers) c.gameObject.SetActive(false);
             if(!Town.Lots[visiting].Home) return;
             for(int who=0,mine=0;who<Townsfolk.All.Length && mine<room.beds.Count;who++)
@@ -229,10 +234,10 @@ namespace DryCreek
             if(want=='b')
             {
                 // Rooms upstairs are out of sight.
-                int mine=0; for(int i=0;i<who;i++) if(Townsfolk.All[i].home==visiting && !Townsfolk.All[i].dog) mine++;
+                int mine=0; for(int i=0;i<who;i++) if(Passersby.Everyone[i].home==visiting && !Passersby.Everyone[i].dog) mine++;
                 if(!Town.Lots[visiting].Home || mine>=room.beds.Count) return false;
                 var b=room.beds[mine]; float size=b.up; at=new(b.x,.62f,b.z-.50f*size); bed=true;
-                if(Lifelike) at=new(b.x,.72f,b.z+Rooms.Crown*size-.12f-Height(Townsfolk.All[who])); covers[mine].gameObject.SetActive(true); return true;
+                if(Lifelike) at=new(b.x,.72f,b.z+Rooms.Crown*size-.12f-Height(Passersby.Everyone[who])); covers[mine].gameObject.SetActive(true); return true;
             }
             var list=want=='w'?room.work:want=='s'?room.seats:room.stand;
             if(!taken.TryGetValue(who,out var spot) || spot.kind!=want)
@@ -394,7 +399,7 @@ namespace DryCreek
         void DrawTown(float light,Vector3 pos,float dt)
         {
             if(!TownPlaced) PlaceTown(dt<=0 && Country.TownDistance(pos.x,pos.z)<90);
-            DrawTrain(train,pos,dt); DrawFolk(pos,light,dt,listening);
+            DriveRoads(pos,dt); DrawTrain(train,pos,dt); DrawFolk(pos,light,dt,listening);
             if(Country.TownDistance(pos.x,pos.z)>150) return;
             Hearths(light,pos,dt); HitchedHorses(pos,dt); StepAside(pos,dt);
         }

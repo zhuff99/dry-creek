@@ -40,6 +40,35 @@ The horses and cattle in `Unity6/Assets/Resources/Herd/` were given skeletons, h
 
 The three models were obtained through the [Objaverse](https://objaverse.allenai.org/) collection.
 
+The barrels, chairs, wagons, tents and other things in `Unity6/Assets/Resources/Props/` were resized, simplified and given lighter versions for a distance with the scripts in `Unity6/Tools/props/`. They come from:
+
+- [Poly Haven](https://polyhaven.com), CC0: `wine_barrel_01`, `wooden_barrels_01`, `wooden_crate_02`, `wooden_crate_01`, `wooden_bucket_01`, `painted_wooden_chair_01`, `wooden_table_02`, `round_wooden_table_01`, `wooden_stool_01`, `Rockingchair_01`, `wooden_lantern_01`, `treasure_chest`, `wicker_basket_01`, `wooden_ladder`, `painted_wooden_bench`, `brass_pot_01`.
+- [Coach Draft](https://sketchfab.com/3d-models/3f7be769c796490ea28fc72c29cdb76a) by artimiz, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized, simplified, and its wheels separated so they turn.
+- [Wild West - Carriage](https://sketchfab.com/3d-models/fa88f19121de41c0aa2a74c6d20ef95b) by ta.holovan, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: taken apart into a covered wagon, a handcart, a tray, crates and a sack, the canvas bleached, and simplified.
+- [Old wooden Wagon](https://sketchfab.com/3d-models/8e92e18ae53d484ab334eede6421f0d5) by Peter Nox, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized, simplified, and its wheels separated so they turn.
+- [Mine Cart](https://sketchfab.com/3d-models/2beeab5f44704421bc10cd310db96860) by Xillute \| Dev, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized.
+- [Mine Cart Emty](https://sketchfab.com/3d-models/8aab44c7af2b49e9880708862e7f4026) by Xillute \| Dev, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized.
+- [Campfire](https://sketchfab.com/3d-models/1f6834effb514d4c8a0fd34accb88251) by Mandrake, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Worn Black Trunk](https://sketchfab.com/3d-models/cd4f656a7736481993234dbdfba48fd9) by tommccall41, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Old water pump](https://sketchfab.com/3d-models/a4d4dc74c3d04053a4578f3b734aabaa) by Z0DI4C, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized, simplified and its colours dulled.
+- [Old West Fort Asset Pack](https://sketchfab.com/3d-models/d2bc9b03116a42a3871d84bf6abf97f9) by Jen S Abbott, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: only the tent is used, resized.
+- [Rainbow Trout](https://sketchfab.com/3d-models/a3c84afcb0324e9c9cac63697e066229) by GentryHS EAST, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Old wooden fishing rod](https://sketchfab.com/3d-models/22122a47684e461099495bcc1de6d9d3) by 20001341, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Bedroll](https://sketchfab.com/3d-models/95739ba3544f419e8f191ab4606dbadb) by Lockstar64, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Fruit Crate](https://sketchfab.com/3d-models/c26b14724fa7479f9e2dfb7a59ae9163) by dgeraci, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Medieval Food Stall](https://sketchfab.com/3d-models/7d9b2922dd0941dab820c4763078c789) by SpatialNeglect, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: its ground and herbs removed, resized and simplified.
+- [Cow Cranium](https://sketchfab.com/3d-models/f2ba012bddca43e1aff1717890be0623) by Benjamin, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Anvil, Water Bucket And Water Trough](https://sketchfab.com/3d-models/fddb4946ae574427a2d4ccc1fb17e33a) by RBG_illustrations, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: only the anvil is used, resized.
+- [Medieval Grindstone](https://sketchfab.com/3d-models/eb2ae5a1c1014ee989339ef8325ed804) by Thangzy, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized.
+- [Old-fashioned butter churn](https://sketchfab.com/3d-models/fea0a35127c64d8e925a4cbc2aeb8c3c) by denijulie, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Wooden Support Beam](https://sketchfab.com/3d-models/93e44ade0d8548d3afcd5c2ce01203c8) by Cianon, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized.
+- [Haybale](https://sketchfab.com/3d-models/5b1520c74eac4d6c9a0687552f5e578c) by wardcas, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cut free of its ground, resized and simplified.
+- [Old Fashioned Outhouse](https://sketchfab.com/3d-models/adf13b3e678042c28a3f60483a0b827a) by max_imum, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Winchester 1873 Free Model](https://sketchfab.com/3d-models/c781f7f4ad8042f789b979ebbbe75944) by Danya, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized and simplified.
+- [Iron Ore (FREE)](https://sketchfab.com/3d-models/93118b922cbb48caa4f45b16592fa519) by VX-Designs, [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized.
+
+All but the Poly Haven pieces were obtained through the [Objaverse](https://objaverse.allenai.org/) collection.
+
 All other models, item pictures and shaders are generated by the project's own C# and shader code. The hoofbeat, whistle, train, anvil, saloon piano, footsteps, birdsong and other animal and insect sounds are synthesized the same way. The piano plays "Oh! Susanna" by Stephen Foster (1848), which is in the public domain. `Unity6/Assets/Resources/` also holds copies of Ninja Adventure icons, sounds and music and of this project's own placeholder and field icons, credited below.
 
 ### Asset packs

@@ -53,6 +53,28 @@ namespace DryCreek
             }
             return b;
         }
+        // What a horse in harness wears on its head: the same tack without the saddle.
+        static Breed Bridle()
+        {
+            if(breeds.TryGetValue("Bridle",out var b) && b.mesh[0]) return b;
+            var from=Raise("Tack",null); b=breeds["Bridle"]=new Breed{bone=from.bone,above=from.above,at=from.at,bind=from.bind}; int neck=from.Bone("neck2"),ear=from.Bone("earL");
+            for(int k=0;k<3 && from.mesh[k];k++)
+            {
+                var m=b.mesh[k]=UnityEngine.Object.Instantiate(from.mesh[k]); m.hideFlags=HideFlags.DontSave; var skin=m.boneWeights; var p=m.vertices; bool On(int v) { int i=skin[v].boneIndex0; return i>=neck && i<=ear && p[v].z<-1.05f && p[v].y>1.3f; }
+                for(int j=0;j<m.subMeshCount;j++) { var t=m.GetTriangles(j); var keep=new List<int>(); for(int i=0;i<t.Length;i+=3) if(On(t[i]) && On(t[i+1]) && On(t[i+2])) { keep.Add(t[i]); keep.Add(t[i+1]); keep.Add(t[i+2]); } m.SetTriangles(keep,j,false); }
+            }
+            return b;
+        }
+        // A strap drawn snug round a horse where a slanting cut goes through it. Lean tips the top of the cut backward.
+        static readonly Dictionary<string,Vector3[]> girths=new();
+        static Vector3[] Around(string name,Vector3 middle,float lean,float low)
+        {
+            if(girths.TryGetValue(name,out var ring)) return ring; const int n=28; ring=girths[name]=new Vector3[n]; var horse=Raise("Horse","Horse_gaits").mesh[0]; var p=horse.vertices; var hide=horse.GetTriangles(0);
+            Vector3 up=new Vector3(0,Mathf.Cos(lean),Mathf.Sin(lean)),out_=Vector3.Cross(Vector3.right,up); var far=new float[n];
+            foreach(int v in hide) { var d=p[v]-middle; if(p[v].y<low || Mathf.Abs(Vector3.Dot(d,out_))>.035f) continue; float a=d.x,b=Vector3.Dot(d,up); int i=(int)Mathf.Repeat(Mathf.Round(Mathf.Atan2(a,b)/(2*Mathf.PI)*n),n); far[i]=Mathf.Max(far[i],Mathf.Sqrt(a*a+b*b)); }
+            for(int i=0;i<n;i++) { float r=Mathf.Max(far[i],(far[(i+1)%n]+far[(i+n-1)%n])*.5f),t=i*2*Mathf.PI/n; ring[i]=middle+(Vector3.right*Mathf.Sin(t)+up*Mathf.Cos(t))*r; }
+            return ring;
+        }
         static float Along(float[] a,float t,int wide=1,int k=0)
         {
             t=Mathf.Repeat(t,1)*Beats; int i=(int)t%Beats,j=(i+1)%Beats; t-=Mathf.Floor(t); return a[i*wide+k]+(a[j*wide+k]-a[i*wide+k])*t;
@@ -89,7 +111,7 @@ namespace DryCreek
                 for(int k=0;k<4;k++) { legs[k]=Array.ConvertAll(k<2?hind:fore,s=>B(s+(k%2==0?"R":"L"))); var h=kind.at[legs[k][^1]]; sole[k]=new(0,-h.y,-.05f); }
                 middle=(kind.at[legs[0][0]]+kind.at[legs[2][0]])*.5f; middle.x=0;
                 var line=kind.at[head]-kind.at[neck1]; restNeck=Mathf.Atan2(line.y,-line.z); restHead=-.80f; grass=Reach(.045f);
-                var fade=root.gameObject.AddComponent<LODGroup>(); var levels=new LOD[3]; var worn=tack==null?null:Raise(tack,null);
+                var fade=root.gameObject.AddComponent<LODGroup>(); var levels=new LOD[3]; var worn=tack==null?null:tack=="Bridle"?Bridle():Raise(tack,null);
                 for(int k=0;k<3;k++)
                 {
                     Renderer Dress(Breed from,Material[] with,bool body)

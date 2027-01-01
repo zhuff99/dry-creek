@@ -14,17 +14,20 @@ namespace DryCreek
             public float Run {get; private set;}
             // The rancher sits with the hips a hand above the leather.
             public Vector3 Seat => beast.Mark("seat")-beast.Bone("back").up*.455f;
+            public Vector3 Bit(int k) => beast.Mark(k==0?"bitR":"bitL");
             public float Bob {get; private set;}
             public float Post {get; private set;}
             public float Bank {get; private set;}
             public Vector3 Stirrup(int k) => beast.Mark(k==0?"stirrupR":"stirrupL");
 
-            public HorseRig(RanchView view,Transform parent,int coat,bool saddle)
+            public HorseRig(RanchView view,Transform parent,int coat,bool saddle,bool harness=false)
             {
-                this.coat=coat; beast=new Beast(parent,"Horse","Horse_gaits",HorseHide(coat),saddle?"Tack":null,saddle?Leather(coat):null); root=beast.root; root.name="Horse";
+                this.coat=coat; beast=new Beast(parent,"Horse","Horse_gaits",HorseHide(coat),saddle?"Tack":harness?"Bridle":null,saddle || harness?Leather(coat):null); root=beast.root; root.name="Horse";
                 if(!saddle) return;
                 reins=new Transform[4]; for(int k=0;k<4;k++) reins[k]=view.Make("Rein",HorseModels.Rein(),Vector3.zero,root);
             }
+            // Something buckled on, drawn where it goes on a horse standing square.
+            public void Buckle(Transform what,string bone) { what.SetParent(beast.Bone(bone),false); what.localPosition=-beast.kind.at[beast.kind.Bone(bone)]; what.localRotation=Quaternion.identity; }
             public void Paint(int next) { if(coat==next) return; coat=next; beast.Paint(HorseHide(coat)); }
 
             // Endpoints move independently with the head and the rider's hands.

@@ -21,6 +21,9 @@ namespace DryCreek
         public List<Stood> stands;
         public string animal;                // For a portrait of a horse or a cow, which have real bodies.
         public void Put(Kit kit,V at,float turn,V size,int tone=0x808080,float pale=0) => (stands??=new()).Add(new(kit,at+offset,turn,size,tone,pale));
+        // Something somebody made, turned this many degrees.
+        public void Set(Kit kit,float x,float y,float z,float degrees=0,float size=1,int tone=0x808080) => Put(kit,P(x,y,z),-degrees*.0174533f,P(size,size,size),tone);
+        public int Stood => stands?.Count??0;
         public V offset;
         public float sway;      // Above 0, everything added is foliage.
         public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
@@ -155,8 +158,9 @@ namespace DryCreek
         }
 
         // Turns everything added since a point, in steps of 90 degrees, and moves it. 90 makes a south front face west.
-        public void Turn(int first,int degrees,float x,float z)
+        public void Turn(int first,int degrees,float x,float z,int stood=int.MaxValue)
         {
+            for(int i=stood;stands!=null && i<stands.Count;i++) { var s=stands[i]; stands[i]=new(s.kit,Spin(s.at,degrees)+P(x,0,z),s.turn-degrees*.0174533f,s.size,s.tone,s.pale); }
             for(int i=first;i<points.Count;i++) { points[i]=Spin(points[i],degrees)+P(x,0,z); normals[i]=Spin(normals[i],degrees); }
         }
         public static V Spin(V v,int degrees) => degrees switch { 90=>P(v.Z,v.Y,-v.X), 180=>P(-v.X,v.Y,-v.Z), 270=>P(-v.Z,v.Y,v.X), _=>v };

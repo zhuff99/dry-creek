@@ -242,13 +242,18 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 - **Ground.** Tufts of scanned grass, straw on dry land and wildflowers in patches. They part around the rancher and change with the seasons. The ranch itself stays dirt until the player plants grass.
 - **Sound.** Birdsong, crickets, cicadas, frogs, owls and far coyotes come from where they are. Boots sound different on dirt, grass, boards, water and snow.
 
+### A town with people in it
+
+Besides the 32 townsfolk, 19 visitors come in each morning, stroll Main Street alone or in pairs, stop to talk, look in shop windows, and take a room or leave by night. They wear the residents' clothes dyed other colours. A stagecoach and four, a freight wagon, a homesteaders' wagon and three riders go up and down the town road all day (`Traffic.cs`). They keep to their side, stop by the hotel or the store, and wait for people, each other and the train. Two market stalls, a wagon camp and a yard of freight stand by the depot.
+
 ### Real art everywhere
 
 Scanned and modelled art replaces shapes drawn in code, from free libraries where they have good Western pieces and Blender where they don't. Everything stays true to the 1880s and is credited.
 
 - Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world. Trees, bushes, cactus, boulders, logs, stumps and the seven tools. Grass, weeds, flowers, reeds, yucca, water lilies, tilled soil, and corn, beans and hay at every stage. Horses and cattle, with gaits measured from Muybridge's photographs of 1887.
+- Done in town: barrels, crates, chairs, trunks, tents, wagons, a stagecoach and a market, 43 pieces in all.
 - Next: hens and wildlife, which now look the most drawn.
-- Then: barrels, chairs, tables and lanterns; the water; cliffs; the buildings themselves; Gus the prospector and Biscuit the dog.
+- Then: tables, stoves and lamps indoors; the water; cliffs; the buildings themselves; Gus the prospector and Biscuit the dog.
 
 ### Next up, in this order
 

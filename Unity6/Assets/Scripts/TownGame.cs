@@ -7,9 +7,9 @@ namespace DryCreek
     // Life in town: who is where, what they say, whose door is open, and the train.
     public partial class RanchGame
     {
-        readonly int[] conversations=new int[Townsfolk.All.Length];
+        readonly int[] conversations=new int[Passersby.Everyone.Length];
         // Minutes each person has been held up by talking to you.
-        readonly float[] late=new float[Townsfolk.All.Length];
+        readonly float[] late=new float[Passersby.Everyone.Length];
         int listener=-1,visiting=-1,noticeTalk;
         float listenUntil,lastMinutes=-1;
         bool Sunday => state.SeasonDay==7;
@@ -27,7 +27,7 @@ namespace DryCreek
                 if(i==listener) late[i]+=gone; else if(late[i]>0) late[i]=Mathf.Max(0,late[i]-gone*.35f);
                 view.now[i]=Townsfolk.At(i,state.minutes-late[i],Sunday,Townsfolk.Pace*prefs.day);
             }
-            if(Outdoors) MindTheTrain();
+            if(Outdoors) { MindTheTrain(); if(!riding && view.Shoulder(ref pos)) pace=Vector3.zero; }
         }
 
         bool TrainAt(Vector3 at,float room=.3f) => Railroad.Hits(view.train,at.x-Country.TownX,at.z-Country.TownZ,room);
@@ -85,16 +85,16 @@ namespace DryCreek
         int NearestPerson(float reach)
         {
             int best=-1; float near=reach*reach;
-            for(int i=0;i<Townsfolk.All.Length;i++) { var p=view.Seen(i); if(!p.HasValue) continue; var gap=p.Value-pos; gap.y=0; if(gap.sqrMagnitude<near) { near=gap.sqrMagnitude; best=i; } }
+            for(int i=0;i<Passersby.Everyone.Length;i++) { var p=view.Seen(i); if(!p.HasValue) continue; var gap=p.Value-pos; gap.y=0; if(gap.sqrMagnitude<near) { near=gap.sqrMagnitude; best=i; } }
             return best;
         }
         void TalkTo(int who,bool press)
         {
-            var p=Townsfolk.All[who]; prompt=p.dog?"E    Pet Biscuit":(view.now[who].act==Act.Sleep?p.name+" is asleep":"E    Talk to "+p.name)+(view.now[who].act==Act.Sleep?"":"    /    "+p.job);
-            if(!armed) Sitting(who);
+            var p=Passersby.Everyone[who]; bool passing=p.body!=null; prompt=p.dog?"E    Pet Biscuit":(view.now[who].act==Act.Sleep?p.name+" is asleep":"E    Talk to "+p.name)+(view.now[who].act==Act.Sleep?"":"    /    "+p.job);
+            if(!armed && !passing) Sitting(who);
             if(!press) return;
             bool draw=armed && !p.dog;
-            if(!p.dog && !draw && view.now[who].act!=Act.Sleep) { OpenTalk(who); return; }
+            if(!p.dog && !draw && !passing && view.now[who].act!=Act.Sleep) { OpenTalk(who); return; }
             int turn=conversations[who]++;
             string words=Townsfolk.Say(who,state.minutes,view.now[who],draw,turn);
             if(p.dog) Play("Bonus3"); Tell(p.dog?"Biscuit    /    "+words:p.name+"    /    "+words,5);
@@ -110,7 +110,7 @@ namespace DryCreek
             for(int i=0;i<view.now.Length;i++)
             {
                 var n=view.now[i];
-                if(Townsfolk.All[i].dog || n.walking || n.lot!=lot) continue;
+                if(Passersby.Everyone[i].dog || n.walking || n.lot!=lot) continue;
                 inside++;
                 if(n.act!=Act.Sleep) awake++;
             }
@@ -145,6 +145,7 @@ namespace DryCreek
 
         // ---- Sounds ----
         AudioClip trainWhistle,chuff,bell,anvil; Task<float[]> tune; AudioSource piano;
+        AudioClip tires; float clop,rattle;
         float chuffed,rang,struck,oldNose; bool called1;
         void InitTown()
         {
@@ -161,6 +162,7 @@ namespace DryCreek
             });
             chuff=Synth("Chuff",.24f,t=> { soft+=((float)noise.NextDouble()*2-1-soft)*.42f; return soft*.85f*Mathf.Clamp01(t*90)*Mathf.Exp(-t*15); });
             bell=Synth("Engine bell",1.1f,t=>(Mathf.Sin(t*2*Mathf.PI*822)+.6f*Mathf.Sin(t*2*Mathf.PI*1640)+.35f*Mathf.Sin(t*2*Mathf.PI*2473))*.2f*Mathf.Exp(-t*4.2f));
+            float low=0; tires=Synth("Iron tires",.85f,t=> { low+=((float)noise.NextDouble()*2-1-low)*.09f; return low*1.5f*Mathf.Sin(Mathf.PI*t/.85f)*(.8f+.2f*Mathf.Sin(t*61)); });
             anvil=Synth("Anvil",.7f,t=>(Mathf.Sin(t*2*Mathf.PI*1930)+.7f*Mathf.Sin(t*2*Mathf.PI*2890)+.4f*Mathf.Sin(t*2*Mathf.PI*4410))*.18f*Mathf.Exp(-t*9));
         }
         // Stephen Foster's "Oh! Susanna", 1848, on an upright that has seen better days.
@@ -206,6 +208,12 @@ namespace DryCreek
             piano.volume=Mathf.MoveTowards(piano.volume,loud,dt*.6f); if(piano.volume>0 && piano.clip && !piano.isPlaying) piano.Play(); else if(piano.volume==0 && piano.isPlaying) piano.Pause();
             // The town piano has the street to itself.
             if(music.isPlaying) music.volume=Mathf.Min(music.volume,1-piano.volume*1.4f);
+            // Hooves on packed dirt, and the iron tires behind them.
+            if(Outdoors)
+            {
+                var (away,speed,wheels)=view.Hoofbeats(pos); float clear=Mathf.Clamp01(1-(away-2)/34)*prefs.effects; clear*=clear;
+                if(clear>.01f) { clop-=dt*speed; if(clop<=0) { clop=(wheels?.34f:.46f)*UnityEngine.Random.Range(.8f,1.2f); sound.PlayOneShot(hoof,.16f*clear); } if(wheels) { rattle-=dt; if(rattle<=0) { rattle=.42f; sound.PlayOneShot(tires,.11f*clear*Mathf.Clamp01(speed/2)); } } }
+            }
             var t=view.train; float middle=Railroad.Middle(t,0); var engine=Street(Town.Rail,middle); float far=Near(engine,12,150);
             if(!Outdoors || !t.running) { oldNose=t.nose; return; }
             float went=Mathf.Abs(t.nose-oldNose); oldNose=t.nose; if(went>30) return;

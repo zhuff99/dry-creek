@@ -11,6 +11,9 @@ namespace DryCreek
         Cactus1,Pear1,Stump1,Stump2,Log1,Log2,Rock1,Rock2,Rock3,Rock4,Rock5,Rock6,Rock7,Rock8,
         Turf1,Turf2,Turf3,Grass1,Grass2,Grass3,Grass4,Weed1,Weed2,Gazania1,Gazania2,Ursinia1,Ursinia2,Posy1,Posy2,Reed1,Reed2,Yucca1,Yucca2,Lily1,Lily2,
         Corn1,Corn2,Corn3,Corn4,Bean1,Bean2,Bean3,Bean4,Hay1,Hay2,
+        // Things people made, at full size with their feet on the ground.
+        Anvil,Bale,Barrel,Basket,Bedroll,Box,Boxes,Bucket,Campfire,Cart,Cask,Chair,Chest,Churn,Coach,Crate,Fruit,Grindstone,Handcart,Haycart,Kettle,Ladder,Lantern,
+        Ore,Orecart,Outhouse,Timbers,Pump,Rifle,Rocker,Rod,Round,Sack,Seat,Skull,Stall,Stool,Table,Tent,Tray,Trout,Trunk,Wagon,
         Hoe,Axe,Pick,Scythe,Hammer,Saw,Water
     }
     // Trees and bushes are one unit tall and stand on their feet. Grass, flowers and crops are the size they grew. Rocks and logs reach from -1 to 1 every way. Tools are full size.
@@ -26,6 +29,7 @@ namespace DryCreek
         // Off until the models are loaded, and for the rule checks, which look at drawn triangles.
         public static bool Real;
         public static bool Tool(Kit k) => k>=Kit.Hoe;
+        public static bool Prop(Kit k) => k>=Kit.Anvil && k<=Kit.Wagon;
         public static bool Rock(Kit k) => k>=Kit.Rock1 && k<=Kit.Rock8;
         public static bool Leafy(Kit k) => k<=Kit.Bush6;
         // Grass, flowers and crops: small, light, and gone again a short way off.

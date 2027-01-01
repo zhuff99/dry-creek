@@ -22,7 +22,7 @@ namespace DryCreek
         void Gesture(Folk f,Townsfolk.Now n,int i,bool walking,bool watch,bool listening,
             float distance,float angle,float gaze,float dt,bool reset)
         {
-            var look=Townsfolk.Looks[i];
+            var look=Passersby.Look(Passersby.Body(i));
             bool bed=f.asleep,sits=f.seated;
             float style=Mathf.Repeat(i*.618034f+.23f,1);
             float length=(look.dress?1.25f:1.33f)+style*.10f-.09f*look.age;

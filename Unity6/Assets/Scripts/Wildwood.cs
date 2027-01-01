@@ -10,7 +10,7 @@ namespace DryCreek
     public sealed partial class RanchView
     {
         const int Levels=3,Lot=400;
-        sealed class Sort { public Mesh[] mesh=new Mesh[Levels]; public Material[] skin; public float reach,fade; public Vector3 middle; public bool leafy,low; }
+        sealed class Sort { public Mesh[] mesh=new Mesh[Levels]; public Material[] skin; public Material[] inside; public float reach,fade; public Vector3 middle; public bool leafy,low; }
         static Sort[] sorts;
         // Everything that came with one model. Its owner says whether it is in the world, and carries it about until it is first drawn.
         sealed class Bed
@@ -47,6 +47,8 @@ namespace DryCreek
             ("Reed",.85f,130,0,0),("Yucca",.52f,130,0,0),("Lily",.95f,90,0,0),("Corn",1.05f,190,0,0),("Bean",1.25f,120,0,0),("Hay",.75f,150,0,0)
         };
         static Texture2D Wild(string name) => Resources.Load<Texture2D>("Wild/"+name);
+        // Made things are kept apart from what grew. These were painted rather than photographed, or are darker than the rest.
+        static readonly Dictionary<Kit,float> polish=new() { [Kit.Chair]=.62f,[Kit.Bedroll]=.8f,[Kit.Tent]=.8f,[Kit.Sack]=2.1f,[Kit.Wagon]=1.4f };
 
         // Reads the files once. The things they hold outlive any one view.
         internal static void Unpack()
@@ -63,7 +65,7 @@ namespace DryCreek
             }
             for(int i=0;i<sorts.Length;i++)
             {
-                var kit=(Kit)i; var s=sorts[i]=new Sort{leafy=Kits.Leafy(kit)}; Read(kit.ToString(),s,Kits.Tool(kit));
+                var kit=(Kit)i; var s=sorts[i]=new Sort{leafy=Kits.Leafy(kit)}; Read((Kits.Prop(kit)?"Props/":"Wild/")+kit,s,Kits.Tool(kit) || Kits.Prop(kit));
                 var box=s.mesh[0].bounds; s.middle=box.center; s.reach=box.extents.magnitude;
                 if(Kits.Low(kit))
                 {
@@ -72,6 +74,12 @@ namespace DryCreek
                         made[family]=leaf=new Material(bark){name="Wild "+family,hideFlags=HideFlags.DontSave,enableInstancing=true}; leaf.SetTexture("_BaseMap",Wild(family+"_leaf")); leaf.SetFloat("_Leaf",1); leaf.SetFloat("_Tree",1); leaf.SetFloat("_Gain",look.gain); leaf.SetFloat("_Low",look.fade); leaf.SetFloat("_Lean",look.lean); leaf.SetFloat("_Bloom",look.bloom);
                     }
                     s.low=true; s.fade=look.fade; s.skin=new[]{leaf,leaf}; continue;
+                }
+                if(Kits.Prop(kit))
+                {
+                    var color=Resources.Load<Texture2D>("Props/"+kit+"_color"); var bump=Resources.Load<Texture2D>("Props/"+kit+"_normal"); float gain=polish.TryGetValue(kit,out float g)?g:1.15f;
+                    var m=new Material(bark){name="Made "+kit,hideFlags=HideFlags.DontSave,enableInstancing=true}; var r=new Material(tool){name="Made "+kit+" indoors",hideFlags=HideFlags.DontSave};
+                    foreach(var q in new[]{m,r}) { q.SetTexture("_BaseMap",color); if(bump) q.SetTexture("_BumpMap",bump); } m.SetFloat("_Gain",gain); r.SetFloat("_Fabric",2); r.SetFloat("_Shine",.05f); s.fade=90+s.reach*70; s.skin=new[]{m,m,m}; s.inside=new[]{r,r,r}; continue;
                 }
                 if(Kits.Tool(kit))
                 {
@@ -86,7 +94,7 @@ namespace DryCreek
         // Points of 28 bytes: place, facing, colour and where on the picture.
         static void Read(string name,Sort s,bool tool)
         {
-            var d=Resources.Load<TextAsset>("Wild/"+name).bytes; int at=8,levels=BitConverter.ToInt32(d,4);
+            var d=Resources.Load<TextAsset>(name).bytes; int at=8,levels=BitConverter.ToInt32(d,4);
             for(int k=0;k<levels && k<Levels;k++)
             {
                 int n=BitConverter.ToInt32(d,at),sheets=BitConverter.ToInt32(d,at+4); at+=8;
@@ -111,12 +119,13 @@ namespace DryCreek
                  if(Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject); } }
             if(all==null || all.Length==0 || sorts==null) return;
             // Tools move about in somebody's hands, and photographs have a camera of their own, so each is a thing of its own.
-            if(Kits.Tool(all[0].kit) || layer>=0)
+            bool indoors=Rooms.Inside(place) && !owner.IsChildOf(layers[0]) && !owner.IsChildOf(layers[(int)Place.Town]);
+            if(Kits.Tool(all[0].kit) || layer>=0 || indoors)
             {
                 foreach(var s in all)
                 {
                     var sort=sorts[(int)s.kit]; var o=new GameObject("Real thing"); o.transform.SetParent(owner,false); o.transform.localPosition=On(s.at); o.transform.localRotation=Quaternion.Euler(0,-s.turn*Mathf.Rad2Deg,0); o.transform.localScale=On(s.size); if(layer>=0) o.layer=layer;
-                    o.AddComponent<MeshFilter>().sharedMesh=sort.mesh[0]; var r=o.AddComponent<MeshRenderer>(); r.sharedMaterials=sort.mesh[0].subMeshCount>1?sort.skin:new[]{sort.skin[0]}; var flags=new MaterialPropertyBlock(); var ink=Ink(s); flags.SetColor("_Wear",new Color(ink.x,ink.y,ink.z)); flags.SetVector(toneId,ink); if(layer>=0) flags.SetFloat(Kits.Tool(s.kit)?"_Mode":"_Photo",5); r.SetPropertyBlock(flags);
+                    o.AddComponent<MeshFilter>().sharedMesh=sort.mesh[0]; var r=o.AddComponent<MeshRenderer>(); var skin=sort.inside??sort.skin; r.sharedMaterials=sort.mesh[0].subMeshCount>1?skin:new[]{skin[0]}; var flags=new MaterialPropertyBlock(); var ink=Ink(s); flags.SetColor("_Wear",new Color(ink.x,ink.y,ink.z)); flags.SetVector(toneId,ink); if(layer>=0) flags.SetFloat(Kits.Tool(s.kit) || sort.inside!=null?"_Mode":"_Photo",5); r.SetPropertyBlock(flags);
                 }
                 return;
             }
@@ -164,7 +173,7 @@ namespace DryCreek
                 float gap=Vector3.Distance(b.middle,eye)-b.reach; if(gap>b.fade) continue; bool look=Seen(b.middle,b.reach),shade=gap<Shade; if(!look && !shade) continue;
                 for(int i=0;i<b.count;i++)
                 {
-                    var at=b.spot[i]; int kit=(int)b.all[i].kit; var sort=sorts[kit]; float r=b.wide[i],far=Vector3.Distance(at,eye); if(sort.low && far>sort.fade) continue;
+                    var at=b.spot[i]; int kit=(int)b.all[i].kit; var sort=sorts[kit]; float r=b.wide[i],far=Vector3.Distance(at,eye); if(sort.fade>0 && far>sort.fade) continue;
                     bool seen=look && Seen(at,r),casts=sort.low?far<8+r*14:far-r<Shade; if(!seen && !casts) continue;
                     float small=far*zoom/r; if(small>300) continue; int level=sort.low?small<9?0:small<25?1:2:sort.leafy?small<7.5f?0:small<24?1:2:small<16?0:small<48?1:2;
                     // A shadow comes from the same leaves you see, or the two would not agree. Out of sight, a rough one will do.

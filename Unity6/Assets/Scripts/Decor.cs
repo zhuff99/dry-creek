@@ -142,12 +142,12 @@ namespace DryCreek
             // Something on the floor. w and d are half of what it blocks; leave them out for things you can walk over.
             public void At(float x,float z,Action draw,float yaw=0,float w=0,float d=0)
             {
-                int from=m.points.Count; draw(); if(flip<0) { x=-x; yaw=-yaw; }
-                Yaw(from,yaw,x,z); if(w<=0) return; if(d>0 && Math.Abs(Math.Sin(yaw*.0174533f))>.7) (w,d)=(d,w); r.solids.Add(new(x,z,w,d>0?d:-1));
+                int from=m.points.Count,stood=m.Stood; draw(); if(flip<0) { x=-x; yaw=-yaw; }
+                Yaw(from,yaw,x,z,stood); if(w<=0) return; if(d>0 && Math.Abs(Math.Sin(yaw*.0174533f))>.7) (w,d)=(d,w); r.solids.Add(new(x,z,w,d>0?d:-1));
             }
-            void Yaw(int from,float yaw,float x,float z)
+            void Yaw(int from,float yaw,float x,float z,int stood=int.MaxValue)
             {
-                float a=yaw*.0174533f,c=(float)Math.Cos(a),s=(float)Math.Sin(a);
+                float a=yaw*.0174533f,c=(float)Math.Cos(a),s=(float)Math.Sin(a); for(int i=stood;m.stands!=null && i<m.stands.Count;i++) { var k=m.stands[i]; m.stands[i]=new(k.kit,P(k.at.X*c+k.at.Z*s+x,k.at.Y,-k.at.X*s+k.at.Z*c+z),k.turn-a,k.size,k.tone,k.pale); }
                 for(int i=from;i<m.points.Count;i++) { var p=m.points[i]; m.points[i]=P(p.X*c+p.Z*s+x,p.Y,-p.X*s+p.Z*c+z); var n=m.normals[i]; m.normals[i]=P(n.X*c+n.Z*s,n.Y,-n.X*s+n.Z*c); }
             }
             public void Pic(int wall,float u,float y,float w,float h,Art art,int frame=0,float tilt=0) => Hang(wall,u,()=>Paint(y,w,h,art,frame),tilt,y);
@@ -352,6 +352,7 @@ namespace DryCreek
             });
             public void Rocker(float x,float z,float yaw,int cushion=Red) => At(x,z,() =>
             {
+                if(Kits.Real) { m.Set(Kit.Rocker,0,0,0,0,1); return; }
                 m.Box(0,.45f,0,.58f,.06f,.54f,Walnut); m.Box(0,.50f,-.02f,.50f,.07f,.46f,cushion); foreach(int s in new[]{-1,1}) { m.Rod(P(s*.26f,.42f,-.22f),P(s*.26f,.07f,-.26f),.024f,.024f,Walnut,6); m.Rod(P(s*.26f,.42f,.22f),P(s*.26f,.07f,.24f),.024f,.024f,Walnut,6); m.Rod(P(s*.26f,.45f,.24f),P(s*.25f,1.28f,.38f),.028f,.024f,Walnut,7); m.Box(s*.29f,.72f,0,.06f,.04f,.56f,Walnut); m.Rod(P(s*.29f,.46f,-.22f),P(s*.29f,.72f,-.24f),.02f,.02f,Walnut,6); V[] arc={P(s*.26f,.13f,-.52f),P(s*.26f,.045f,-.24f),P(s*.26f,.03f,.05f),P(s*.26f,.05f,.32f),P(s*.26f,.14f,.60f)}; for(int i=0;i<4;i++) m.Rod(arc[i],arc[i+1],.026f,.026f,Walnut,6); }
                 for(int i=0;i<5;i++) m.Rod(P(-.18f+i*.09f,.5f,.25f),P(-.18f+i*.09f,1.2f,.37f),.014f,.014f,Oak,5); m.Box(0,1.25f,.375f,.56f,.13f,.05f,Walnut,10);
             },yaw,.45f);

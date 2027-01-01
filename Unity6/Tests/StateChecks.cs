@@ -294,6 +294,18 @@ static class StateChecks
             if(t>360 && n.walking && (n.at-last).Length()>1.2f && last!=default) Check(false,Townsfolk.All[i].name+" jumps at "+t); last=n.walking?n.at:default;
         }
         Check(clear,"Nobody walks through walls or in front of the train");
+        // The same for visitors, who have no house to go home to.
+        bool gone=true,apart=false; int strolling=0; for(int i=Townsfolk.All.Length;i<Passersby.Everyone.Length;i++)
+        {
+            last=default; for(float t=360;t<1560;t+=.25f)
+            {
+                var n=Townsfolk.At(i,t,false); if(n.away) { last=default; continue; } string name=Passersby.Everyone[i].name; if(t>1500 || t<380) gone=false;
+                if(n.walking && Country.Blocked(Country.TownX+n.at.X,Country.TownZ+n.at.Z)) Check(false,name+" walks through something at "+n.at);
+                if(n.lot<0 && Railroad.Hits(Railroad.At(t),n.at.X,n.at.Z,0)) Check(false,name+" is on the track at "+t);
+                if(Passersby.Everyone[i].with<0 && n.walking && last!=default && (n.at-last).Length()>1.2f) Check(false,name+" jumps at "+t); last=n.walking?n.at:default; if(n.walking) strolling++; if(n.lot<0) apart=true;
+            }
+        }
+        Check(strolling>2000 && apart,"Visitors stroll the town ("+strolling/4+" minutes of walking)"); Check(gone,"Visitors are off the street at night");
         for(float t=600;t<1080;t+=10) { int about=0; for(int i=0;i<Townsfolk.All.Length;i++) { var n=Townsfolk.At(i,t); if(n.lot<0 && !n.away) about++; } least=Math.Min(least,about); }
         Check(least>=6,"Never fewer than "+least+" people out by day");
         int asleep=0; for(int i=0;i<Townsfolk.All.Length;i++) if(Townsfolk.At(i,1470).act==Act.Sleep) asleep++; Check(asleep==Townsfolk.All.Length-3,"Everyone sleeps");

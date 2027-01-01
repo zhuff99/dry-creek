@@ -6,7 +6,7 @@ using V = System.Numerics.Vector3;
 
 namespace DryCreek
 {
-    public enum Act { Stand,Sit,Work,Sweep,Hammer,Saw,Eat,Drink,Read,Sleep,Piano,Tend,Play,Preach,Lie }
+    public enum Act { Stand,Sit,Work,Sweep,Hammer,Saw,Eat,Drink,Read,Sleep,Piano,Tend,Play,Preach,Lie,Chat }
 
     // Who lives in Dry Creek, what they look like, and where they are at any minute of the day.
     // Everything follows from the clock, so people are always in the right place however you got there.
@@ -16,6 +16,8 @@ namespace DryCreek
         public sealed class Person
         {
             public string name,job; public int home,skin,hair,coat,shirt,pants,brim; public Hat hat; public bool dress,beard,apron,child,church,dog;
+            // For people passing through: whose body they have, the dye in their clothes, and who they walk beside.
+            public string body; public int tint=0xffffff,with=-1;
             public string[] lines; public (int at,int stop,Act act)[] plan,sunday;
         }
 
@@ -23,7 +25,7 @@ namespace DryCreek
         public const int Outside=100,Away=-1;
         public static readonly (string name,float x,float z,int heading,string where)[] Spots={
             ("well",11.1f,-16,270,"the well"),("well2",7.9f,-16,90,"the well"),("storebench",-37.5f,8.95f,180,"the store porch"),("jailbench",-63.8f,8.95f,180,"the jail porch"),("spur",-8.3f,8.6f,180,"the saloon porch"),("spurbench",-10.7f,8.95f,180,"the saloon porch"),
-            ("west",-54,.8f,90,"the west end"),("mid",-14,1.6f,90,"Main Street"),("east",55,1,270,"the east end"),("corral",35.8f,-10.4f,180,"the corral"),("stable",20.6f,-9.4f,180,"the livery stable"),("anvil",57.6f,10.7f,30,"the forge"),
+            ("west",-54,.1f,90,"the west end"),("mid",-14,.1f,90,"Main Street"),("east",55,.1f,270,"the east end"),("corral",35.8f,-10.4f,180,"the corral"),("stable",20.6f,-9.4f,180,"the livery stable"),("anvil",57.6f,10.7f,30,"the forge"),
             ("bench",37.4f,8.35f,0,"the carpenter's bench"),("platform",92.3f,12.4f,90,"the depot"),("platform2",92.8f,18.6f,90,"the depot"),("platform3",92.8f,23.8f,90,"the depot"),("yard",25.2f,38.4f,120,"the schoolyard"),("yard2",29.4f,38.9f,240,"the schoolyard"),("swing",33,42.4f,180,"the swing"),
             ("hotelbench",26.9f,8.95f,180,"the hotel porch"),("hotelbench2",19.2f,8.95f,180,"the hotel porch"),("cafedoor",-8.2f,-8.6f,0,"the kitchen door"),("gazette",-32.2f,-8.6f,0,"the Gazette"),("cafebench",-3.4f,-8.95f,0,"the kitchen porch"),("track",94.4f,-9.6f,90,"the track"),("track2",94.4f,1.2f,90,"the crossing"),
             ("feeddock",65.3f,-8.5f,0,"the feed store"),("churchyard",15,39.4f,250,"the churchyard"),("barberpole",-18.8f,8.5f,180,"the barber shop"),("docbench",-46.3f,-8.95f,0,"the doctor's porch"),("talk1",-26.6f,3.6f,90,"Main Street"),("talk2",-25.3f,3.6f,270,"Main Street"),("talk3",45.4f,-4,90,"Main Street"),("talk4",46.7f,-4,270,"Main Street"),
@@ -162,12 +164,12 @@ namespace DryCreek
         }
         public static V Spot(int stop)
         {
-            if(stop>=200) { var g=Town.Lots[stop-200]; var a=g.At(g.w/2+1.3f,1.0f); return P(a.x,0,a.z); }
+            if(stop>=Passersby.First) { var place=Passersby.Places[stop-Passersby.First]; return P(place.x,0,place.z); } if(stop>=200) { var g=Town.Lots[stop-200]; var a=g.At(g.w/2+1.3f,1.0f); return P(a.x,0,a.z); }
             if(stop>=Outside) return P(Spots[stop-Outside].x,0,Spots[stop-Outside].z);
             if(stop<0) return P(Town.Rail-1.7f,0,20); var s=Town.Lots[stop].Step; return P(s.x,0,s.z);
         }
-        static int Heading(int stop) => stop>=200?(Town.Lots[stop-200].turn+90)%360:stop>=Outside?Spots[stop-Outside].heading:0;
-        public static string Where(int stop) => stop<0?"the train":stop>=200?"the garden":stop>=Outside?Spots[stop-Outside].where:Town.Lots[stop].Home?"home":Town.Lots[stop].kind switch { Kind.Sheriff=>"the jail",Kind.Store=>"the store",Kind.Cafe=>"the kitchen",Kind.Church=>"church",Kind.School=>"school",Kind.Saloon=>"the saloon",Kind.Gazette=>"the Gazette",_=>"the "+Town.Lots[stop].name.ToLowerInvariant() };
+        static int Heading(int stop) => stop>=Passersby.First?Passersby.Places[stop-Passersby.First].heading:stop>=200?(Town.Lots[stop-200].turn+90)%360:stop>=Outside?Spots[stop-Outside].heading:0;
+        public static string Where(int stop) => stop<0?"the train":stop>=Passersby.First?Passersby.Places[stop-Passersby.First].where:stop>=200?"the garden":stop>=Outside?Spots[stop-Outside].where:Town.Lots[stop].Home?"home":Town.Lots[stop].kind switch { Kind.Sheriff=>"the jail",Kind.Store=>"the store",Kind.Cafe=>"the kitchen",Kind.Church=>"church",Kind.School=>"school",Kind.Saloon=>"the saloon",Kind.Gazette=>"the Gazette",_=>"the "+Town.Lots[stop].name.ToLowerInvariant() };
 
         static bool Straight(V a,V b)
         {
@@ -214,7 +216,7 @@ namespace DryCreek
         public static Task Rehearse() => Task.Run(() =>
         {
             Survey(); var all=new HashSet<(int,int)>();
-            foreach(var p in All) foreach(var plan in new[]{p.plan,p.sunday}) for(int i=0;i<plan.Length;i++) all.Add((plan[(i+plan.Length-1)%plan.Length].stop,plan[i].stop));
+            foreach(var p in Passersby.Everyone) foreach(var plan in new[]{p.plan,p.sunday}) for(int i=0;i<plan.Length;i++) all.Add((plan[(i+plan.Length-1)%plan.Length].stop,plan[i].stop));
             Parallel.ForEach(all,new ParallelOptions{MaxDegreeOfParallelism=4},r => Route(r.Item1,r.Item2));
         });
 
@@ -223,7 +225,19 @@ namespace DryCreek
         public const float Pace=1.85f;
         public static Now At(int who,float minutes,bool sunday=false,float pace=Pace)
         {
-            var p=All[who]; var plan=sunday?p.sunday:p.plan; float m=minutes>=1440?minutes-1440:minutes; int k=-1;
+            var p=Passersby.Everyone[who];
+            if(p.with>=0)
+            {
+                // Two together walk side by side, and turn to each other when they stop.
+                var n=At(p.with,minutes,sunday,pace); if(n.away) return n; float a=n.heading*(float)Math.PI/180; bool along=Math.Abs(Math.Sin(a))>.7;
+                if(n.walking)
+                {
+                    // Where there isn't room for two, one drops in behind.
+                    Survey(); var beside=n.at+(along?P(0,0,.85f):P(.85f,0,0)); if(cost[Cell(beside.X,beside.Z)]>0) n.at=beside; else { var b=At(p.with,minutes-.55f,sunday,pace); if(b.walking) n.at=b.at; }
+                } else { n.at+=along?P(.95f,0,0):P(.85f,0,0); if(n.act==Act.Chat && along) n.heading=270; }
+                return n;
+            }
+             var plan=sunday?p.sunday:p.plan; float m=minutes>=1440?minutes-1440:minutes; int k=-1;
             for(int i=0;i<plan.Length;i++) if(plan[i].at<=m) k=i;
             var now=plan[k<0?plan.Length-1:k]; var before=plan[(k<0?plan.Length-2:k+plan.Length-1)%plan.Length];
             var o=new Now{stop=now.stop,act=now.act,lot=now.stop>=0 && now.stop<Outside?now.stop:-1,away=now.stop==Away,at=Spot(now.stop),heading=Heading(now.stop),next=now.stop};
@@ -241,7 +255,7 @@ namespace DryCreek
         // What somebody says, given what they are doing.
         public static string Say(int who,float minutes,Now now,bool armed,int turn)
         {
-            var p=All[who]; if(p.dog) return armed?p.lines[4]:now.act==Act.Lie?p.lines[3]:p.lines[turn%3];
+            var p=Passersby.Everyone[who]; if(p.dog) return armed?p.lines[4]:now.act==Act.Lie?p.lines[3]:p.lines[turn%3];
             if(armed) return p.lines[4];
             if(now.act==Act.Sleep) return new[]{"Zzz...","Mm. Five more minutes.","Zzz... biscuits... zzz."}[turn%3];
             bool late=minutes>=1110;

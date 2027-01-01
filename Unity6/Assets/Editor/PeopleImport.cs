@@ -47,7 +47,7 @@ sealed class PeopleImport : AssetPostprocessor
     // Scanned ground, rock and timber. Their bumps are read as plain numbers.
     bool Surface => assetPath.StartsWith("Assets/Resources/Surfaces/");
     // Real trees, rocks and tools. Leaves are cut out by their alpha, which must hold its area as the picture shrinks.
-    bool Wild => assetPath.StartsWith("Assets/Resources/Wild/") || assetPath.StartsWith("Assets/Resources/Herd/");
+    bool Wild => assetPath.StartsWith("Assets/Resources/Wild/") || assetPath.StartsWith("Assets/Resources/Herd/") || assetPath.StartsWith("Assets/Resources/Props/");
     void OnPreprocessTexture()
     {
         if(Wild)
