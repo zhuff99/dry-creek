@@ -97,6 +97,20 @@ namespace DryCreek
             graph.Evaluate(0);
         }
 
+        // A running man carries his forearms up and drives his elbows back. The recordings were made by people jogging with loose arms.
+        public void Pump(float w)
+        {
+            if(w<=0) return; var side=root.right;
+            for(int k=0;k<2;k++)
+            {
+                Vector3 up=fore[k].position-upper[k].position,low=hand[k].position-fore[k].position; float bent=Vector3.Angle(up,low),swing=Mathf.Asin(Mathf.Clamp(Vector3.Dot(up.normalized,root.forward),-1,1))*Mathf.Rad2Deg;
+                // The elbow opens a little as it goes back and closes as it comes through.
+                float want=Mathf.Max(bent,Mathf.Clamp(94+swing*.35f,80,112)); var hinge=Vector3.Cross(up,low); hinge=Vector3.Slerp(hinge.sqrMagnitude<.0004f?-side:hinge.normalized,-side,.45f);
+                fore[k].rotation=Quaternion.AngleAxis((want-bent)*w,hinge)*fore[k].rotation;
+                upper[k].rotation=Quaternion.AngleAxis(10*w,side)*upper[k].rotation;
+            }
+        }
+
         // Something other than walking or standing about, by its name. Nothing goes back to that.
         public void Do(string name,float from=0)
         {

@@ -18,11 +18,12 @@ namespace DryCreek
             {
                 bool cow=i<3; int pen=i;
                 float z=3.16f*(1-i%3),x=cow?-2.09f:2.09f;
-                var body=residents[i]=Keep("Stock body "+i,()=>Beasts.Body(pen),Vector3.zero,parent);
-                heads[i]=Keep("Stock head "+i,()=>Beasts.Head(pen),cow?new(0,1.419f,-.975f):new(0,.869f,-.308f),body);
-                for(int k=0;k<(cow?4:2);k++)
-                    feet[i,k]=Keep("Stock leg "+i,()=>Beasts.Leg(cow,pen),new((k%2==0?-1:1)*(cow?.32f:.112f),
-                        cow?.721f:.324f,cow?(k<2?-.59f:.58f):0),body);
+                var body=residents[i]=cow?NewCow(i,parent):Keep("Stock body "+i,()=>Beasts.Body(pen),Vector3.zero,parent);
+                if(!cow)
+                {
+                    heads[i]=Keep("Stock head "+i,()=>Beasts.Head(pen),Neck,body);
+                    for(int k=0;k<2;k++) feet[i,k]=Keep("Stock leg "+i,()=>Beasts.Leg(false,pen),new((k%2==0?-1:1)*.112f,.324f,0),body);
+                }
                 var food=new Model();
                 food.Box(0,.558f,0,.558f,.091f,.62f,0xfac64d);
                 for(int j=0;j<23;j++) food.Box(food.Rand(-.19f,.19f),food.Rand(.591f,.69f),
@@ -34,7 +35,7 @@ namespace DryCreek
             }
         }
 
-        void AnimateBarn()
+        void AnimateBarn(float dt)
         {
             activeField=null;
             for(int i=0;i<6;i++)
@@ -46,7 +47,6 @@ namespace DryCreek
                 fodder[i].gameObject.SetActive(animal!=null && animal.fed);
                 drinks[i].gameObject.SetActive(animal!=null && animal.watered);
                 if(animal==null || ranch.Outside) continue;
-                heads[i].localPosition=Neck(i);
                 bool cow=animal.Cow;
                 float t=Time.time*(cow?.63f:1.2f)+i*2.19f;
                 float love=Mathf.Clamp01(petTimes[i]-Time.time);
@@ -56,10 +56,15 @@ namespace DryCreek
                 body.position=new((cow?-3.86f:3.84f)+.32f*stroll,.034f+bounce,3.16f*(1-i%3)+.34f*Mathf.Sin(t*.48f));
                 body.localScale=Vector3.one*size;
                 body.rotation=Quaternion.Euler(0,(cow?-47:36)+Mathf.Sin(t*.53f)*16,0);
-                float bob=Mathf.Sin(t*3)*6;
-                heads[i].localRotation=Quaternion.Euler(bob+(cow?0:-13)*Mathf.Max(0,Mathf.Sin(t*2)),16*Mathf.Sin(t),love*13);
-                for(int k=0;k<(cow?4:2);k++) feet[i,k].localRotation=Quaternion.Euler(
-                    (k==0 || k==3?1:-1)*Mathf.Cos(t*.73f)*Mathf.Sin(t*6)*(cow?5:14),0,0);
+                // Cattle stand, chew and put their heads down to what hay there is.
+                if(cow)
+                {
+                    body.position=new(-3.86f,.034f+bounce,3.16f*(1-i%3)); body.localScale=Vector3.one*size*.92f; body.rotation=Quaternion.Euler(0,-62+Mathf.Sin(t*.31f)*5,0); GrowCow(i,animal.Adult,animal.caredDays); MoveCow(i,0,animal.fed && Mathf.Sin(t*.6f)>.2f,love,dt); continue;
+                }
+                heads[i].localPosition=Neck; float bob=Mathf.Sin(t*3)*6;
+                heads[i].localRotation=Quaternion.Euler(bob-13*Mathf.Max(0,Mathf.Sin(t*2)),16*Mathf.Sin(t),love*13);
+                for(int k=0;k<2;k++) feet[i,k].localRotation=Quaternion.Euler(
+                    (k==0 || k==3?1:-1)*Mathf.Cos(t*.73f)*Mathf.Sin(t*6)*14,0,0);
             }
         }
     }

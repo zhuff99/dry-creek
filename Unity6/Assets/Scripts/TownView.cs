@@ -30,8 +30,7 @@ namespace DryCreek
             for(int i=0;i<3;i++) Sculpt(new[]{"Coyote body","Coyote head","Rattlesnake"}[i],new Func<Model>[]{Beasts.WolfBody,Beasts.WolfHead,Beasts.Rattler}[i]);
             foreach(bool b in new[]{false,true}) { bool x=b; Sculpt("Coyote leg "+x,()=>Beasts.WolfLeg(x)); Sculpt("Pronghorn "+x,()=>Beasts.Pronghorn(x)); }
             Sculpt("Pronghorn leg",Beasts.PronghornLeg);
-            for(int c=0;c<4;c++) foreach(bool saddle in new[]{false,true}) foreach(var (name,build) in HorseRig.Shapes(c,saddle)) Sculpt(name,build);
-            for(int i=0;i<6;i++) { int pen=i; Sculpt("Stock body "+pen,()=>Beasts.Body(pen)); Sculpt("Stock head "+pen,()=>Beasts.Head(pen)); Sculpt("Stock leg "+pen,()=>Beasts.Leg(pen<3,pen)); }
+            for(int i=3;i<6;i++) { int pen=i; Sculpt("Stock body "+pen,()=>Beasts.Body(pen)); Sculpt("Stock head "+pen,()=>Beasts.Head(pen)); Sculpt("Stock leg "+pen,()=>Beasts.Leg(pen<3,pen)); }
         }
         Transform Stand(string name,Mesh mesh,Transform parent,Vector3 at,int mode=0)
         {

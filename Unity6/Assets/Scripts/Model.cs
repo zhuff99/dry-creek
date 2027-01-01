@@ -19,6 +19,7 @@ namespace DryCreek
         public readonly List<ushort> part = new();
         // Real models that stand among the triangles.
         public List<Stood> stands;
+        public string animal;                // For a portrait of a horse or a cow, which have real bodies.
         public void Put(Kit kit,V at,float turn,V size,int tone=0x808080,float pale=0) => (stands??=new()).Add(new(kit,at+offset,turn,size,tone,pale));
         public V offset;
         public float sway;      // Above 0, everything added is foliage.

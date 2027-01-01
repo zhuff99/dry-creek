@@ -94,7 +94,7 @@ namespace DryCreek
             camera.backgroundColor=new Color(.085f,.069f,.093f);
             sun.transform.rotation=Quaternion.Euler(54,26,0);
             sun.intensity=1;
-            if(place==Place.Barn) { AnimateBarn(); return; }
+            if(place==Place.Barn) { AnimateBarn(dt); return; }
             if(place!=Place.Cabin) return;
             for(int i=0;i<potSteam.Length;i++)
             {

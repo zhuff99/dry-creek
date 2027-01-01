@@ -203,7 +203,7 @@ namespace DryCreek
             }
             if(!riding && Near(view.HorseBody)) { Try(Gentle,view.HorseBody,new(0,1.0f,-.75f),new(0,1.0f,.75f),.38f); Try(Gentle,view.HorseBody,new(0,1.3f,-.8f),new(0,1.7f,-1.2f),.25f); }
             if(Near(view.Gus)) Try(Gentle+1,view.Gus,new(0,.2f,0),new(0,1.5f,0),.32f);
-            for(int i=0;i<6;i++) if(Near(view.Grazing(i))) Try(Gentle+2+i,view.Grazing(i),new(0,.45f,-.35f),new(0,.6f,.35f),.42f);
+            for(int i=0;i<6;i++) if(Near(view.Grazing(i))) Try(Gentle+2+i,view.Grazing(i),i<3?new(0,.95f,-.55f):new(0,.45f,-.35f),i<3?new(0,.95f,.6f):new(0,.6f,.35f),.42f);
             at=near; head=brain; return best;
         }
 

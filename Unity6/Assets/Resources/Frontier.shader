@@ -274,8 +274,6 @@ Shader "DryCreek/Frontier"
                         turf=smoothstep(.20,.62,turf+(mid-.5)*.34+(fine-.5)*.42);
                         float3 blade=lerp(float3(.235,.300,.070),float3(.420,.430,.120),saturate(fine*.75+broad*.4));
                         blade=lerp(blade,float3(.50,.36,.11),_Fall*.6);
-                        // Gusts lay the grass over and show its pale side.
-                        blade*=1+.24*(Gust(uv)-.3)*saturate(1.4-reach/70);
                         float3 sward=Scatter(TEXTURE2D_ARGS(_GrassMap,sampler_TrackMap),uv*.42,patch)/float3(.293,.250,.113);
                         albedo=lerp(albedo,blade*lerp(1,sward,.85)*.82,turf*.86);
                         relief=lerp(relief,ScatterBump(TEXTURE2D_ARGS(_GrassBump,sampler_TrackMap),uv*.42,patch),turf);

@@ -112,8 +112,8 @@ namespace DryCreek
                 // Thirteen stripes, and stars in rows on the blue.
                 Hang(town,new(x+.05f,foot+5.5f,z),1.75f,1.0f,18,13,(u,v)=>u<.42f && v<.538f?((int)(u*18)%2==0 && (int)(v*13)%2==0 && u>.03f?0xf2ede0:0x2f3f63):(int)(v*13)%2==0?0xa83a38:0xeee7d8,true,x);
             }
-            // Loose fluff, leaves and blown dust, and the grass itself, are drawn round the rancher by the graphics card.
-            adrift=Scattering("Drift",1300,0); prairie=Turf();
+            // Loose leaves, and the grass itself, are drawn round the rancher by the graphics card.
+            adrift=Scattering("Drift",340,0); prairie=Turf();
         }
         void Hang(Transform parent,Vector3 at,float wide,float tall,int across,int along,System.Func<float,float,int> color,bool flag,float phase)
         {

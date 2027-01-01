@@ -121,16 +121,14 @@ namespace DryCreek
             for(int k=1;k<Growth.Count;k++) { var kind=(Obstacle)k; take(kind.ToString(),FarmModels.Tile(new Plot{x=kind==Obstacle.Slab || kind==Obstacle.Boulder?20:-20,z=-12,obstacle=kind}),14,28); }
             foreach(var piece in new[]{Piece.Barn,Piece.Shed,Piece.Dairy,Piece.Mill,Piece.Smokehouse,Piece.Cannery,Piece.Workshop,Piece.Silo,Piece.Trough,Piece.Fence,Piece.Gate,Piece.Lantern,Piece.Hitch,Piece.Bench,Piece.Arbor,Piece.Flowers})
                 take(piece.ToString(),Plot_(new Plot{piece=piece}),16,28);
-            Model Beast(int pen)
+            Model Hen(int pen)
             {
-                bool cow=pen<3; var m=new Model(); Join(m,Beasts.Body(pen),0,0,0); Join(m,Beasts.Head(pen),0,cow?1.419f:.869f,cow?-.975f:-.308f);
-                for(int k=0;k<(cow?4:2);k++) Join(m,Beasts.Leg(cow,pen),(k%2==0?-1:1)*(cow?.32f:.112f),cow?.721f:.324f,cow?(k<2?-.59f:.58f):0);
+                var m=new Model(); Join(m,Beasts.Body(pen),0,0,0); Join(m,Beasts.Head(pen),0,.869f,-.308f);
+                for(int k=0;k<2;k++) Join(m,Beasts.Leg(false,pen),(k%2==0?-1:1)*.112f,.324f,0);
                 return m;
             }
-            take("cow",Beast(0),8,58); take("hen",Beast(3),8,50);
-            var horse=new Model(); Join(horse,HorseModels.Body(0,true),0,0,0); Join(horse,HorseModels.Neck(0,true),0,1.25f,-.74f); Join(horse,HorseModels.Head(0,true),0,1.89f,-1.11f); Join(horse,HorseModels.Tail(0),0,1.29f,.93f);
-            for(int i=0;i<4;i++) { Join(horse,HorseModels.Thigh(0,i>1),HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]); Join(horse,HorseModels.Shin(0,i>1),HorseModels.LegX[i],HorseModels.Hip+HorseModels.Knee,HorseModels.LegZ[i]); }
-            take("horse",horse,5,62);
+            take("cow",new Model{animal="cow"},8,58); take("hen",Hen(3),8,50);
+            take("horse",new Model{animal="horse"},5,62);
             var antelope=Beasts.Pronghorn(true); for(int k=0;k<4;k++) Join(antelope,Beasts.PronghornLeg(),(k%2*2-1)*.13f,.66f,k<2?-.36f:.36f);
             take("pronghorn",antelope,5,60); take("coyote",Beasts.Coyote(),8,55); take("rattler",Beasts.Rattler(),24,40); take("quail",Critters.Bird(Fowl.Quail,false),8,55); take("prairie dog",Critters.PrairieDog(),6,30); take("rabbit",Critters.Rabbit(false),8,58);
             take("revolver",Sidearm.Whole(),0,90);

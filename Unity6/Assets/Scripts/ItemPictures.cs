@@ -63,8 +63,9 @@ namespace DryCreek
             {
                 var subject=view.Make("Item",model,Vector3.zero,view.World,5);
                 subject.gameObject.layer=PhotoLayer;
+                var sitter=model.animal==null?null:view.Sitter(model.animal,subject,PhotoLayer);
                 subject.rotation=turn;
-                var mesh=System.Array.ConvertAll(subject.GetComponentsInChildren<MeshFilter>(),f=>(part:f.transform,points:f.sharedMesh.vertices));
+                var mesh=sitter?new[]{(part:sitter,points:sitter.GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh.vertices)}:System.Array.ConvertAll(subject.GetComponentsInChildren<MeshFilter>(),f=>(part:f.transform,points:f.sharedMesh.vertices));
                 // Tight bounds of the turned mesh, not its box.
                 Vector3 low=Vector3.one*99,high=-low;
                 foreach(var (part,points) in mesh) foreach(var v in points) { var at=part.TransformPoint(v); low=Vector3.Min(low,at); high=Vector3.Max(high,at); }

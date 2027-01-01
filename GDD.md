@@ -238,7 +238,7 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 - **Birds.** Eight kinds of flocks peck, hop, perch, paddle and take off when somebody comes near or fires a gun. Vultures and a hawk circle, and geese and ravens cross high up.
 - **Small game.** Cottontails, a roadrunner, lizards, prairie dog towns with lookouts, and trout that jump.
 - **Bugs.** Butterflies, dragonflies and grasshoppers by day. Moths at the lamps and fireflies at night.
-- **Wind.** Gusts cross the country in waves that bend grass and leaves, carry tumbleweeds, dust and leaves, and move the washing and the town flags.
+- **Wind.** Gusts cross the country in waves that bend grass and leaves, carry tumbleweeds and leaves, and move the washing and the town flags.
 - **Ground.** Tufts of scanned grass, straw on dry land and wildflowers in patches. They part around the rancher and change with the seasons. The ranch itself stays dirt until the player plants grass.
 - **Sound.** Birdsong, crickets, cicadas, frogs, owls and far coyotes come from where they are. Boots sound different on dirt, grass, boards, water and snow.
 
@@ -246,8 +246,8 @@ Built on December 30, 2026, after the open country still felt dead to walk throu
 
 Scanned and modelled art replaces shapes drawn in code, from free libraries where they have good Western pieces and Blender where they don't. Everything stays true to the 1880s and is credited.
 
-- Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world. Trees, bushes, cactus, boulders, logs, stumps and the seven tools. Grass, weeds, flowers, reeds, yucca, water lilies, tilled soil, and corn, beans and hay at every stage.
-- Next: horses, cattle and wildlife, which now look the most drawn.
+- Done: the rancher, the 32 townsfolk, the revolver, and scanned dirt, soil, grass, rock and timber across the world. Trees, bushes, cactus, boulders, logs, stumps and the seven tools. Grass, weeds, flowers, reeds, yucca, water lilies, tilled soil, and corn, beans and hay at every stage. Horses and cattle, with gaits measured from Muybridge's photographs of 1887.
+- Next: hens and wildlife, which now look the most drawn.
 - Then: barrels, chairs, tables and lanterns; the water; cliffs; the buildings themselves; Gus the prospector and Biscuit the dog.
 
 ### Next up, in this order

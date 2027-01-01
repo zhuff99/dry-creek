@@ -10,7 +10,7 @@ namespace DryCreek
         Pasture activeField;
         readonly Plot[] stops=new Plot[6];
         readonly float[] waitForGrass=new float[6];
-        static Vector3 Neck(int i) => i<3?new(0,1.419f,-.975f):new(0,.869f,-.308f);
+        static readonly Vector3 Neck=new(0,.869f,-.308f);
 
         void CreatePastureView()
         {
@@ -54,7 +54,7 @@ namespace DryCreek
             {
                 bool cut=p.freshOn>ranch.day;
                 float tint=RanchLand.Noise(p.x,p.z,7);
-                int green=cut?0x929844:tint>.57f?0x709b47:0x7fa347;
+                int green=Kits.Real?cut?0xa08c58:tint>.57f?0x8d8a4c:0x969050:cut?0x929844:tint>.57f?0x709b47:0x7fa347;
                 m.Box(p.x,.014f,p.z,1.002f,.024f,1.002f,green);
                 if(ranch.Winter) continue;
                 if(Kits.Real)
@@ -135,12 +135,12 @@ namespace DryCreek
                 float love=Mathf.Clamp01(petTimes[i]-Time.time);
                 if(walking)
                 {
-                    body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(from-goal),dt*285);
-                    from=Vector3.MoveTowards(from,goal,dt*(a.Cow?.66f:1.08f));
+                    body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(from-goal),dt*(a.Cow?95:285));
+                    from=Vector3.MoveTowards(from,goal,dt*(a.Cow?.72f:1.08f));
                 }
                 else if((waitForGrass[i]-=dt)<=0)
                 {
-                    waitForGrass[i]=1.6f+Mathf.Repeat(t*2.11f,2.6f);
+                    waitForGrass[i]=(a.Cow?5.5f:1.6f)+Mathf.Repeat(t*2.11f,a.Cow?6:2.6f);
                     int offset=(int)(t*3)%4;
                     for(int j=0;j<4;j++)
                     {
@@ -150,13 +150,14 @@ namespace DryCreek
                         stops[i]=next; break;
                     }
                 }
-                float size=(a.Cow?.64f:.82f)*(a.Adult?1:.69f+a.caredDays*.09f);
+                float size=(a.Cow?.80f:.82f)*(a.Adult?1:.69f+a.caredDays*.09f);
                 body.localScale=Vector3.one*size;
                 body.position=from+Vector3.up*(.04f+love*Mathf.Abs(Mathf.Sin(love*9))*.21f);
-                float dip=walking?0:Mathf.SmoothStep(0,1,Mathf.Sin(t*(a.Cow?1.92f:4.8f))+.46f);
-                heads[i].localPosition=Neck(i)-Vector3.up*dip*(a.Cow?.79f:.42f);
+                if(a.Cow) { body.position=from+Vector3.up*(love*Mathf.Abs(Mathf.Sin(love*9))*.06f); GrowCow(i,a.Adult,a.caredDays); MoveCow(i,walking?.72f:0,!walking && waitForGrass[i]>.5f,love,dt); continue; }
+                float dip=walking?0:Mathf.SmoothStep(0,1,Mathf.Sin(t*4.8f)+.46f);
+                heads[i].localPosition=Neck-Vector3.up*dip*.42f;
                 heads[i].localRotation=Quaternion.Euler(-dip*33,Mathf.Sin(t)*12,love*15);
-                for(int k=0;k<(a.Cow?4:2);k++)
+                for(int k=0;k<2;k++)
                     feet[i,k].localRotation=Quaternion.Euler(walking?(k==0 || k==3?1:-1)*Mathf.Sin(t*11)*24:0,0,0);
             }
         }

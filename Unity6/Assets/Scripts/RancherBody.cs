@@ -10,7 +10,7 @@ namespace DryCreek
         const float Stature=.93f,GripSlant=22;
         Human human;
         Vector3 bodyAt;
-        float bodyPace,sidestep;
+        float bodyPace,sidestep,pumping;
         WorkPose toil;
         internal Vector2 gripMiss;           // How far each palm is from the handle.
         internal Human Person=>human;
@@ -72,12 +72,13 @@ namespace DryCreek
             sidestep=Toward(sidestep,way,12,dt);
             human.root.localRotation=Quaternion.Euler(0,180+sidestep,0);
             human.Travel(bodyPace,covered*back,dt);
+            pumping=Mathf.MoveTowards(pumping,!riding && !gunShown && !carrying && work<=0 ? Mathf.InverseLerp(2.5f,3.9f,bodyPace)*(1-air):0,dt*4); human.Pump(Mathf.SmoothStep(0,1,pumping));
 
             float spine=riding?1:Mathf.Max(raise,Mathf.Max(work,air));
             if(riding)
             {
                 human.hips.position=skeleton.pelvis.position;
-                for(int k=0;k<2;k++) human.Stirrup(k,boots[k].position,knees[k].position,player.rotation*Quaternion.Euler(6,0,0)*Quaternion.Inverse(player.rotation));
+                for(int k=0;k<2;k++) human.Stirrup(k,mount.Stirrup(k)+player.up*(.10f+.35f*mount.Post)+player.forward*.05f,player.position+player.rotation*new Vector3((2*k-1)*.42f,.50f,-.42f),player.rotation*Quaternion.Euler(6,0,0)*Quaternion.Inverse(player.rotation));
             }
             else
             {

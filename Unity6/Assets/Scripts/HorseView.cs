@@ -1,73 +1,31 @@
-using Func=System.Func<DryCreek.Model>;
 using UnityEngine;
 
 namespace DryCreek
 {
     public sealed partial class RanchView
     {
-        // A jointed horse. Legs swing from the hip and fold at the knee.
+        // A horse somebody can ride.
         sealed class HorseRig
         {
             public readonly Transform root;
-            readonly Transform body,neck,head,tail;
-            readonly Transform[] thighs=new Transform[4],shins=new Transform[4];
-            readonly Transform[] reins;
-            readonly bool saddle;
+            readonly Beast beast; readonly Transform[] reins;
             int coat;
-            float phase,graze,effort,walk;
+            float graze,effort,walk=1,run,crouch;
             public float Run {get; private set;}
-            public Vector3 Seat => body.TransformPoint(new Vector3(0,.98f,.015f));
+            // The rancher sits with the hips a hand above the leather.
+            public Vector3 Seat => beast.Mark("seat")-beast.Bone("back").up*.455f;
             public float Bob {get; private set;}
             public float Post {get; private set;}
             public float Bank {get; private set;}
+            public Vector3 Stirrup(int k) => beast.Mark(k==0?"stirrupR":"stirrupL");
 
-            // Horses of one color share their shapes.
-            string Name(string part) => "Horse "+coat+(saddle?" saddled ":" ")+part;
-            // Every shape of one horse, for sculpting ahead of time.
-            public static (string,Func)[] Shapes(int coat,bool saddle)
-            {
-                string n="Horse "+coat+(saddle?" saddled ":" ");
-                return new (string,Func)[]{(n+"Body",()=>HorseModels.Body(coat,saddle)),(n+"Neck",()=>HorseModels.Neck(coat,false)),(n+"Head",()=>HorseModels.Head(coat,saddle)),(n+"Tail",()=>HorseModels.Tail(coat)),
-                    (n+"Haunch",()=>HorseModels.Thigh(coat,true)),(n+"Shoulder",()=>HorseModels.Thigh(coat,false)),(n+"Hind",()=>Shin(coat,true)),(n+"Fore",()=>Shin(coat,false))};
-            }
-            static float KneeZ(int i) => i>1?.09f:.005f;
             public HorseRig(RanchView view,Transform parent,int coat,bool saddle)
             {
-                this.coat=coat; this.saddle=saddle;
-                root=new GameObject("Horse").transform;
-                root.SetParent(parent,false);
-                body=view.Keep(Name("Body"),()=>HorseModels.Body(coat,saddle),Vector3.zero,root);
-                neck=view.Keep(Name("Neck"),()=>HorseModels.Neck(coat,false),new(0,1.25f,-.74f),body);
-                head=view.Keep(Name("Head"),()=>HorseModels.Head(coat,saddle),new(0,.64f,-.37f),neck);
-                tail=view.Keep(Name("Tail"),()=>HorseModels.Tail(coat),new(0,1.29f,.93f),body);
-                if(saddle)
-                {
-                    reins=new Transform[4];
-                    for(int k=0;k<4;k++) reins[k]=view.Make("Rein",HorseModels.Rein(),Vector3.zero,root);
-                }
-                for(int i=0;i<4;i++)
-                {
-                    bool rear=i>1; thighs[i]=view.Keep(Name(rear?"Haunch":"Shoulder"),()=>HorseModels.Thigh(coat,rear),new(HorseModels.LegX[i],HorseModels.Hip,HorseModels.LegZ[i]),root);
-                    shins[i]=view.Keep(Name(rear?"Hind":"Fore"),()=>Shin(coat,rear),new(0,HorseModels.Knee,KneeZ(i)),thighs[i]);
-                }
+                this.coat=coat; beast=new Beast(parent,"Horse","Horse_gaits",HorseHide(coat),saddle?"Tack":null,saddle?Leather(coat):null); root=beast.root; root.name="Horse";
+                if(!saddle) return;
+                reins=new Transform[4]; for(int k=0;k<4;k++) reins[k]=view.Make("Rein",HorseModels.Rein(),Vector3.zero,root);
             }
-
-            // Moves the joint to the middle of the knee.
-            static Model Shin(int coat,bool rear)
-            {
-                var m=HorseModels.Shin(coat,rear);
-                for(int k=0;k<m.points.Count;k++) m.points[k]-=new System.Numerics.Vector3(0,0,KneeZ(rear?2:0));
-                return m;
-            }
-
-            public void Paint(int next)
-            {
-                if(coat==next) return;
-                coat=next;
-                var all=Shapes(coat,saddle); void Coat(Transform part,int i) => part.GetComponent<MeshFilter>().sharedMesh=Stock(all[i].Item1,all[i].Item2);
-                Coat(body,0); Coat(neck,1); Coat(head,2); Coat(tail,3);
-                for(int i=0;i<4;i++) { Coat(thighs[i],i>1?4:5); Coat(shins[i],i>1?6:7); }
-            }
+            public void Paint(int next) { if(coat==next) return; coat=next; beast.Paint(HorseHide(coat)); }
 
             // Endpoints move independently with the head and the rider's hands.
             public void Reins(Transform[] sleeves=null,bool oneHand=false,Human rider=null)
@@ -75,73 +33,35 @@ namespace DryCreek
                 if(reins==null) return;
                 void Strap(int index,Vector3 a,Vector3 b)
                 {
-                    var d=b-a;
-                    reins[index].SetPositionAndRotation(a,Quaternion.LookRotation(d));
-                    reins[index].localScale=new Vector3(1,1,d.magnitude);
+                    var d=b-a; if(d.sqrMagnitude<.0001f) return;
+                    reins[index].SetPositionAndRotation(a,Quaternion.LookRotation(d)); reins[index].localScale=new Vector3(1,1,d.magnitude);
                 }
                 for(int i=0;i<2;i++)
                 {
-                    int sign=2*i-1;
-                    var bit=head.TransformPoint(new Vector3(sign*.122f,-.17f,-.325f));
-                    var grip=rider!=null?rider.Palm(oneHand?1:i):sleeves==null?body.TransformPoint(new Vector3(sign*.04f,1.68f,-.27f)):
-                        sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-Figures.GripY,0));
-                    var bend=(bit+grip)*.5f+root.right*(sign*.055f)-root.up*(sleeves==null?.22f:.085f);
+                    int sign=2*i-1; var bit=beast.Mark(i==0?"bitR":"bitL");
+                    var grip=rider!=null?rider.Palm(oneHand?1:i):sleeves==null?beast.Near("back",new(sign*.05f,1.66f,-.44f)):sleeves[oneHand?1:i].TransformPoint(new Vector3(0,-Figures.GripY,0));
+                    // They pass either side of the neck.
+                    var bend=beast.Near("neck1",new(sign*.19f,1.36f,-.80f)); bend=Vector3.Lerp(bend,(bit+grip)*.5f+root.right*(sign*.16f)-Vector3.up*.05f,rider!=null?.72f:.35f);
                     Strap(2*i,bit,bend); Strap(2*i+1,bend,grip);
                 }
             }
 
             public void Animate(float speed,bool gallop,bool eating,float dt,bool mounted=false,Jump jump=default,float bend=0)
             {
-                effort=Mathf.MoveTowards(effort,Mathf.Clamp01(speed/2.4f),dt*7);
+                effort=Mathf.MoveTowards(effort,Mathf.Clamp01(speed/1.3f),dt*5); float air=jump.tuck;
                 Run=Toward(Run,gallop?Mathf.InverseLerp(8.8f,12.5f,speed):0,10,dt);
-                walk=Toward(walk,1-Mathf.InverseLerp(2,5.5f,speed),12,dt);
-                graze=Mathf.MoveTowards(graze,eating && speed<.2f?1:0,dt*1.3f);
-                float length=Mathf.Lerp(Mathf.Lerp(4.05f,2.1f,walk),5.9f,Run);
-                float air=jump.tuck;
-                phase=Mathf.Repeat(phase+dt*speed*(1-air)/length,1);
-                float beat=phase*2*Mathf.PI;
-                float contact=Mathf.Lerp(.92f,1.08f,Run)/length;
-                float trot=-.038f*Mathf.Cos(2*beat-1.2f);
-                // The rider rises out of the saddle on alternating diagonal beats.
-                Post=effort*(1-air)*Mathf.Lerp(.046f*(1-Mathf.Cos(beat-.7f)),.05f+.022f*Mathf.Sin(beat),Run);
-                Bank=Toward(Bank,Mathf.Clamp(bend/52,-1,1)*effort*(1-air),10,dt);
-                Bob=effort*(1-air)*(Mathf.Lerp(trot,.084f*Mathf.Sin(beat-1),Run)-.026f)-jump.crouch*.124f;
-                body.localPosition=Vector3.up*Bob;
-                float pitch=Mathf.Sin(beat)*5.3f*Run*(1-air)+jump.pitch*24;
-                body.localRotation=Quaternion.Euler(pitch,0,Mathf.Sin(beat)*walk*effort*1.8f+Bank*5);
-                for(int i=0;i<4;i++)
-                {
-                    // Four beats at a walk, diagonal pairs at a trot, then a leading foreleg.
-                    bool rear=i>1;
-                    float offset=i==0 || i==3?0:.5f;
-                    if(rear) offset+=.25f*walk;
-                    offset+=Run*(i switch { 1=>-.365f, 2=>.035f, 3=>-.33f, _=>0 });
-                    FootPath(phase+offset,length,contact,out float forward,out float lift);
-                    float z=KneeZ(i),rest=Mathf.Atan2(z,.44f)*Mathf.Rad2Deg;
-                    float upper=Mathf.Sqrt(.44f*.44f+z*z);
-                    // Forelegs fold on takeoff, then stretch to meet the dirt.
-                    // The hind legs trail and gather later in the arc.
-                    float reach=rear?-.11f-.47f*jump.pitch:.12f-.5f*jump.pitch;
-                    float advance=Mathf.Lerp(forward*effort,reach,air)-z;
-                    float shoulder=advance*.26f;
-                    advance-=shoulder;
-                    float y=HorseModels.Hip+Bob-HorseModels.LegZ[i]*pitch*Mathf.Deg2Rad;
-                    float fold=rear?.28f-.18f*jump.pitch:.39f+.32f*jump.pitch;
-                    float rise=Mathf.Lerp(lift*(.16f+.14f*Run-.055f*walk)*effort,fold,air);
-                    float maxDrop=Mathf.Sqrt(Mathf.Max(.01f,(upper+.455f)*(upper+.455f)-advance*advance));
-                    float drop=Mathf.Min(maxDrop,y-rise);
-                    LegAngles(advance,drop,upper,.455f,rear,out float hip,out float knee);
-                    // Shoulder and haunch travel under the barrel while the foot is planted.
-                    thighs[i].localPosition=new Vector3(HorseModels.LegX[i],drop+rise,HorseModels.LegZ[i]-shoulder);
-                    thighs[i].localRotation=Quaternion.Euler(hip+rest,0,0);
-                    shins[i].localRotation=Quaternion.Euler(knee-rest,0,0);
-                }
-                float t=Time.time,down=Mathf.SmoothStep(0,1,graze);
-                float idle=Mathf.Sin(t*.9f)*2.4f*(1-effort);
-                neck.localRotation=Quaternion.Euler(Mathf.Lerp(idle-(5+12*Run)*effort+Mathf.Sin(beat+.9f)*(3+4*Run)*effort,-112+Mathf.Sin(t*2.6f)*2.5f,down)-air*19,
-                    Mathf.Sin(t*.43f)*7*(1-effort)*(1-down)+Bank*14,0);
-                head.localRotation=Quaternion.Euler(Mathf.Lerp((2+9*Run)*effort,60+Mathf.Sin(t*5.2f)*3,down),0,0);
-                tail.localRotation=Quaternion.Euler(-(14+34*Run)*effort-air*16,0,Mathf.Sin(t*1.7f)*11+Mathf.Sin(beat)*5*effort-Bank*16);
+                walk=Toward(walk,1-Mathf.InverseLerp(2,4.1f,speed),9,dt); run=Toward(run,Mathf.InverseLerp(5.9f,7.8f,speed),7,dt);
+                graze=Mathf.MoveTowards(graze,eating && speed<.2f?1:0,dt*.8f); crouch=Toward(crouch,jump.crouch,20,dt);
+                beast.Step(walk*(1-run),(1-walk)*(1-run),run,speed,effort,dt,air,jump.pitch);
+                float beat=beast.phase*2*Mathf.PI,t=Time.time+beast.Seed,down=Mathf.SmoothStep(0,1,graze),still=1-effort;
+                // The rider rises out of the saddle on alternating diagonal beats of a trot, and rocks with a gallop.
+                Post=effort*(1-air)*Mathf.Lerp(.040f*(1-Mathf.Cos(beat-.7f))*(1-walk),.045f+.022f*Mathf.Sin(beat),run);
+                Bank=Toward(Bank,Mathf.Clamp(bend/52,-1,1)*effort*(1-air),10,dt); Bob=effort*(1-air)*(-.03f+.05f*run*Mathf.Sin(beat-1))-crouch*.1f;
+                float look=(Mathf.PerlinNoise(t*.13f,beast.Seed)-.5f)*still; beast.Head(down,look*(mounted?26:64)*(1-down)+Bank*16+Mathf.Sin(t*.6f)*8*down,Mathf.Sin(t*.9f)*.025f*still+air*.16f,down*(.07f+.07f*Mathf.Sin(t*5.2f)));
+                beast.Ears(Mathf.Max(0,Mathf.Sin(t*1.3f)*Mathf.Sin(t*.53f+1)-.5f)*90*still);
+                beast.Tail((.18f+.65f*run)*effort+air*.3f,(Mathf.Sin(t*1.7f)*Mathf.Max(0,Mathf.Sin(t*.41f))*24)*still+Mathf.Sin(beat)*5*effort,-Bank*16);
+                beast.Stand(Bank*5+Mathf.Sin(beat)*walk*effort*.8f,.1f);
+                root.GetChild(0).localPosition+=Vector3.down*(crouch*.11f); if(crouch<.01f && jump.pitch!=0) root.GetChild(0).localRotation*=Quaternion.Euler(jump.pitch*24*air,0,0);
                 if(!mounted) Reins();
             }
         }
@@ -155,7 +75,7 @@ namespace DryCreek
         public bool riding,grazingHorse,galloping;
         public float horseSpeed;
         public int tradeCoat;
-        public float SaddleLift => riding?.96f:0;
+        public float SaddleLift => riding?1.04f:0;
 
         void DrawHorse(float dt)
         {
