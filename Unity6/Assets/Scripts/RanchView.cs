@@ -43,7 +43,8 @@ namespace DryCreek
             camera=cam; Unpack(); RenderPipelineManager.beginContextRendering+=BeforeDrawing;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
-            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber","Pebble"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
+            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber","Pebble","Board","Paint","Brick","Rubble","Clay","Tin"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
+            Shader.SetGlobalTexture("_PaintMap",Resources.Load<Texture2D>("Surfaces/Paint_wear")); Shader.SetGlobalTexture("_RustMap",Resources.Load<Texture2D>("Surfaces/Rust_color"));
             Shader.SetGlobalTexture("_WaterMap",Resources.Load<Texture2D>("Surfaces/Water_ripple")); Shader.SetGlobalFloat("_PondTop",RanchLand.PondTop);
             for(int i=0;i<6;i++)
             {
@@ -122,13 +123,13 @@ namespace DryCreek
 
         static void Fill(Mesh mesh, Model model) => Upload(mesh,Bake(model));
 
-        sealed class Baked { public Vector3[] points,normals; public Color32[] colors; public int[] triangles; public Stood[] stands; }
+        sealed class Baked { public Vector3[] points,normals; public Color32[] colors; public Vector2[] lay; public int[] triangles; public Stood[] stands; }
         static void Upload(Mesh mesh,Baked b)
         {
             mesh.Clear();
             if(b==null) return;
             mesh.indexFormat=b.points.Length>65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.vertices=b.points; mesh.normals=b.normals; mesh.colors32=b.colors; mesh.triangles=b.triangles;
+            mesh.vertices=b.points; mesh.normals=b.normals; mesh.colors32=b.colors; if(b.lay!=null) mesh.uv=b.lay; mesh.triangles=b.triangles;
             mesh.RecalculateBounds();
         }
 
@@ -165,7 +166,9 @@ namespace DryCreek
                 if(kind<=Model.Leaf) face=((face.y<0?-face:face)*.45f+Vector3.up).normalized;
                 normals[i]=normals[i+1]=normals[i+2]=face;
             }
-            return new Baked{points=v,normals=normals,colors=colors,triangles=triangles,stands=model.stands?.ToArray()};
+            Vector2[] lay=null; bool made=false; foreach(byte kind in model.surface) if(kind>Model.Leaf && kind<Model.Wet) { made=true; break; }
+            if(made && model.lay.Count==v.Length) { lay=new Vector2[v.Length]; for(int i=0;i<lay.Length;i++) lay[i]=new(model.lay[i].X,model.lay[i].Y); }
+            return new Baked{points=v,normals=normals,colors=colors,lay=lay,triangles=triangles,stands=model.stands?.ToArray()};
         }
 
         public Transform Make(string name, Model model, Vector3 pos, Transform parent=null, int mode=0)

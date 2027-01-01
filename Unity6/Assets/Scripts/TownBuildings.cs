@@ -10,7 +10,7 @@ namespace DryCreek
         // The building and, apart from it, the window glass that lights up at night.
         public static (Model walls,Model lit) Build(int index)
         {
-            var l=Town.Lots[index]; var m=new Model(); var lit=new Model(); flue=default;
+            var l=Town.Lots[index]; var m=new Model{built=true}; var lit=new Model(); flue=default;
             for(int i=0;i<index*7;i++) m.Rand(0,1);
             switch(l.kind)
             {
@@ -338,7 +338,7 @@ namespace DryCreek
                 foreach(int s in new[]{-1,1}) for(int i=0;i<6;i++) m.Box(s*(.35f+i*.55f),2.2f,-Town.PorchDepth+.06f,.1f,.24f,.05f,l.trim,0,0,s*35); for(int i=0;i<13;i++) m.Post(-x+.3f+i*(w-.6f)/12,d/2,eave+rise+.05f,.26f,.025f,Iron,5,.2f);
                 m.Box(0,eave+.55f,.35f,1.9f,1.5f,1.2f,l.wall); Window(m,lit,0,-.25f,0,eave+.55f,.7f,.85f,l.trim); Gable(m,-1,1,-.4f,d/2,eave+1.2f,.9f,true,.2f,0x565055,l.trim);
             }
-            Chimney(m,x*(l.look%2==0?-.55f:.55f),d*.62f,l.look==3?2.9f:eave,(l.look==3?3.4f:eave+rise)+.95f,l.look==2 || l.look==3?0x9d8a72:0x9a5e49);
+            Chimney(m,x*(l.look%2==0?-.55f:.55f),d*.62f,l.look==3?2.9f:eave,(l.look==3?3.4f:eave+rise)+.95f,l.look==2 || l.look==3?0x9d8a72:0x9a5e49,.72f,l.look==2 || l.look==3);
             // Out back: a privy, and firewood along the wall.
             float px=w*.32f*(l.look%2==0?1:-1),pz=d+3.4f; Privy(m,px,pz,Mix(l.wall,Raw,.6f)); Woodpile(m,-px,d+.42f,1.9f);
             // Flower boxes and a rocking chair.
@@ -358,9 +358,8 @@ namespace DryCreek
         }
         static void Adobe(Model m,float w,float d,int color)
         {
-            float x=w/2; m.Box(0,1.62f,d/2,w,3.24f,d,color); foreach(int s in new[]{-1,1}) { m.Box(s*(x-.12f),3.32f,d/2,.3f,.3f,d+.04f,Mix(color,0xffffff,.05f)); m.Box(0,3.32f,s<0?.12f:d-.12f,w+.04f,.3f,.3f,Mix(color,0xffffff,.05f)); }
-            m.Box(0,.2f,d/2,w+.1f,.42f,d+.1f,Mix(color,0x7a5a42,.35f)); for(int i=0;i<8;i++) foreach(int s in new[]{0,1}) m.Rod(P(-x+.45f+i*(w-.9f)/7,2.98f,s==0?.1f:d-.1f),P(-x+.45f+i*(w-.9f)/7,2.98f,s==0?-.3f:d+.3f),.08f,.08f,0x7a5638,8);
-            for(int i=0;i<9;i++) { float u=m.Rand(-x+.3f,x-.3f),y=m.Rand(.5f,2.7f); m.Plank(P(u,y,-.004f),P(u+m.Rand(.3f,.8f),y+.05f,-.004f),P(u+.5f,y+m.Rand(.15f,.3f),-.004f),P(u+.1f,y+.2f,-.004f),Mix(color,0x8d6446,.35f),-V.UnitZ); }
+            m.stuff=Mud; float x=w/2; m.Box(0,1.62f,d/2,w,3.24f,d,color); foreach(int s in new[]{-1,1}) { m.Box(s*(x-.12f),3.32f,d/2,.3f,.3f,d+.04f,Mix(color,0xffffff,.05f)); m.Box(0,3.32f,s<0?.12f:d-.12f,w+.04f,.3f,.3f,Mix(color,0xffffff,.05f)); }
+            m.Box(0,.2f,d/2,w+.1f,.42f,d+.1f,Mix(color,0x7a5a42,.35f)); m.stuff=0; for(int i=0;i<8;i++) foreach(int s in new[]{0,1}) m.Rod(P(-x+.45f+i*(w-.9f)/7,2.98f,s==0?.1f:d-.1f),P(-x+.45f+i*(w-.9f)/7,2.98f,s==0?-.3f:d+.3f),.08f,.08f,0x7a5638,8);
         }
 
         static void Barrel(Model m,float x,float z,float high=.86f,int color=0x7d5638,float foot=0)
@@ -385,6 +384,46 @@ namespace DryCreek
         {
             if(Kits.Real) { m.Set(Kit.Chair,x,foot,z,0,1,Mix(color,0x2e1a10,.45f)); return; }
             m.Box(x,foot+.44f,z,.5f,.06f,.48f,color); foreach(int s in new[]{-1,1}) { m.Box(x+s*.22f,foot+.23f,z-.2f,.05f,.46f,.05f,color); m.Box(x+s*.22f,foot+.56f,z+.22f,.05f,1.12f,.05f,color); } for(int i=0;i<3;i++) m.Box(x,foot+.68f+i*.17f,z+.22f,.44f,.08f,.03f,color);
+        }
+
+        // The ranch house: squared-off logs chinked with mud, a cedar roof and a fieldstone chimney. Paint goes on the roof, the door and the trim.
+        public static Model Cabin(int swatch,bool expanded)
+        {
+            const float w=4.75f,d=3.46f,x=w/2,floor=.3f,eave=2.3f,rise=1.22f; const int log=0x8a6a4a,Teal=0x3c6a68;
+            var m=new Model{built=true}; int trim=swatch==0?0x6e4d33:Mix(RanchBuildings.Colors[swatch],0xd9ccb0,.15f),door=swatch==0?Teal:RanchBuildings.Colors[swatch],roof=swatch==0?Shake:Mix(RanchBuildings.Colors[swatch],Shake,.45f);
+            m.offset=P(-4.6f,0,2.67f); var kept=flue;
+            m.stuff=Rubble; m.Box(0,floor/2,d/2,w+.1f,floor,d+.1f,0x8d8272); m.stuff=0;
+            m.offset+=P(0,floor-.1f,0); Logs(m,w,d,eave,rise,true,log); m.offset-=P(0,floor-.1f,0);
+            float top=eave+floor-.1f; Gable(m,-x,x,-.5f,d+.38f,top,rise,true,.38f,roof,trim);
+            foreach(int s in new[]{-1,1})
+            {
+                Window(m,m,0,-.1f,s*1.46f,1.52f,.84f,.98f,trim); foreach(int k in new[]{-1,1}) { float u=s*1.46f+k*.66f; Trim(m,0,-.1f,u,1.52f,.3f,1.14f,.0f,.05f,door); foreach(float y in new[]{1.18f,1.86f}) Trim(m,0,-.1f,u,y,.28f,.07f,.05f,.08f,Mix(door,Ink,.3f)); }
+                Window(m,m,3,x+.05f,d/2+s*.62f,1.55f,.66f,.84f,trim); Window(m,m,2,-x-.05f,d/2+s*.62f,1.55f,.66f,.84f,trim);
+            }
+            // A plank door on iron straps.
+            Trim(m,0,-.1f,0,floor+.98f,1.24f,2.06f,0,.07f,trim); for(int i=-2;i<=2;i++) Trim(m,0,-.1f,i*.192f,floor+.95f,.186f,1.86f,.06f,.11f,Mix(door,Ink,.05f*(i&1)+.04f));
+            foreach(float y in new[]{floor+.3f,floor+1.62f}) { Trim(m,0,-.1f,-.14f,y,.66f,.06f,.11f,.13f,Iron); m.Post(-.47f,-.24f,y-.05f,.1f,.022f,Iron,8); } m.Ball(.36f,floor+.92f,-.26f,.035f,.035f,.035f,0xa8823c);
+            // Porch, clear of the shipping crate at the side.
+            const float deep=1.55f,deck=.28f,half=1.8f; m.Box(0,deck/2-.03f,-deep/2,half*2-.06f,deck-.06f,deep,Mix(Old,Ink,.35f)); for(int i=0;i<18;i++) m.Box(-half+half*2*(i+.5f)/18,deck-.025f,-deep/2-.03f,half*2/18-.012f,.05f,deep+.08f,Worn(m,Raw,.35f));
+            m.Box(0,.08f,-deep-.24f,1.5f,.16f,.42f,Worn(m,Old));
+            Shingles(m,P(-half-.2f,2.18f,-deep-.22f),P(half+.2f,2.18f,-deep-.22f),P(half+.2f,2.62f,-.02f),P(-half-.2f,2.62f,-.02f),roof,.33f); m.Rod(P(-half-.14f,2.08f,-deep),P(half+.14f,2.08f,-deep),.085f,.08f,log,9);
+            foreach(float u in new[]{-half+.1f,-.78f,.78f,half-.1f}) { m.Rod(P(u,deck,-deep),P(u+.02f,2.06f,-deep),.085f,.075f,log,9); foreach(int s in new[]{-1,1}) if(Math.Abs(u+s*.34f)<half+.15f) Beam(m,P(u,1.68f,-deep),P(u+s*.34f,2.02f,-deep),.07f,.07f,log); }
+            // Lantern by the steps, and the star over the door.
+            m.Post(.66f,-deep,1.86f,.16f,.012f,Iron,7); if(Kits.Real) m.Set(Kit.Lantern,.66f,1.56f,-deep,20,.95f); else m.Post(.66f,-deep,1.6f,.26f,.09f,0xffda82,8);
+            Star(m,0,3.02f,-.06f,.25f,0xc9a663);
+            Chimney(m,1.57f,2.56f,2.5f,4.05f,0x8d8272,.68f,true);
+            if(Kits.Real) { m.Set(Kit.Rocker,-1.35f,deck,-.78f,14); m.Set(Kit.Sack,1.5f,deck,-.5f,40,.9f); }
+            if(expanded)
+            {
+                // A dormer, porch rails and flowers under the windows.
+                foreach(int s in new[]{-1,1})
+                {
+                    Railing(m,P(s*.78f,deck,-deep),P(s*(half-.1f),deck,-deep),.72f,trim); Trim(m,0,-.1f,s*1.46f,.86f,1.0f,.2f,.02f,.28f,trim);
+                    for(int i=0;i<5;i++) if(Kits.Real) Kits.Flowers(m,s*1.46f-.38f+i*.19f,.94f,-.26f,1.1f,(i*.23f+.1f)%1,i%2==0?0xc4513d:0xe0b04e);
+                }
+                m.Box(0,top+.66f,.55f,1.5f,.84f,1.3f,Mix(log,Ink,.2f)); Batten(m,0,-.1f,top+.24f,top+1.5f,Peak(-.75f,.75f,top+1.05f,top+1.52f),Mix(log,Raw,.5f)); Window(m,m,0,-.1f,0,top+.68f,.62f,.62f,trim); Gable(m,-.75f,.75f,-.38f,1.9f,top+1.05f,.46f,true,.2f,roof,trim);
+            }
+            m.offset=default; flue=kept; return m;
         }
     }
 }

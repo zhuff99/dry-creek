@@ -5,7 +5,7 @@ namespace DryCreek
 {
     public static class RanchBuildings
     {
-        const int Cream=0xffe4ad,Iron=0x374053,Oak=0xb56a36,Dark=0x593524,Sun=0xffbc3d,Pane=0xffc35a,Teal=0x317979;
+        const int Cream=0xffe4ad,Iron=0x4b4c50,Oak=0xb56a36,Dark=0x593524,Sun=0xffbc3d,Pane=0xffc35a,Teal=0x317979;
         public static readonly int[] Colors={0xe5ad59,0xb63e30,0x37867c,0x526fa2,0xe1b361};
 
         public static Model Finish(Model m,Plot p)
@@ -34,11 +34,10 @@ namespace DryCreek
         }
         public static Model Make(Plot p)
         {
-            var m=new Model();
-            var k=p.piece;
+            var k=p.piece; var m=new Model{built=k!=Piece.Dirt && k!=Piece.Gravel};
             int color=p.paint>0?Colors[p.paint]:k switch {
-                Piece.Dairy=>0x569d9b,Piece.Smokehouse=>0x944531,Piece.Mill=>0xcb8137,
-                Piece.Workshop=>0x42647a,Piece.Cannery=>0x9e3544,Piece.Silo=>0xa43127,_=>Oak};
+                Piece.Dairy=>0x86a097,Piece.Smokehouse=>0x7d5c44,Piece.Mill=>0xb79a68,
+                Piece.Workshop=>0x5d7078,Piece.Cannery=>0x8e3f33,Piece.Silo=>0x94714f,_=>Oak};
             if(Plans.Path(k))
             {
                 m.Box(0,.025f,0,1,.048f,1,k==Piece.Dirt?0xeac07d:k==Piece.Gravel?0x827169:Dark);
@@ -134,16 +133,17 @@ namespace DryCreek
         {
             m.offset=P(1,0,.5f);
             bool mill=k==Piece.Mill, smoke=k==Piece.Smokehouse;
-            m.Box(0,.19f,0,2.96f,.37f,1.97f,0x705048);
-            m.Box(0,1.1f,0,2.86f,1.94f,1.87f,color);
-            for(int i=-7;i<=7;i++) m.Box(i*.187f,1.102f,-.944f,.021f,1.826f,.043f,Dark);
-            for(int i=0;i<6;i++) m.Box(0,2.06f+i*.14f,0,2.884f-i*.477f,.154f,1.88f,color);
+            m.stuff=Rubble; m.Box(0,.19f,0,2.96f,.37f,1.97f,0x8d8272); m.stuff=0;
+            m.Box(0,1.1f,0,2.8f,1.94f,1.81f,Model.Mix(color,Dark,.5f));
+            // Upright boards all round, cut to the slope of the roof at the ends.
+            for(int i=0;i<15;i++) { float x=-1.32f+i*.1886f,top=2.02f+.80f*(1-Math.Abs(x)/1.44f); for(int s=-1;s<=1;s+=2) m.Box(x,(.3f+top)/2,s*.925f,.182f,top-.3f,.05f,Model.Mix(color,i%3==0?Dark:0x8c7b69,.05f+.05f*(i%4))); }
+            for(int i=0;i<10;i++) for(int s=-1;s<=1;s+=2) m.Box(s*1.42f,1.16f,-.84f+i*.1866f,.05f,1.76f,.18f,Model.Mix(color,i%3==1?Dark:0x8c7b69,.05f+.05f*(i%3)));
+            m.Box(0,2.2f,0,1.0f,.5f,1.8f,Dark); m.Box(0,2.87f,0,.2f,.06f,2.27f,0x5a5b5e);
             for(int s=-1;s<=1;s+=2)
             {
                 m.Box(s*1.422f,1.06f,-.941f,.12f,2.05f,.129f,Cream);
-                m.Box(s*.771f,2.436f,0,1.822f,.117f,2.24f,smoke?0x462d2b:Iron,0,0,-s*29);
+                m.stuff=Tin; m.Box(s*.771f,2.436f,0,1.822f,.07f,2.24f,Iron,0,0,-s*29); m.stuff=0;
                 m.Box(s*.771f,2.436f,-1.133f,1.846f,.132f,.092f,Cream,0,0,-s*29);
-                for(int j=-3;j<=3;j++) m.Box(s*.771f,2.51f,j*.328f,1.807f,.04f,.047f,0x65707a,0,0,-s*29);
                 m.Box(s*1.449f,1.235f,0,.092f,.889f,.928f,Cream);
                 m.Box(s*1.502f,1.235f,0,.033f,.718f,.768f,Pane);
                 m.Box(s*1.532f,1.236f,0,.035f,.73f,.062f,Dark);
@@ -167,7 +167,7 @@ namespace DryCreek
             }
             if(smoke || k==Piece.Cannery)
             {
-                for(int j=0;j<8;j++) m.Box(.868f,2.35f+j*.158f,.352f,.465f,.149f,.425f,j%2==0?0x783f32:0xa35c45);
+                m.stuff=Brick; m.Box(.868f,2.9f,.352f,.465f,1.3f,.425f,0x9a5e49); m.stuff=0;
                 m.Box(.868f,3.64f,.352f,.53f,.144f,.5f,Iron);
             }
             if(!mill)
@@ -195,7 +195,7 @@ namespace DryCreek
 
         public static Model Sails()
         {
-            var m=new Model();
+            var m=new Model{built=true};
             for(int i=0;i<4;i++)
             {
                 float a=i*90+31,x=(float)Math.Cos(a*.0174533),y=(float)Math.Sin(a*.0174533);

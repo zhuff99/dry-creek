@@ -43,7 +43,7 @@ namespace DryCreek
 
         public static Model Build(int site)
         {
-            var m=new Model();
+            var m=new Model{built=site is not Country.Arch};
             switch(site)
             {
                 case Country.Arch:
@@ -122,7 +122,7 @@ namespace DryCreek
                 float a=i*1.57f;
                 m.Rock(3.3f+(float)Math.Round(Math.Cos(a))*w*.75f+m.Rand(-.05f,.05f),y,.6f+(float)Math.Round(Math.Sin(a))*w*.8f+m.Rand(-.05f,.05f),w*.62f,.2f,w*.66f,Mix(StoneDark,0xb09c88,m.Rand(0,1)),7);
             }
-            m.Box(3.35f,2,.6f,.75f,3.9f,.8f,0x7a6c62); m.Box(2.72f,.5f,.6f,.3f,.9f,.85f,0x1d1518); m.Box(2.68f,1.05f,.6f,.32f,.16f,1.3f,StoneDark);
+            m.stuff=Rubble; m.Box(3.35f,2,.6f,.75f,3.9f,.8f,0x8d8272); m.stuff=0; m.Box(2.72f,.5f,.6f,.3f,.9f,.85f,0x1d1518); m.Box(2.68f,1.05f,.6f,.32f,.16f,1.3f,StoneDark);
             foreach(var (x,z,turn) in new[]{(-1.2f,.6f,24f),(.4f,1.2f,-31f),(1.0f,-.9f,68f)}) m.Box(x,.42f,z,3.0f,.17f,.17f,Grey,0,turn,14);
             m.Box(-.4f,.38f,1.5f,.9f,.06f,.5f,Timber,0,12); foreach(int s in new[]{-1,1}) m.Box(-.4f+s*.36f,.18f,1.5f,.07f,.36f,.4f,Timber,0,12);
             // The old well, and a plough left in the weeds.
@@ -225,16 +225,16 @@ namespace DryCreek
             // Mud brick, slumped where the roof let the rain in.
             void Wall(float x,float z,float w,float d,float h)
             {
-                m.Box(x,h/2,z,w,h,d,Adobe); m.Box(x,.22f,z,w+.12f,.44f,d+.12f,AdobeDark);
+                m.stuff=Mud; m.Box(x,h/2,z,w,h,d,Adobe); m.Box(x,.22f,z,w+.12f,.44f,d+.12f,AdobeDark); m.stuff=0;
                 for(int i=0;i<4;i++) Stones.Lay(m,x+m.Rand(-.5f,.5f)*w,h-.06f,z+m.Rand(-.5f,.5f)*d,m.Rand(.2f,.42f),m.Rand(.1f,.26f),m.Rand(.2f,.4f),Adobe);
             }
             foreach(int s in new[]{-1,1}) for(int i=0;i<4;i++) Wall(s*3.1f,-2.9f+i*2.1f,.75f,2.12f,(s<0?new[]{3.3f,2.9f,1.7f,2.8f}:new[]{3.2f,1.2f,2.2f,3f})[i]);
             Wall(-1.55f,4.1f,3.1f,.75f,3.2f); Wall(1.55f,4.1f,3.1f,.75f,3.0f);
             foreach(int s in new[]{-1,1}) Wall(s*2.15f,-4,2.5f,.8f,3.5f);
-            m.Box(0,3.0f,-4,1.9f,1.15f,.8f,Adobe); m.Box(0,2.42f,-4,1.95f,.16f,.95f,Timber);
+            m.stuff=Mud; m.Box(0,3.0f,-4,1.9f,1.15f,.8f,Adobe); m.stuff=0; m.Box(0,2.42f,-4,1.95f,.16f,.95f,Timber);
             // Bell gable.
-            foreach(int s in new[]{-1,1}) m.Box(s*.72f,4.35f,-4,.5f,1.7f,.72f,Adobe);
-            m.Box(0,5.3f,-4,2.1f,.36f,.78f,Adobe); m.Box(0,5.6f,-4,1.2f,.3f,.7f,Adobe);
+            m.stuff=Mud; foreach(int s in new[]{-1,1}) m.Box(s*.72f,4.35f,-4,.5f,1.7f,.72f,Adobe);
+            m.Box(0,5.3f,-4,2.1f,.36f,.78f,Adobe); m.Box(0,5.6f,-4,1.2f,.3f,.7f,Adobe); m.stuff=0;
             m.Rod(P(-.55f,4.98f,-4),P(.55f,4.98f,-4),.05f,.05f,Timber,7);
             m.Post(0,-4,4.72f,.24f,.045f,Iron,8); m.Post(0,-4,4.38f,.12f,.34f,Brass,16,.86f); m.Post(0,-4,4.5f,.3f,.28f,Brass,16,.6f); m.Post(0,-4,4.24f,.16f,.05f,Iron,8);
             m.Box(0,6.2f,-4,.1f,.95f,.1f,Timber); m.Box(0,6.35f,-4,.52f,.1f,.1f,Timber);

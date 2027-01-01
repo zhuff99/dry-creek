@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using V = System.Numerics.Vector3;
+using Spot2 = System.Numerics.Vector2;
 
 namespace DryCreek
 {
@@ -9,7 +10,8 @@ namespace DryCreek
     public class Model
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
-        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Wet=248, Leaf=200;
+        public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Wet=248,
+            Board=247, Paint=246, Brick=245, Rubble=244, Mud=243, Tin=242, Pane=241, Display=240, Leaf=200;
         // Paint anything this colour and it is drawn as standing water.
         public const int Still=0x2f6f74;
         public readonly List<V> points = new();
@@ -39,6 +41,14 @@ namespace DryCreek
         public bool round;      // Skin, hide and cloth: rocks become smooth balls and nothing gets wood grain.
         public bool rocky;      // Limbs and sheets are stone.
         public bool dirt;       // Skins are turned soil.
+        // Carpentry. Whatever is added is bare wood or painted wood, going by its colour, and takes its looks from scans of the real thing.
+        public bool built;
+        // While this is set, everything built is made of it instead.
+        public byte stuff;
+        // Which way the grain of the next planks runs. Left at zero, it runs the long way.
+        public V grain;
+        // Where each point falls on the scan. Matches points, or is ignored.
+        public readonly List<Spot2> lay=new();
         ushort shape;
         public readonly Random rng = new(711);
         public float Rand(float a, float b) => a + (b - a) * (float)rng.NextDouble();
@@ -54,15 +64,48 @@ namespace DryCreek
         static bool Lit(int rgb) => rgb==0xffda82 || rgb==0xfedc73 || rgb==0xffdb52 || rgb==0xffca6d ||
             rgb==0xffce77 || rgb==0xffc057 || rgb==0xf9c569 || rgb==0xffc35a;
 
-        void Add(V a,V b,V c,V na,V nb,V nc,int rgb,byte kind)
+        const int Glass=0x4f6670;
+        const float Length=1.6f,Width=.2f;   // One board on the scans, in metres. They are stacked eight high.
+        static byte Made(int rgb)
         {
+            int r=(rgb>>16)&255,g=(rgb>>8)&255,b=rgb&255,most=Math.Max(r,Math.Max(g,b)),least=Math.Min(r,Math.Min(g,b));
+            if(rgb==Glass) return Pane;
+            if(most<0x42 || b>=r && most<0x62) return Crafted;                                        // Ink, iron and shadow.
+            float much=(most-least)/(float)most,hue=r>=g && g>=b && r>b?(g-b)/(float)(r-b):-1;      // 0 is red and 1 is yellow.
+            return hue>.17f && hue<.72f && much>.17f && much<.76f && most<0xdc?Board:Paint;
+        }
+        // The thing being built: its middle, its three directions and how far it reaches in each, and which of them the grain follows.
+        bool fitted; V heart; readonly V[] axis=new V[3]; readonly float[] reach=new float[3]; int length;
+        void Fitted(V o,V a,V b,V c,float w,float h,float d,int along) { fitted=built; heart=o; axis[0]=a; axis[1]=b; axis[2]=c; reach[0]=w; reach[1]=h; reach[2]=d; length=along; }
+        float Luck(float times) { float f=shape*times; return f-(float)Math.Floor(f); }
+        Spot2 Place(V p,V n,byte kind)
+        {
+            if(kind is Brick or Rubble or Mud)
+            {
+                float size=kind==Brick?3:2.2f; if(Math.Abs(n.Y)>.75f) return new(p.X/size,p.Z/size);
+                V flat=V.Normalize(V.Cross(V.UnitY,n)); return new(V.Dot(p,flat)/size,p.Y/size);
+            }
+            int face=0; for(int i=1;i<3;i++) if(Math.Abs(V.Dot(n,axis[i]))>Math.Abs(V.Dot(n,axis[face]))) face=i;
+            int a=face==length?(length+1)%3:length,c=3-face-a; float u=V.Dot(p-heart,axis[a]),v=V.Dot(p-heart,axis[c]),wide=reach[c];
+            if(kind is Tin or Pane or Display) return new(u/2.7f,v/2.7f);
+            int row=(int)(Luck(.7548777f)*8);
+            if(wide<Width*1.7f) return new(u/Length+Luck(.618034f),(row+.5f+v/Math.Max(.001f,wide)*.9f)/8);
+            return new(u/Length+Luck(.618034f),(row+(v/wide+.5f)*(float)Math.Round(wide/Width))/8);
+        }
+        void Add(V a,V b,V c,V na,V nb,V nc,int rgb,byte kind,Spot2 ua=default,Spot2 ub=default,Spot2 uc=default)
+        {
+            lay.Add(ua); lay.Add(ub); lay.Add(uc);
             points.Add(a+offset); points.Add(b+offset); points.Add(c+offset);
             normals.Add(na); normals.Add(nb); normals.Add(nc);
             colors.Add(rgb);
             surface.Add(sway>0?(byte)(1+Math.Min(1,sway)*(Leaf-1)):rgb==Still?Wet:Lit(rgb)?Glow:kind);
             part.Add(shape);
         }
-        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,dirt?Dirt:round?Soft:rocky?Rocky:Crafted);
+        void Curve(V a,V b,V c,V na,V nb,V nc,int rgb)
+        {
+            byte kind=dirt?Dirt:round?Soft:rocky?Rocky:!fitted || sway>0?Crafted:stuff!=0?stuff:Made(rgb);
+            if(kind<Wet) Add(a,b,c,na,nb,nc,rgb,kind,Place(a,na,kind),Place(b,na,kind),Place(c,na,kind)); else Add(a,b,c,na,nb,nc,rgb,kind);
+        }
 
         // A new part, and one triangle of a sculpted surface that brings its own normals.
         public void Part() => shape++;
@@ -142,6 +185,7 @@ namespace DryCreek
             if(from.stands!=null) foreach(var k in from.stands) Put(k.kit,at+Spin(P(k.at.X*size,k.at.Y*tall,k.at.Z*size)),k.turn+turn,P(k.size.X*size,k.size.Y*tall,k.size.Z*size),k.tone,k.pale);
             for(int i=0;i<from.points.Count;i++) { V p=from.points[i]; points.Add(at+offset+Spin(P(p.X*size,p.Y*tall,p.Z*size))); normals.Add(Spin(from.normals[i])); }
             for(int i=0;i<from.colors.Count;i++) { colors.Add(paint(from.colors[i],from.surface[i])); surface.Add(from.surface[i]); part.Add(shape); }
+            bool laid=from.lay.Count==from.points.Count; for(int i=0;i<from.points.Count;i++) lay.Add(laid?from.lay[i]:default);
         }
 
         // Rolling ground, shaded like the level ground around it.
@@ -164,7 +208,13 @@ namespace DryCreek
             V n=V.Cross(b-a,c-a); if(n.LengthSquared()<1e-10f) n=V.Cross(c-a,d-a);
             if(n.LengthSquared()<1e-10f) return;
             n=V.Normalize(n); if(V.Dot(n,toward)<0) n=-n;
-            Curve(a,b,c,n,n,n,rgb); Curve(c,d,a,n,n,n,rgb);
+            if(built)
+            {
+                V way=grain!=default?grain:(b-a).LengthSquared()>=(d-a).LengthSquared()?b-a:d-a; way=V.Normalize(way-n*V.Dot(way,n)); V over=V.Cross(n,way),mid=(a+b+c+d)/4;
+                float Span(V to) { float w=0; foreach(var p in new[]{a,b,c,d}) w=Math.Max(w,Math.Abs(V.Dot(p-mid,to))); return w*2; }
+                Fitted(mid,way,over,n,Span(way),Span(over),.02f,0);
+            }
+            Curve(a,b,c,n,n,n,rgb); Curve(c,d,a,n,n,n,rgb); fitted=false;
         }
 
         // Turns everything added since a point, in steps of 90 degrees, and moves it. 90 makes a south front face west.
@@ -184,6 +234,7 @@ namespace DryCreek
             // Slivers, floors and terrain keep square edges.
             float edge=thin<.05f || wide>13?0:Math.Min(.05f,thin*.2f);
             V Axis(int k) => k==0?r:k==1?u:f;
+            Fitted(center,r,u,f,w,h,d,w>=h && w>=d?0:h>=d?1:2);
             float Half(int k) => .5f*(k==0?w:k==1?h:d);
             // A corner of the face that points along one axis, pulled in from its edges.
             V Corner(int face,int sr,int su,int sf) => center+r*(sr*(Half(0)-(face==0?0:edge)))
@@ -209,18 +260,20 @@ namespace DryCreek
                     Curve(q0,q1,q2,n,n,side,color); Curve(q2,q3,q0,side,side,n,color);
                 }
             }
-            if(edge<=0) return;
+            if(edge<=0) { fitted=false; return; }
             for(int i=0;i<8;i++)
             {
                 int sr=(i&1)*2-1,su=(i&2)-1,sf=(i&4)/2-1;
                 Curve(Corner(0,sr,su,sf),Corner(1,sr,su,sf),Corner(2,sr,su,sf),r*sr,u*su,f*sf,color);
             }
+            fitted=false;
         }
 
         public void Rod(V a,V b,float bottom,float top,int color,int sides=8)
         {
             shape++;
             float thick=Math.Max(bottom,top);
+            if(built && sides<7 && thick<1.6f) sides=7;
             bool smooth=sides>=7 && thick<1.6f;
             if(smooth && thick>.09f) sides=Math.Max(sides,thick>.3f?18:12);
             V axis = V.Normalize(b-a);
@@ -228,6 +281,11 @@ namespace DryCreek
             V z = V.Cross(x,axis);
             V lean=axis*((bottom-top)/Math.Max(.001f,(b-a).Length()));
             V last = x;
+            byte kind=dirt?Dirt:round?Soft:rocky?Rocky:!built || sway>0?Crafted:stuff!=0?stuff:Made(color);
+            float run=(b-a).Length()/Length,from=Luck(.618034f); int row=(int)(Luck(.7548777f)*8),turns=Math.Max(1,(int)Math.Round(thick*6.283f/Width));
+            Spot2 On(float along,int step) => new(from+along*run,(row+step/(float)sides*turns)/8);
+            Spot2 End(V n) => new(from+V.Dot(n,x)*.05f,(row+.5f+V.Dot(n,z)*.42f)/8);
+            void Side(V p0,V p1,V p2,V n0,V n1,V n2,Spot2 u0,Spot2 u1,Spot2 u2) { if(kind<Wet) Add(p0,p1,p2,n0,n1,n2,color,kind,u0,u1,u2); else Curve(p0,p1,p2,n0,n1,n2,color); }
             for(int i=1;i<=sides;i++)
             {
                 float t = 6.283185f*i/sides;
@@ -236,8 +294,8 @@ namespace DryCreek
                 if(smooth)
                 {
                     V n0=V.Normalize(last+lean), n1=V.Normalize(next+lean);
-                    if(top>0) { Curve(p,q,r,n0,n0,n1,color); Curve(b,r,q,axis,axis,axis,color); }
-                    Curve(p,r,s,n0,n1,n1,color); Curve(a,p,s,-axis,-axis,-axis,color);
+                    if(top>0) { Side(p,q,r,n0,n0,n1,On(0,i-1),On(1,i-1),On(1,i)); Side(b,r,q,axis,axis,axis,End(default),End(next),End(last)); }
+                    Side(p,r,s,n0,n1,n1,On(0,i-1),On(1,i),On(0,i)); Side(a,p,s,-axis,-axis,-axis,End(default),End(last),End(next));
                 }
                 else
                 {

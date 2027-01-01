@@ -64,21 +64,10 @@ namespace DryCreek
                 }
             }
         }
-        static void Brick(Model m,int side,float plane,float y0,float y1,float a,float b,int color,float w=.44f,float h=.145f,bool stone=false)
+        static void Brick(Model m,int side,float plane,float y0,float y1,float a,float b,int color,bool stone=false)
         {
-            m.Plank(At(side,plane,a,y0,.004f),At(side,plane,b,y0,.004f),At(side,plane,b,y1,.004f),At(side,plane,a,y1,.004f),stone?0x7d7468:Mortar,Out(side));
-            int rows=(int)Math.Round((y1-y0)/h); h=(y1-y0)/rows;
-            for(int k=0;k<rows;k++)
-                for(float u=a-(k%2==0?0:w/2);u<b-.03f;)
-                {
-                    float wide=stone?w*m.Rand(.6f,1.45f):w,l=Math.Max(a,u),r=Math.Min(b,u+wide)-.022f,lo=y0+k*h+.011f,hi=y0+(k+1)*h-.011f,o=stone?m.Rand(.015f,.05f):m.Rand(.012f,.02f);
-                    if(r-l>.04f)
-                    {
-                        int c=stone?Mix(color,m.Rand(0,1)<.5f?0x6e665d:0xc2b49b,m.Rand(0,.45f)):Mix(color,m.Rand(0,1)<.4f?0x5a3430:0xb87a5c,m.Rand(0,.4f));
-                        m.Plank(At(side,plane,l,lo,o),At(side,plane,r,lo,o),At(side,plane,r,hi,o),At(side,plane,l,hi,o),c,Out(side));
-                    }
-                    u+=wide;
-                }
+            byte was=m.stuff; m.stuff=stone?Rubble:Model.Brick;
+            m.Plank(At(side,plane,a,y0,.03f),At(side,plane,b,y0,.03f),At(side,plane,b,y1,.03f),At(side,plane,a,y1,.03f),color,Out(side)); m.stuff=was;
         }
 
         // A sloping sheet of split shingles from the low edge up to the ridge, on a board deck.
@@ -89,6 +78,8 @@ namespace DryCreek
             m.Plank(lowA+drop,lowB+drop,highB+drop,highA+drop,under,-n);
             m.Plank(lowA,lowB,lowB+drop,lowA+drop,under,-V.Normalize(up)); m.Plank(highA,highB,highB+drop,highA+drop,under,V.Normalize(up));
             m.Plank(lowA,highA,highA+drop,lowA+drop,under,-V.Normalize(along)); m.Plank(lowB,highB,highB+drop,lowB+drop,under,V.Normalize(along));
+            // Split cedar, with the grain running down the slope. Porch roofs are long boards instead.
+            byte was=m.stuff; var ran=m.grain; m.stuff=Model.Board; m.grain=boards?along:up;
             int rows=Math.Max(1,(int)Math.Round(up.Length()/row)); float wide=along.Length();
             for(int k=0;k<rows;k++)
             {
@@ -104,7 +95,10 @@ namespace DryCreek
                     s=e;
                 }
             }
+            m.stuff=was; m.grain=ran;
         }
+        // The same for anything small: from the middle of the low edge to the middle of the high one.
+        public static void Shakes(Model m,V low,V high,float wide,int color) { V half=V.UnitZ*wide/2; Shingles(m,low-half,low+half,high+half,high-half,color,.24f); }
         // Ridge front to back, or side to side.
         static void Gable(Model m,float x0,float x1,float z0,float z1,float eave,float rise,bool deep,float over,int color,int trim)
         {
@@ -148,19 +142,20 @@ namespace DryCreek
         {
             Trim(m,side,plane,u,y,w+.24f,h+.2f,0,.075f,trim);
             Trim(m,side,plane,u,y+h/2+.14f,w+.4f,.11f,0,.15f,trim); Trim(m,side,plane,u,y-h/2-.13f,w+.36f,.085f,0,.17f,Mix(trim,Ink,.12f));
-            void Pane(Model to,float a,float b,float lo,float hi,float o,int c) => to.Plank(At(side,plane,a,lo,o),At(side,plane,b,lo,o),At(side,plane,b,hi,o),At(side,plane,a,hi,o),c,Out(side));
-            Pane(m,u-w/2,u+w/2,y-h/2,y+h/2,.077f,Glass);
-            Pane(lit,u-w/2,u+w/2,y-h/2,y+h/2,.084f,Lamplight);
-            if(style!=2)
+            void Sheet(Model to,float a,float b,float lo,float hi,float o,int c) => to.Plank(At(side,plane,a,lo,o),At(side,plane,b,lo,o),At(side,plane,b,hi,o),At(side,plane,a,hi,o),c,Out(side));
+            byte kept=m.stuff; if(style==3) m.stuff=Display; Sheet(m,u-w/2,u+w/2,y-h/2,y+h/2,.077f,Glass); m.stuff=kept;
+            Sheet(lit,u-w/2,u+w/2,y-h/2,y+h/2,.084f,Lamplight);
+            if(style<2)
             {
-                // Curtains drawn to the sides.
-                foreach(int s in new[]{-1,1}) Pane(m,u+s*w/2,u+s*w*.27f,y-h/2,y+h/2,.087f,Mix(Curtain,trim,.12f));
-                Pane(m,u-w/2,u+w/2,y+h*.33f,y+h/2,.088f,Curtain);
+                // Curtains drawn to the sides, behind the glass.
+                byte was=m.stuff; m.stuff=Model.Pane;
+                foreach(int s in new[]{-1,1}) Sheet(m,u+s*w/2,u+s*w*.27f,y-h/2,y+h/2,.087f,Mix(Curtain,trim,.12f));
+                Sheet(m,u-w/2,u+w/2,y+h*.33f,y+h/2,.088f,Curtain); m.stuff=was;
             }
             int sash=Mix(trim,0xf4efe2,.25f);
             foreach(int s in new[]{-1,1}) { Trim(m,side,plane,u+s*(w/2-.02f),y,.06f,h,.076f,.125f,sash); Trim(m,side,plane,u,y+s*(h/2-.02f),w,.06f,.076f,.125f,sash); }
             Trim(m,side,plane,u,y,w,.055f,.078f,.13f,sash);
-            int bars=style==2?Math.Max(1,(int)Math.Round(w/.6f)-1):1;
+            int bars=style>=2?Math.Max(1,(int)Math.Round(w/.6f)-1):1;
             for(int i=1;i<=bars;i++) Trim(m,side,plane,u-w/2+w*i/(bars+1),y,.032f,h,.079f,.115f,sash);
             if(style==1) foreach(int s in new[]{-1,1})
             {
@@ -191,7 +186,7 @@ namespace DryCreek
         {
             Trim(m,0,0,u,foot+.3f,w+.2f,.62f,0,.12f,accent);
             int n=Math.Max(1,(int)Math.Round(w/.85f)); for(int i=0;i<n;i++) Trim(m,0,0,u-w/2+w*(i+.5f)/n,foot+.3f,w/n-.16f,.38f,.115f,.145f,Mix(accent,0xffffff,.13f));
-            Window(m,lit,0,0,u,foot+1.55f,w,1.72f,trim,2);
+            Window(m,lit,0,0,u,foot+1.55f,w,1.72f,trim,3);
         }
 
         static void Post(Model m,float x,float z,float foot,float top,int color,bool fancy=true)
@@ -215,12 +210,13 @@ namespace DryCreek
             int n=(int)Math.Round((b-a).Length()/step);
             for(int i=1;i<n;i++) { V p=V.Lerp(a,b,i/(float)n); Beam(m,p+V.UnitY*.1f,p+V.UnitY*high,.045f,.045f,color); }
         }
-        static void Chimney(Model m,float x,float z,float foot,float top,int color=0x9a5e49,float w=.72f)
+        static void Chimney(Model m,float x,float z,float foot,float top,int color=0x9a5e49,float w=.72f,bool stone=false)
         {
+            byte was=m.stuff; m.stuff=stone?Rubble:Model.Brick;
             m.Box(x,(foot+top)/2,z,w-.03f,top-foot,w-.03f,Mortar);
-            foreach(int side in new[]{0,1}) Brick(m,side,z+(side==0?-1:1)*w/2,foot,top,x-w/2,x+w/2,color,.36f,.135f);
-            foreach(int side in new[]{2,3}) Brick(m,side,x+(side==2?-1:1)*w/2,foot,top,z-w/2,z+w/2,color,.36f,.135f);
-            m.Box(x,top+.05f,z,w+.16f,.14f,w+.16f,Mix(color,Ink,.2f)); m.Post(x,z,top+.1f,.24f,.17f,0x7a4c3c,10); flue=P(x,top+.35f,z);
+            foreach(int side in new[]{0,1}) Brick(m,side,z+(side==0?-1:1)*w/2,foot,top,x-w/2,x+w/2,color,stone);
+            foreach(int side in new[]{2,3}) Brick(m,side,x+(side==2?-1:1)*w/2,foot,top,z-w/2,z+w/2,color,stone);
+            m.Box(x,top+.05f,z,w+.16f,.14f,w+.16f,Mix(color,Ink,.2f)); m.stuff=Mud; m.Post(x,z,top+.1f,.24f,.17f,0x7a4c3c,10); m.stuff=was; flue=P(x,top+.35f,z);
         }
         static void Stovepipe(Model m,float x,float z,float foot,float top) { flue=P(x,top+.2f,z); m.Post(x,z,foot,top-foot,.095f,Iron,9); m.Post(x,z,top-.05f,.07f,.15f,Iron,9); m.Post(x,z,top+.06f,.12f,.17f,Iron,9,.15f); for(int i=0;i<3;i++) m.Post(x+(float)Math.Cos(i*2.1f)*.1f,z+(float)Math.Sin(i*2.1f)*.1f,top-.02f,.12f,.015f,Iron,5); }
 
@@ -228,7 +224,7 @@ namespace DryCreek
         static void Shell(Model m,float w,float d,float z0,float eave,float rise,bool deep,int cladding,int color,int trim,bool front=true)
         {
             const float foot=.16f; float x=w/2,z1=d,mid=(z0+z1)/2;
-            m.Box(0,foot/2+.02f,mid,w+.06f,foot+.04f,z1-z0+.06f,0x77695c);
+            m.stuff=Rubble; m.Box(0,foot/2+.02f,mid,w+.06f,foot+.04f,z1-z0+.06f,0x8d8272); m.stuff=0;
             m.Box(0,(foot+eave)/2,mid,w-.02f,eave-foot,z1-z0-.02f,Mix(color,Ink,.35f));
             // Solid under the gables.
             if(rise>0) for(int i=0;i<6;i++) { float t=(i+.5f)/6; m.Box(0,eave+rise*t,mid,deep?(w-.05f)*(1-t-.09f):w-.02f,rise/6+.01f,deep?z1-z0-.02f:(z1-z0-.05f)*(1-t-.09f),Mix(color,Ink,.35f)); }
@@ -238,7 +234,7 @@ namespace DryCreek
                 var span=gabled?Peak(a,b,eave,eave+rise):Flat(a,b);
                 if(cladding==0) Lapped(m,side,plane,foot,top,span,color);
                 else if(cladding==1) Batten(m,side,plane,foot,top,span,color);
-                else { Brick(m,side,plane,foot,eave,a,b,color,cladding==3?.66f:side==0?.44f:.62f,cladding==3?.34f:side==0?.145f:.19f,cladding==3); if(gabled) Lapped(m,side,plane,eave,top,span,Mix(color,Pale,.3f)); }
+                else { Brick(m,side,plane,foot,eave,a,b,color,cladding==3); if(gabled) Lapped(m,side,plane,eave,top,span,Mix(color,Pale,.3f)); }
             }
             if(cladding<2) foreach(int s in new[]{-1,1}) foreach(float z in front?new[]{z0,z1}:new[]{z1}) m.Box(s*(x+.01f),(foot+eave)/2,z,.17f,eave-foot,.17f,trim);
         }
@@ -261,7 +257,7 @@ namespace DryCreek
         static void FalseFront(Model m,float w,float top,int cladding,int color,int trim,int accent,int shape)
         {
             m.Box(0,(top+.16f)/2,.1f,w-.02f,top-.16f,.2f,Mix(color,Ink,.3f));
-            if(cladding==2) Brick(m,0,0,.16f,top,-w/2,w/2,color); else if(cladding==3) Brick(m,0,0,.16f,top,-w/2,w/2,color,.66f,.34f,true);
+            if(cladding==2) Brick(m,0,0,.16f,top,-w/2,w/2,color); else if(cladding==3) Brick(m,0,0,.16f,top,-w/2,w/2,color,true);
             else if(cladding==1) Batten(m,0,0,.16f,top,Flat(-w/2,w/2),color); else Lapped(m,0,0,.16f,top,Flat(-w/2,w/2),color);
             // Bare boards and braces behind.
             Batten(m,1,.2f,3.1f,top,Flat(-w/2,w/2),Raw);

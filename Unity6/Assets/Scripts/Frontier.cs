@@ -6,7 +6,7 @@ namespace DryCreek
 {
     public static class Frontier
     {
-        const int Wood=0x92502e, Dark=0x553329, Pine=0xda9351, Iron=0x394250, Teal=0x317372,
+        const int Wood=0x92502e, Dark=0x553329, Pine=0xda9351, Iron=0x48494d, Teal=0x317372,
             Light=0xffda82, Red=0xa53d2b, Canvas=0xffe6af, Leaf=0x648442;
 
         public static Model Landscape()
@@ -34,7 +34,7 @@ namespace DryCreek
                 m.Box(m.Rand(-over+1.5f,over-1.5f),.021f,(i%2==0?.57f:-.57f)+m.Rand(-.046f,.046f),
                     m.Rand(.15f,1.3f),.01f,m.Rand(.027f,.095f),0xd7a069);
             }
-            BackForty(m);
+            BackForty(m); m.built=true;
             Tree(m,-9,5.5f,1.45f); Tree(m,3.6f,6.7f,1.12f);
             Cactus(m,-7.7f,1.7f,1.1f); Cactus(m,8,-1.6f,.83f); Cactus(m,1.9f,5.8f,.91f);
             for (int s=-1;s<=1;s+=2)
@@ -102,6 +102,7 @@ namespace DryCreek
                 bool meadow=x<-7 || z<-10;
                 if(i%2==0 || meadow) Grass(m,x,z,m.Rand(.24f,meadow?.52f:.38f),i%3==0?0x8f8a3c:meadow?0x6f8234:0xa8954a);
             }
+            m.built=true;
             for(int side=-1;side<=1;side+=2)
             {
                 for(int i=south;i<8;i+=2)
@@ -177,6 +178,7 @@ namespace DryCreek
             for(int j=0;j<3;j++)
             {
                 float x=8.37f+(j==2?.61f:1.23f*j),y=j==2?.96f:.33f;
+                if(Kits.Real) { m.Fit(Kit.Bale,x,y-.33f,5.84f,0,1.19f,.63f,.84f); continue; }
                 m.Box(x,y,5.84f,1.21f,.621f,.86f,0xe4ac42);
                 for(int side=-1;side<=1;side+=2) m.Box(x+side*.32f,y,5.84f,.049f,.648f,.885f,Wood);
             }
@@ -247,88 +249,7 @@ namespace DryCreek
             }
         }
 
-        public static Model House(int swatch,bool expanded)
-        {
-            var m=new Model();
-            int trim=swatch==0?Red:RanchBuildings.Colors[swatch];
-            m.offset=P(-4.6f,0,4.4f);
-            m.Box(0,.2f,0,4.9f,.4f,3.7f,Dark);
-            for(int i=0;i<10;i++)
-            {
-                float y=.41f+.215f*i;
-                m.Box(0,y,0,4.75f,.211f,3.46f,i%3==0?0xb86436:0xc77b40);
-                for(int s=-1;s<=1;s+=2) m.Box(s*2.26f,y,0,.24f,.21f,3.86f,i%2==0?Wood:Pine);
-            }
-            for(int i=0;i<6;i++) m.Box(0,2.51f+i*.175f,0,4.62f-i*.73f,.18f,3.46f,Wood);
-            for(int s=-1;s<=1;s+=2)
-            {
-                float x=s*1.46f;
-                m.Box(x,1.58f,-1.79f,1.08f,1.13f,.14f,Dark);
-                m.Box(x,1.58f,-1.88f,.91f,.96f,.06f,Light);
-                m.Box(x,1.58f,-1.94f,.064f,.99f,.07f,Wood);
-                m.Box(x,1.6f,-1.94f,.94f,.062f,.07f,Wood);
-                m.Box(x,1,-1.92f,1.23f,.12f,.27f,Pine);
-                m.Box(s*2.12f,1.59f,-1.85f,.21f,1.16f,.08f,Teal);
-                for(int i=0;i<14;i++)
-                {
-                    m.Box(s*1.32f,3.02f,-2.02f+i*.31f,2.99f,.15f,.301f,swatch==0 && i%3==0?0x96362b:trim,0,0,-s*24);
-                    m.Box(s*1.32f,3.12f,-2.16f+i*.31f,3,.045f,.037f,swatch==0?0xce603c:trim,0,0,-s*24);
-                }
-                m.Box(s*1.32f,2.99f,-2.18f,3.02f,.219f,.13f,Pine,0,0,-s*24);
-                m.Box(s*2.29f,1.21f,-2.61f,.155f,2.4f,.155f,Wood);
-                m.Box(s*1.97f,2.04f,-2.61f,.9f,.12f,.12f,Wood,0,0,-s*45);
-            }
-            m.Box(0,3.67f,0,.19f,.17f,4.49f,Dark);
-            m.Box(0,1.28f,-1.8f,1.17f,2.08f,.18f,Dark);
-            for(int i=-2;i<=2;i++) m.Box(i*.195f,1.26f,-1.92f,.188f,1.88f,.091f,Teal);
-            m.Rock(.34f,1.21f,-2,.079f,.079f,.079f,Light);
-            m.Box(0,2.46f,-2.31f,5.39f,.13f,1.56f,swatch==0?0x7e392c:trim,-12);
-            for(int i=-8;i<9;i++) m.Box(i*.306f,2.54f,-2.31f,.032f,.035f,1.56f,0xb96139,-12);
-            m.Box(0,2.31f,-3.06f,5.44f,.116f,.13f,Pine);
-            for(int i=0;i<2;i++)
-            {
-                float z=i*.9f-.95f;
-                m.Box(2.408f,1.57f,z,.055f,.92f,.74f,Dark);
-                m.Box(2.451f,1.57f,z,.044f,.771f,.634f,Light);
-                m.Box(2.489f,1.57f,z,.036f,.805f,.058f,Wood);
-                m.Box(2.489f,1.57f,z,.036f,.074f,.693f,Wood);
-            }
-            // Lantern hanging from the porch and a wooden star on the gable.
-            m.Post(.91f,-2.75f,1.68f,.6f,.025f,Iron);
-            m.Post(.91f,-2.75f,1.69f,.29f,.121f,Light,6);
-            m.Post(.91f,-2.75f,1.62f,.079f,.146f,Iron,6);
-            m.Post(.91f,-2.75f,1.98f,.11f,.155f,Iron,6,.42f);
-            for(int i=0;i<5;i++)
-            {
-                float t=i*1.25664f;
-                var center=P(0,2.95f,-1.81f);
-                var side=P(.103f*(float)Math.Cos(t),-.103f*(float)Math.Sin(t),0);
-                var tip=P(.284f*(float)Math.Sin(t),.284f*(float)Math.Cos(t),0);
-                m.Tri(center-side,center+tip,center+side,Light);
-            }
-            for(int i=0;i<18;i++) m.Box(-2.46f+i*.29f,.225f,-2.35f,.278f,.16f,1.17f,Pine);
-            m.Box(0,.09f,-3.14f,1.86f,.18f,.49f,Wood);
-            for(int i=0;i<7;i++) m.Box(1.57f,2.72f+i*.224f,.83f,.62f,.214f,.76f,i%2==0?0x926458:0xb57a50);
-            m.Box(1.57f,4.28f,.83f,.79f,.2f,.91f,Dark);
-            if(expanded)
-            {
-                for(int s=-1;s<=1;s+=2)
-                {
-                    for(int i=0;i<6;i++) m.Box(s*(1.09f+i*.209f),.622f,-2.891f,.066f,.62f,.077f,Canvas);
-                    m.Box(s*1.618f,.949f,-2.891f,1.216f,.095f,.112f,Canvas);
-                    m.Box(s*1.62f,.53f,-3.071f,1.1f,.36f,.32f,trim);
-                    for(int i=0;i<9;i++) m.Rock(s*1.62f+i*.106f-.413f,.769f,-3.08f,.109f,.153f,.124f,
-                        i%2==0?Leaf:0xe24748,6);
-                    m.Box(s*.584f,3.825f,-1.55f,1.339f,.109f,1.65f,trim,0,0,-s*26);
-                    m.Box(s*.584f,3.825f,-2.395f,1.339f,.117f,.079f,Canvas,0,0,-s*26);
-                }
-                m.Box(0,3.324f,-1.488f,1.948f,.752f,1.677f,Wood);
-                for(int j=0;j<4;j++) m.Box(0,3.706f+j*.09f,-1.49f,1.812f-j*.41f,.114f,1.656f,Wood);
-                m.Box(0,3.458f,-2.361f,.932f,.498f,.101f,Canvas);
-                for(int i=-1;i<=1;i++) m.Box(i*.279f,3.458f,-2.428f,.214f,.397f,.042f,Light);
-            }
-            return m;
-        }
+        public static Model House(int swatch,bool expanded) => TownBuild.Cabin(swatch,expanded);
 
         static void Tower(Model m)
         {
@@ -341,21 +262,25 @@ namespace DryCreek
             }
             m.Box(6,3.58f,4.5f,1.55f,.13f,1.55f,Wood);
             m.Box(6,4.71f,4.51f,.32f,.24f,1.3f,Iron);
-            m.Box(6,4.72f,5.52f,.08f,.74f,.95f,Red);
+            // The tail keeps it facing the wind, and a ladder goes up one side.
+            for(int i=0;i<4;i++) m.Box(6,4.44f+i*.19f,5.55f,.035f,.18f,1.05f,Mix(Red,0x8c7b69,.1f+.1f*(i%3))); m.Box(6,4.72f,5.3f,.06f,.7f,.07f,Dark);
+            foreach(int s in new[]{-1,1}) m.Rod(P(6+s*.17f,0,3.5f),P(6+s*.15f,3.6f,3.92f),.03f,.028f,Pine,7); for(int i=0;i<11;i++) m.Rod(P(5.82f,.3f+i*.31f,3.52f+i*.036f),P(6.18f,.3f+i*.31f,3.52f+i*.036f),.02f,.02f,Pine,7);
         }
 
+        // A wooden wheel of thin slats, set in six sections with iron between them.
         public static Model Rotor()
         {
-            var m=new Model();
-            m.Rod(P(0,0,-.16f),P(0,0,.19f),.24f,.24f,Red,12);
-            for(int i=0;i<14;i++)
+            var m=new Model{built=true};
+            m.Rod(P(0,0,-.16f),P(0,0,.19f),.13f,.13f,Iron,12); m.Rod(P(0,0,-.2f),P(0,0,-.16f),.17f,.17f,Iron,12);
+            for(int i=0;i<36;i++)
             {
-                float a=i*(360f/14),t=a*.0174533f;
-                float x=(float)Math.Cos(t),y=(float)Math.Sin(t);
-                m.Box(.83f*x,.83f*y,0,1.42f,.035f,.048f,Iron,0,0,a);
-                m.Box(1.21f*x,1.21f*y,0,.83f,.275f,.066f,i%2==0?Canvas:0xb1bcb3,0,0,a+7);
-                m.Box(1.54f*x,1.54f*y,-.04f,.12f,.275f,.068f,Red,0,0,a+7);
+                float a=i*10+5,t=a*.0174533f,x=(float)Math.Cos(t),y=(float)Math.Sin(t);
+                if(i%6==0) { float b=i*.174533f; m.Rod(P(0,0,0),P(1.66f*(float)Math.Cos(b),1.66f*(float)Math.Sin(b),0),.026f,.02f,Iron,7); }
+                // Each slat is twisted to catch the wind.
+                V way=P(x,y,0),side=P(-y*.8f,x*.8f,.6f),n=V.Normalize(V.Cross(way,side)); int c=Mix(0xcfc7b4,0x8f8270,m.Rand(0,.7f));
+                foreach(float s in new[]{-1f,1f}) m.Plank(way*.62f-side*.042f+n*s*.006f,way*1.62f-side*.105f+n*s*.006f,way*1.62f+side*.105f+n*s*.006f,way*.62f+side*.042f+n*s*.006f,i%6==0?Mix(c,Red,.75f):c,n*s);
             }
+            foreach(float r in new[]{.78f,1.42f}) for(int i=0;i<24;i++) { float a=i*.2618f,b=a+.2618f; m.Rod(P(r*(float)Math.Cos(a),r*(float)Math.Sin(a),.05f),P(r*(float)Math.Cos(b),r*(float)Math.Sin(b),.05f),.014f,.014f,Iron,7); }
             return m;
         }
 
@@ -385,6 +310,7 @@ namespace DryCreek
 
         static void Barrel(Model m,float x,float z)
         {
+            if(Kits.Real) { m.Set(Kit.Barrel,x,0,z,x*61,.98f); return; }
             m.Post(x,z,0,.86f,.34f,Wood,12);
             for(int i=0;i<3;i++) m.Post(x,z,.07f+i*.35f,.061f,.351f,Iron,12);
         }
@@ -399,14 +325,15 @@ namespace DryCreek
 
         public static Model Well(bool fixedUp)
         {
-            var m = new Model();
-            m.Post(0,0,.01f,.64f,.88f,0x947362,12);
-            m.Post(0,0,.64f,.14f,.94f,0xc49e78,12);
+            var m = new Model{built=true}; m.stuff=Rubble;
+            m.Post(0,0,.01f,.64f,.88f,0x8d8272,12);
+            m.Post(0,0,.64f,.14f,.94f,0xa59a88,12); m.stuff=0;
             m.Post(0,0,.78f,.01f,.68f,fixedUp?Model.Still:Dark,12);
             for(int i=-1;i<=1;i+=2)
             {
                 m.Box(i*.74f,1.11f,0,.125f,fixedUp?1.78f:1,.15f,Wood);
-                m.Box(i*.48f,fixedUp?2.08f:1,.0f,1.2f,.16f,1.9f,Red,0,0,fixedUp?-i*23:19);
+                float lean=(fixedUp?-i*23:19)*.0174533f; V way=P((float)Math.Cos(lean),(float)Math.Sin(lean),0),mid=P(i*.48f,fixedUp?2.08f:1,0),low=mid-way*.6f,high=mid+way*.6f; if(low.Y>high.Y) (low,high)=(high,low);
+                TownBuild.Shakes(m,low,high,1.9f,0x7a6552);
             }
             return m;
         }

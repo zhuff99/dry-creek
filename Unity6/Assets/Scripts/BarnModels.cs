@@ -6,13 +6,13 @@ namespace DryCreek
     public static class BarnModels
     {
         const int Paint=0xb43e2c, Red=0x982c25, Cream=0xffe2ae, Wood=0x985c34, Dark=0x50302a,
-            Steel=0x353746, Hay=0xe2a73d, Light=0xfedc73, Black=0x2e2630, White=0xffedcf;
+            Steel=0x515256, Hay=0xe2a73d, Light=0xfedc73, Black=0x2e2630, White=0xffedcf;
 
         public static Model Outside(int damage)
         {
-            var m=new Model();
+            var m=new Model{built=true};
             m.offset=P(2,0,1.5f);
-            m.Box(0,.14f,0,4.92f,.29f,3.95f,0x715447);
+            m.stuff=Rubble; m.Box(0,.14f,0,4.92f,.29f,3.95f,0x8d8272); m.stuff=0;
             m.Box(0,1.41f,0,4.8f,2.58f,3.8f,Red);
             for(int i=-10;i<=10;i++)
             {
@@ -40,8 +40,7 @@ namespace DryCreek
                 {
                     float x=j==0?.801f:2.08f,y=j==0?4.361f:3.34f;
                     float tilt=-s*(j==0?18:58),length=j==0?1.735f:1.848f;
-                    m.Box(x*s,y,0,length,.151f,4.39f,Steel,0,0,tilt);
-                    for(int k=-7;k<=7;k++) m.Box(x*s,y+.079f,k*.286f,length,.062f,.043f,0x596070,0,0,tilt);
+                    m.stuff=Tin; m.Box(x*s,y,0,length,.09f,4.39f,Steel,0,0,tilt); m.stuff=0;
                     for(int k=-1;k<=1;k+=2) m.Box(x*s,y,k*2.207f,length,.161f,.092f,Cream,0,0,tilt);
                 }
                 m.Box(.59f*s,1.28f,-1.985f,1.134f,2.47f,.112f,Red);
@@ -70,7 +69,7 @@ namespace DryCreek
 
         public static Model Interior()
         {
-            var m=new Model();
+            var m=new Model{built=true};
             m.Box(0,-.26f,0,13.78f,.42f,10.44f,Dark);
             for(int i=-12;i<=12;i++)
                 m.Box(0,-.04f,i*.4f,13.45f,.078f,.39f,i%3==0?0xab6c42:0xb47744);
@@ -93,9 +92,11 @@ namespace DryCreek
                 m.Box(s*1.29f,2.34f,4.31f,.312f,.558f,.324f,Steel);
                 m.Box(s*1.29f,2.34f,4.124f,.249f,.371f,.286f,Light);
                 m.Box(s*4.32f,.006f,0,4.72f,.013f,9.6f,0xcc9043);
+                m.built=false;
                 for(int k=0;k<480;k++)
                     m.Box(m.Rand(2.13f,6.49f)*s,m.Rand(.017f,.029f),m.Rand(-4.68f,4.61f),.229f,.008f,.032f,
                         k%2==0?0xeca94c:0xffcf71,0,m.Rand(-67,67));
+                m.built=true;
                 for(int i=-1;i<=1;i++)
                 {
                     float z=i*3.16f;

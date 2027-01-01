@@ -156,20 +156,20 @@ namespace DryCreek
             for(int i=0;i<n;i++)
             {
                 Vector3 p=b.points[i],v=b.normals[i]; Color32 c=b.colors[i];
-                int hash;
-                unchecked { hash=p.x.GetHashCode()*73856093^p.y.GetHashCode()*19349663^p.z.GetHashCode()*83492791^v.x.GetHashCode()*31^v.z.GetHashCode()*1299709^(c.r<<16|c.g<<8|c.b); hash^=hash>>15; }
+                int hash; Vector2 on=b.lay!=null?b.lay[i]:default;
+                unchecked { hash=p.x.GetHashCode()*73856093^p.y.GetHashCode()*19349663^p.z.GetHashCode()*83492791^v.x.GetHashCode()*31^v.z.GetHashCode()*1299709^(c.r<<16|c.g<<8|c.b)^on.x.GetHashCode()*486187739^on.y.GetHashCode()*16777619; hash^=hash>>15; }
                 int at=hash&size-1;
                 while(true)
                 {
                     int found=slots[at]-1;
                     if(found<0) { slots[at]=used+1; keep[used]=i; index[i]=used++; break; }
                     int j=keep[found]; var o=b.colors[j];
-                    if(b.points[j].Equals(p) && b.normals[j].Equals(v) && o.r==c.r && o.g==c.g && o.b==c.b && o.a==c.a) { index[i]=found; break; }
+                    if(b.points[j].Equals(p) && b.normals[j].Equals(v) && o.r==c.r && o.g==c.g && o.b==c.b && o.a==c.a && (b.lay==null || b.lay[j].Equals(on))) { index[i]=found; break; }
                     at=at+1&size-1;
                 }
             }
-            var small=new Baked{points=new Vector3[used],normals=new Vector3[used],colors=new Color32[used],triangles=index,stands=b.stands};
-            for(int i=0;i<used;i++) { small.points[i]=b.points[keep[i]]; small.normals[i]=b.normals[keep[i]]; small.colors[i]=b.colors[keep[i]]; }
+            var small=new Baked{points=new Vector3[used],normals=new Vector3[used],colors=new Color32[used],lay=b.lay!=null?new Vector2[used]:null,triangles=index,stands=b.stands};
+            for(int i=0;i<used;i++) { small.points[i]=b.points[keep[i]]; small.normals[i]=b.normals[keep[i]]; small.colors[i]=b.colors[keep[i]]; if(b.lay!=null) small.lay[i]=b.lay[keep[i]]; }
             return small;
         }
         public bool AllPlaced {get; private set;}

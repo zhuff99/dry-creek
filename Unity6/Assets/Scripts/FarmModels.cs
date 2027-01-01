@@ -29,6 +29,7 @@ namespace DryCreek
             var m=new Model();
             if(p.piece!=Piece.None)
             {
+                m.built=true;
                 if(p.piece==Piece.Foundation) return m;
                 if(p.piece==Piece.Barn) return BarnModels.Outside(p.broken);
                 if(p.piece==Piece.Shed)
@@ -44,16 +45,15 @@ namespace DryCreek
                     for(int s=-1;s<=1;s+=2)
                     {
                         m.Box(s*.884f,.94f,-.93f,.116f,1.86f,.15f,Canvas);
-                        m.Box(.54f*s,2,0,1.21f,.139f,2.14f,0x9c4228,0,0,-s*23);
+                        m.stuff=Model.Tin; m.Box(.54f*s,2,0,1.21f,.07f,2.14f,0x9c4228,0,0,-s*23); m.stuff=0;
                         m.Box(.54f*s,2,-1.072f,1.21f,.108f,.081f,Canvas,0,0,-s*23);
-                        for(int i=-4;i<=4;i++) m.Box(s*.545f,2.077f,i*.243f,1.18f,.04f,.049f,0xc05e38,0,0,-s*23);
                     }
-                    for(int i=0;i<5;i++) m.Box(0,1.71f+i*.11f,0,1.8f-.34f*i,.131f,1.86f,0x2a605f);
+                    for(int i=0;i<4;i++) m.Box(0,1.70f+i*.11f,0,1.72f-.46f*i,.131f,1.86f,0x387573);
                     m.Box(0,.81f,-.976f,1.15f,1.61f,.088f,Ink);
                     for(int s=-1;s<=1;s+=2) m.Box(.275f*s,.81f,-1.032f,.513f,1.51f,.062f,Leather);
                     for(int i=0;i<2;i++) m.Box(0,.207f+1.18f*i,-1.075f,1.1f,.109f,.066f,Straw);
                     m.Box(0,.785f,-1.074f,1.59f,.09f,.067f,Straw,0,0,48);
-                    m.Box(0,2.26f,0,.145f,.117f,2.2f,Ink);
+                    m.Box(0,2.25f,0,.2f,.06f,2.2f,0x5a5b5e);
                     for(int i=0;i<p.broken;i++) m.Box(i*.26f-.15f,.93f,-1.115f,.063f,.47f,.05f,Ink,0,0,-26);
                     return m;
                 }

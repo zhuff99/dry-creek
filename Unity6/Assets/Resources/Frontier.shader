@@ -24,7 +24,7 @@ Shader "DryCreek/Frontier"
         #include "Country.hlsl"
 
         // Vertex alpha says what a surface is. See the constants in Model.cs.
-        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
+        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 lay:TEXCOORD0; };
         bool IsLeaf(float kind) { return kind<.79; }
         bool IsGlow(float kind) { return abs(kind*255-254)<.5; }
         bool IsFlat(float kind) { return kind*255>254.5; }
@@ -33,6 +33,8 @@ Shader "DryCreek/Frontier"
         bool IsDirt(float kind) { return abs(kind*255-249)<.5; }
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
         bool IsStill(float kind) { return abs(kind*255-248)<.5; }
+        // Scanned building materials, from window glass at 241 up to bare boards at 247. A shop window, 240, has goods behind it.
+        bool IsMade(float kind) { return abs(kind*255-243.5)<4; }
 
         // Every pass must bend leaves the same way or their shadows and shading would come loose.
         float3 Breeze(float3 w,float kind)
@@ -97,6 +99,7 @@ Shader "DryCreek/Frontier"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Sky.hlsl"
             float4 _Posts[16];
             int _PostCount;
             struct Pixel
@@ -107,6 +110,7 @@ Shader "DryCreek/Frontier"
                 float3 paint:TEXCOORD2;
                 float3 local:TEXCOORD3;
                 nointerpolation float kind:TEXCOORD4;
+                float2 lay:TEXCOORD5;
             };
             Pixel Vert(Attributes v)
             {
@@ -117,12 +121,14 @@ Shader "DryCreek/Frontier"
                 o.paint=SRGBToLinear(v.color.rgb);
                 o.local=v.pos.xyz;
                 o.kind=v.color.a;
+                o.lay=v.lay;
                 return o;
             }
 
             // Scanned surfaces. Each is divided by its own average, so it only adds what the painted colours lack.
             TEXTURE2D(_TrackMap); TEXTURE2D(_TrackBump); TEXTURE2D(_SoilMap); TEXTURE2D(_SoilBump); TEXTURE2D(_GrassMap); TEXTURE2D(_GrassBump);
             TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump); TEXTURE2D(_PebbleMap); TEXTURE2D(_PebbleBump); TEXTURE2D(_WaterMap);
+            TEXTURE2D(_BoardMap); TEXTURE2D(_BoardBump); TEXTURE2D(_PaintMap); TEXTURE2D(_PaintBump); TEXTURE2D(_BrickMap); TEXTURE2D(_BrickBump); TEXTURE2D(_RubbleMap); TEXTURE2D(_RubbleBump); TEXTURE2D(_ClayMap); TEXTURE2D(_ClayBump); TEXTURE2D(_TinMap); TEXTURE2D(_TinBump); TEXTURE2D(_RustMap);
             SAMPLER(sampler_TrackMap);
             #define SCAN(map,uv) SAMPLE_TEXTURE2D(map,sampler_TrackMap,uv).rgb
             // Two patches of the same ground, so that no pattern repeats across a field.
@@ -154,6 +160,67 @@ Shader "DryCreek/Frontier"
                 float3 color=float3(.030,.040,.030)*(sky+sun.color*sun.shadowAttenuation*clouds*.5)+sky*(grazing*1.15+.05);
                 color+=sun.color*sun.shadowAttenuation*clouds*pow(saturate(dot(n,normalize(sun.direction+toEye))),420)*3;
                 return color+RainRings(w.xz*1.6)*sky*.5*(_Room<.5);
+            }
+
+            // What something built is made of. Takes the painter's colour and gives back the real thing in that colour, and its relief.
+            float3 Built(float kind,float2 uv,float3 paint,float3 w,float up,float3 n,out float2 relief)
+            {
+                float k=kind*255,bright=dot(paint,float3(.3,.59,.11)); relief=0;
+                float soiled=smoothstep(.75,.0,up+(Noise(float2((w.x+w.z)*1.9,w.y*.6))-.5)*.5)*(_Room<.5)*(abs(n.y)<.6);
+                float3 made=paint;
+                if(k>246.5)
+                {
+                    // Bare boards go grey and brown in the weather, whatever colour they were cut.
+                    const float3 mean=float3(.125,.077,.046); float3 scan=SCAN(_BoardMap,uv); relief=SCAN(_BoardBump,uv).rg*2-1;
+                    made=lerp(paint,mean*(bright/.0866),.58)*min(scan/mean,2.6);
+                }
+                else if(k>245.5)
+                {
+                    // Paint chalks and fades. It comes off first near the ground, and in patches where the weather gets at it.
+                    float3 scan=SCAN(_PaintMap,uv); relief=(SCAN(_PaintBump,uv).rg*2-1)*.9;
+                    float3 coat=lerp(bright,paint,.74); coat*=.80/max(.80,max(coat.r,max(coat.g,coat.b))+.12);
+                    float patchy=smoothstep(.30,.72,Fbm(float2(w.x+w.z,w.y*1.4)*.55)+soiled*.35);
+                    made=lerp(coat*(scan.r*2)*(.90+.16*Noise(float2(w.x+w.z,w.y)*.8)),float3(.235,.180,.125)*scan.b*2,scan.g*lerp(.18,.95,patchy)*(_Room>.5?.25:1));
+                }
+                else if(k>244.5) { float3 scan=SCAN(_BrickMap,uv); relief=SCAN(_BrickBump,uv).rg*2-1; made=scan*lerp(.62,paint/float3(.4336,.1928,.1014),.38); }
+                else if(k>243.5) { float3 scan=SCAN(_RubbleMap,uv); relief=(SCAN(_RubbleBump,uv).rg*2-1)*1.2; made=scan*lerp(1,paint/float3(.188,.137,.076),.55); }
+                else if(k>242.5)
+                {
+                    // Mud plaster, patched by hand every spring.
+                    float3 scan=SCAN(_ClayMap,uv); relief=(SCAN(_ClayBump,uv).rg*2-1)*1.5;
+                    made=scan/float3(.1696,.1021,.0450)*lerp(bright,paint,.9)*(.80+.34*Fbm(float2(w.x+w.z,w.y)*.9));
+                }
+                else if(k>241.5)
+                {
+                    float rust=smoothstep(.44,.74,Fbm(w.xz*.55+w.y*.3)+.10*Noise(w.xz*7)); relief=(SCAN(_TinBump,uv).rg*2-1)*1.2;
+                    made=lerp(SCAN(_TinMap,uv)*lerp(1.7,paint/.09,.35),SCAN(_RustMap,uv)*1.9,rust*.8);
+                }
+                // Mud splashes up the foot of every wall.
+                return lerp(made,made*.55+float3(.17,.105,.055)*.5,soiled*.55);
+            }
+            // The room behind a pane, drawn as if the glass were a hole: a floor, a back wall, and shelves of goods where there is something to sell.
+            float3 Behind(float3 w,float3 n,float3 toEye,float shop,float3 light)
+            {
+                float3 in_=-toEye,along=normalize(cross(float3(0,1,0),n)); float go=max(.12,-dot(in_,n));
+                float deep=shop>.5?.75:2.2; float3 at=w+in_*(deep/go); float fall=w.y-at.y; float s=dot(at,along),y=at.y;
+                if(shop<.5) return light*lerp(float3(.075,.052,.036),float3(.032,.022,.016),saturate(Noise(float2(s*1.7,y*1.3))))*(.7+.5*smoothstep(.5,2.5,y));
+                float shelf=.44,k=floor(y/shelf),v=frac(y/shelf),cell=floor(s/.17+k*3.7),u=frac(s/.17+k*3.7),h=Noise(float2(cell*7.3+.5,k*5.1+.5)),tone=Noise(float2(cell*3.1+9.5,k*9.7+.5));
+                float3 back=float3(.060,.036,.022)*(.75+.5*Noise(float2(s*9,y*1.5)));
+                float3 goods=tone<.3?float3(.34,.075,.045):tone<.45?float3(.42,.31,.15):tone<.6?float3(.09,.15,.13):tone<.75?float3(.42,.37,.28):float3(.16,.09,.05);
+                float tall=.34+.5*h,wide=.30+.17*tone; bool here=h>.24 && v<tall && abs(u-.5)<wide;
+                if(here) { back=goods*(.55+.6*saturate(1-abs(u-.42)*2.2)); if(v>tall*.35 && v<tall*.68 && tone>.2) back=lerp(back,float3(.48,.42,.30),.55); }
+                if(v>.92) back=float3(.16,.098,.056);
+                back*=lerp(.55,1,smoothstep(.95,.55,v));
+                return back*light*.92;
+            }
+            // Old glass is never quite flat. It mirrors the sky and the street, and there is a dim room behind it.
+            float3 Pane(float3 w,float3 n,float3 toEye,float3 room,float3 sky,Light sun,float clouds)
+            {
+                float3 warp=float3(Noise(w.zy*3.1+w.x)-.5,Noise(w.xy*2.3+7)-.5,Noise(w.xy*3.1+w.z)-.5)*.05; n=normalize(n+warp);
+                float3 ray=reflect(-toEye,n); float mirror=.085+.915*pow(1-saturate(dot(n,toEye)),4);
+                float3 seen=lerp(float3(.62,.43,.27)*(sky*.6+sun.color*.35)*(.55+.5*Noise(ray.xz*5+ray.y*9)),Sky(float3(ray.x,max(ray.y,.02),ray.z)),smoothstep(.0,.16,ray.y));
+                float3 color=room+seen*mirror*lerp(1.35,1,mirror);
+                return color+sun.color*sun.shadowAttenuation*clouds*pow(saturate(dot(ray,sun.direction)),900)*6;
             }
 
             float3 bareside(float3 n) { float3 s=pow(abs(n)+1e-4,4); return s/dot(s,1); }
@@ -192,12 +259,13 @@ Shader "DryCreek/Frontier"
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 float3 toEye=normalize(_WorldSpaceCameraPos-w);
                 float reach=distance(w,_WorldSpaceCameraPos);
+                bool made=IsMade(p.kind), pane=p.kind*255<241.5 && !leaf; float3 wx=ddx(w),wy=ddy(w); float2 lx=ddx(p.lay),ly=ddy(p.lay);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
                 float sunk=Sunk(w);
                 bool earth=IsEarth(p.kind), rock=IsRock(p.kind), dirt=IsDirt(p.kind);
-                bool ground=earth || !leaf && !rock && !dirt && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && (ranch || abs(land.a)<.01);
+                bool ground=earth || !leaf && !rock && !dirt && !made && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && (ranch || abs(land.a)<.01);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -263,6 +331,13 @@ Shader "DryCreek/Frontier"
                         // Silt and weed gather where it is deep.
                         albedo=lerp(albedo,albedo*float3(.74,.80,.60),smoothstep(.25,.60,sunk)*.6);
                     }
+                    // Wheels have cut ruts down Main Street.
+                    float2 st=uv-float2(600,48);
+                    if(st.x>-76 && st.x<84 && abs(st.y)<4.4)
+                    {
+                        float cut=0; for(int r=0;r<5;r++) { float line_=-3.1+r*1.52+.34*sin(st.x*(.071+r*.013)+r*2.3)+.16*sin(st.x*.31+r*4.1); cut=max(cut,smoothstep(.17,.03,abs(st.y-line_)+(fine-.5)*.07)*smoothstep(.34,.58,Noise(float2(st.x*.16+r*7.7,r*3.3)))); }
+                        albedo*=1-.27*cut; 
+                    }
                     n=normalize(n+float3(relief.x,0,relief.y)*1.1*saturate(1.35-reach/60));
                 }
                 else if(dirt)
@@ -305,7 +380,14 @@ Shader "DryCreek/Frontier"
                     float3 bump=red?AroundBump(TEXTURE2D_ARGS(_CliffBump,sampler_TrackMap),at*.24,side):AroundBump(TEXTURE2D_ARGS(_StoneBump,sampler_TrackMap),at*.42,side);
                     n=normalize(n+bump*1.15*near);
                 }
-                else if(!leaf && !IsSoft(p.kind) && !glow)
+                else if(made && !pane)
+                {
+                    float2 relief; albedo=lerp(Built(p.kind,p.lay,p.paint,w,up,n,relief),albedo,_Hurt);
+                    // The scan's own directions, worked out from how it lies across the screen.
+                    float3 a=cross(wy,n),b=cross(n,wx),t=a*lx.x+b*ly.x,c=a*lx.y+b*ly.y; float size=rsqrt(max(max(dot(t,t),dot(c,c)),1e-20));
+                    n=normalize(n+(t*relief.x+c*relief.y)*size*1.25*saturate(1.3-reach/55));
+                }
+                else if(!leaf && !IsSoft(p.kind) && !glow && !pane)
                 {
                     // Old timber, with the grain running the long way. Iron and china take much less of it.
                     float3 side=pow(abs(p.normal),4)+1e-4; side/=dot(side,1); float3 at=p.local*.62;
@@ -363,6 +445,7 @@ Shader "DryCreek/Frontier"
                 }
 
                 if(IsStill(p.kind)) return half4(Air(Still(w,toEye,sun,sky,clouds),w,reach),solid);
+                if(pane) return half4(Air(Pane(w,n,toEye,dot(p.paint,float3(.3,.59,.11))>.3?p.paint*sky*.36:Behind(w,normalize(p.normal),toEye,p.kind*255<240.5,sky+sun.color*.12),sky,sun,clouds),w,reach),solid);
                 // Sunlight gathered by the ripples plays over the bed.
                 if(sunk>0) { float2 at=w.xz+sun.direction.xz*sunk; float play=min(SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,at*.37+_Time.y*float2(.021,.013)).a,SAMPLE_TEXTURE2D(_WaterMap,sampler_TrackMap,at*.31-_Time.y*float2(.017,-.019)+.4).a); key*=lerp(1,.62+play*5.5,saturate(sunk*6)*saturate(1.5-reach/24)); }
                 float3 ambient=lerp(bounce,sky,n.y*.5+.5)*ao.indirectAmbientOcclusion;
@@ -394,9 +477,11 @@ Shader "DryCreek/Frontier"
                 if(glow)
                 {
                     // Glass mirrors the sky by day and shows the lamps after sunset.
-                    float streak=smoothstep(.45,.5,frac((w.x+w.y+w.z)*.62))*smoothstep(.75,.7,frac((w.x+w.y+w.z)*.62));
-                    color=lerp(color,color*.62+sky*(.10+.16*streak),_SunUp*.8);
-                    color+=p.paint*(.16+1.9*dark+.5*_Evening);
+                    if(abs(p.normal.y)<.2) color=lerp(color,Pane(w,n,toEye,float3(.105,.082,.058)*sky,sky,sun,clouds),_SunUp*.92);
+                    else color=lerp(color,color*.62+sky*.15,_SunUp*.8);
+                    // A lamp stands somewhere in the room, so no pane is lit evenly.
+                    float pool=abs(p.normal.y)<.2?.38+.95*smoothstep(.25,.75,Noise(float2((w.x+w.z)*.9,w.y*1.1+3)))*lerp(.75,1,Noise(float2((w.x+w.z)*5,w.y*.7))):1;
+                    color+=p.paint*float3(1,.90,.74)*(.05+(1.9*dark+.5*_Evening)*pool);
                 }
                 float lantern=saturate(1-distance(w,_Lamp.xyz)/3.7);
                 [loop] for(int i=0;i<_PostCount;i++)

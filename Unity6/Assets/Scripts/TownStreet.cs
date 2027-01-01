@@ -54,7 +54,7 @@ namespace DryCreek
         public const int StreetParts=6;
         public static Model Street(int part)
         {
-            var m=new Model(); for(int i=0;i<part*11;i++) m.Rand(0,1);
+            var m=new Model{built=true}; for(int i=0;i<part*11;i++) m.Rand(0,1);
             switch(part)
             {
                 case 0: Walks(m,true); break;
@@ -95,13 +95,6 @@ namespace DryCreek
             {
                 float x=m.Rand(-73,88),z=(north?1:-1)*m.Rand(.2f,7.4f);
                 m.Rock(x,.012f,z,m.Rand(.03f,.16f),.016f,.06f,i%3==0?0xc2a27a:i%3==1?0xb18558:0xdcc096,5);
-            }
-            if(north) return;
-            // Ruts down the middle.
-            for(int s=-1;s<=1;s+=2) for(int k=0;k<2;k++) for(float x=-74;x<94;x+=1.5f)
-            {
-                float a=s*(1.5f+k*1.45f)+.22f*(float)Math.Sin(x*.13f+k+s),b=s*(1.5f+k*1.45f)+.22f*(float)Math.Sin((x+1.5f)*.13f+k+s);
-                m.Plank(P(x,.006f,a-.07f),P(x+1.5f,.006f,b-.07f),P(x+1.5f,.006f,b+.07f),P(x,.006f,a+.07f),0xb98a58,V.UnitY);
             }
         }
 
@@ -174,8 +167,10 @@ namespace DryCreek
             {
                 bool over=Math.Abs(z-creek)<4.4f; int c=Worn(m,0x5d4a3d,.35f); m.Box(x+m.Rand(-.05f,.05f),over?.05f:.03f,z,2.45f,.13f,.25f,c);
             }
+            m.built=false;
             foreach(int s in new[]{-1,1}) for(float z=south;z<north;z+=9) { float e=Math.Min(north,z+9); m.Box(x+s*.74f,.15f,(z+e)/2,.075f,.13f,e-z,0x6b5a52); m.Box(x+s*.74f,.215f,(z+e)/2,.1f,.035f,e-z,0xa9a6a2); }
             for(int i=0;i<1500;i++) { float z=m.Rand(south,north); if(Math.Abs(z-creek)<4) continue; m.Rock(x+m.Rand(-1.45f,1.45f),.035f,z,m.Rand(.08f,.18f),.05f,m.Rand(.08f,.16f),i%3==0?0x8b8178:i%3==1?0xa39786:0x776c66,5); }
+            m.built=true;
             // The creek trestle.
             foreach(int s in new[]{-1,1}) m.Box(x+s*.74f,-.12f,creek,.24f,.26f,9.4f,0x5d4a3d); for(int i=-1;i<=1;i++) { foreach(int s in new[]{-1,1}) m.Rod(P(x+s*1.15f,-1.1f,creek+i*2.2f),P(x+s*.72f,-.05f,creek+i*2.2f),.13f,.12f,0x5d4a3d,8); m.Box(x,-.27f,creek+i*2.2f,2.2f,.16f,.2f,0x5d4a3d); }
             // Planks where the road crosses.

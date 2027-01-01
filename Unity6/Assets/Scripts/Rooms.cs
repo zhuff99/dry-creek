@@ -37,7 +37,7 @@ namespace DryCreek
 
         static void Shell(Model m,int rug,float wide=0,float deep=0,Look look=null)
         {
-            look??=new Look(); int trim=look.trim;
+            look??=new Look(); int trim=look.trim; m.built=true;
             m.Box(0,-.27f,0,10.72f+2*wide,.44f,7.98f+2*deep,Black);
             m.Box(0,-.052f,0,10.24f+2*wide,.058f,7.61f+2*deep,Walnut);
             int rows=19+(int)Math.Round(deep*5); float row=(7.2f+2*deep)/(rows-1);
@@ -100,12 +100,13 @@ namespace DryCreek
 
         static void Window(Model m,float x)
         {
+            bool was=m.built; m.built=true;
             m.Box(x,2.06f,3.65f,1.95f,1.63f,.12f,Walnut);
             m.Box(x,2.06f,3.566f,1.72f,1.42f,.056f,0x92d6dc);
             m.Box(x,2.05f,3.51f,.075f,1.47f,.09f,Honey);
             m.Box(x,2.06f,3.5f,1.75f,.066f,.09f,Honey);
             m.Box(x,1.26f,3.43f,2.15f,.12f,.4f,Honey);
-            m.Box(x,2.96f,3.42f,2.32f,.083f,.089f,Walnut);
+            m.Box(x,2.96f,3.42f,2.32f,.083f,.089f,Walnut); m.built=was;
             for(int s=-1;s<=1;s+=2)
             for(int i=0;i<3;i++)
             {
