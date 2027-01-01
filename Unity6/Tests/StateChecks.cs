@@ -53,7 +53,8 @@ static class StateChecks
     }
     static bool Sound(Model m) => m.points.Count==m.normals.Count && m.points.Count==m.colors.Count*3 &&
         m.surface.Count==m.colors.Count && m.part.Count==m.colors.Count &&
-        m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z));
+        m.normals.TrueForAll(n=>n==default || Math.Abs(n.Length()-1)<.05f) && m.points.TrueForAll(v=>!float.IsNaN(v.X+v.Y+v.Z)) &&
+        m.lay.TrueForAll(v=>!float.IsNaN(v.X+v.Y) && !float.IsInfinity(v.X+v.Y));
     // Everybody has something to say, whatever the day brings, and it fits on the screen.
     static void Clothes()
     {

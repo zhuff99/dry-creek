@@ -182,11 +182,11 @@ namespace DryCreek
             Trim(m,side,plane,u,foot+.03f,w+.2f,.07f,0,.24f,Old);
         }
         // Tall shop glass over a panelled base.
-        static void Shopfront(Model m,Model lit,float u,float w,float foot,int trim,int accent)
+        static void Shopfront(Model m,Model lit,float u,float w,float foot,int trim,int accent,bool goods=false)
         {
             Trim(m,0,0,u,foot+.3f,w+.2f,.62f,0,.12f,accent);
             int n=Math.Max(1,(int)Math.Round(w/.85f)); for(int i=0;i<n;i++) Trim(m,0,0,u-w/2+w*(i+.5f)/n,foot+.3f,w/n-.16f,.38f,.115f,.145f,Mix(accent,0xffffff,.13f));
-            Window(m,lit,0,0,u,foot+1.55f,w,1.72f,trim,3);
+            Window(m,lit,0,0,u,foot+1.55f,w,1.72f,trim,goods?3:2);
         }
 
         static void Post(Model m,float x,float z,float foot,float top,int color,bool fancy=true)

@@ -213,7 +213,10 @@ namespace DryCreek
             n=V.Normalize(n); if(V.Dot(n,toward)<0) n=-n;
             if(built)
             {
-                V way=grain!=default?grain:(b-a).LengthSquared()>=(d-a).LengthSquared()?b-a:d-a; way=V.Normalize(way-n*V.Dot(way,n)); V over=V.Cross(n,way),mid=(a+b+c+d)/4;
+                V side=(b-a).LengthSquared()>=(d-a).LengthSquared()?b-a:d-a,way=grain-n*V.Dot(grain,n);
+                // Cut across the grain, as on the butt of a shingle, there is none to follow.
+                if(way.LengthSquared()<=grain.LengthSquared()*1e-3f) way=side-n*V.Dot(side,n);
+                way=V.Normalize(way); V over=V.Cross(n,way),mid=(a+b+c+d)/4;
                 float Span(V to) { float w=0; foreach(var p in new[]{a,b,c,d}) w=Math.Max(w,Math.Abs(V.Dot(p-mid,to))); return w*2; }
                 Fitted(mid,way,over,n,Span(way),Span(over),.02f,0);
             }

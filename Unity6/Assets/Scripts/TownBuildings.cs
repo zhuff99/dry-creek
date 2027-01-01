@@ -50,7 +50,7 @@ namespace DryCreek
             Gable(m,-w/2,w/2,.24f,l.d+.35f,3.35f,1.15f,true,.32f,Shake,l.trim);
             FalseFront(m,w,top,cladding,l.wall,l.trim,l.accent,l.look);
             float glass=Math.Min(2.5f,(w-1.9f)/2-.42f),off=.78f+(w/2-.78f)/2-.04f;
-            foreach(int s in new[]{-1,1}) Shopfront(m,lit,s*off,glass,Foot,l.trim,l.accent);
+            foreach(int s in new[]{-1,1}) Shopfront(m,lit,s*off,glass,Foot,l.trim,l.accent,l.kind is Kind.Store or Kind.Feed or Kind.Tailor);
             Door(m,lit,0,0,0,Foot,1.12f,2.22f,l.accent,l.trim);
             Awning(m,w-.05f,Town.Walk-.12f,3.42f,Mix(l.accent,Shake,.55f),l.trim,w>9?5:4,Town.WalkHeight);
             float sign=l.look==1?top-.03f:top-.72f; if(l.look==1) Board(m,l.sign,top-.02f,Math.Min(w*.60f,l.sign.Length*.52f+.5f),.78f,.18f,Mix(l.accent,Ink,.35f),l.trim,0xf0d9a4);
