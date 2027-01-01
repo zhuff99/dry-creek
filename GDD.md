@@ -267,7 +267,8 @@ Scanned and modelled art replaces shapes drawn in code, from free libraries wher
 - Done: hens and chicks, the cats, Biscuit, coyotes, rattlesnakes, pronghorn, rabbits, prairie dogs, lizards, bats, butterflies and every bird. Grasshoppers and fireflies are still drawn.
 - Done: the water. The creek, pond and hot pools have real beds of river stones you see down to, a current, reflections, froth in the shallows, rain rings and winter ice.
 - Real boards, brick, stone and glass on every building; a log ranch house (done).
-- Then: cliffs; Gus the prospector.
+- Buttes and mesas cut to the measured shape of real cliffs, with ledges, cracks and slopes of broken rock (done).
+- Then: Gus the prospector.
 
 ### Next up, in this order
 

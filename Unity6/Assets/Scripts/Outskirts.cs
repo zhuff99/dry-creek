@@ -87,8 +87,8 @@ namespace DryCreek
             m.Tube(way,(t,u) =>
             {
                 float foot=Math.Abs(t-.5f)*2,r=big*(.74f+.62f*foot*foot+.24f*(float)Math.Pow(foot,9)),slab=(float)Math.Round(t*13)*.7f;
-                return r*(1+.13f*(Country.Drift(u*7,t*13,301)-.5f)*2+.07f*(RanchLand.Noise((int)(t*13),3,302)-.5f)+.05f*(float)Math.Sin(u*12.566f+slab));
-            },22,46,(t,u) => Mix(0xb9613c,0xd08a55,.2f+.6f*RanchLand.Noise((int)(t*13),5,303)));
+                return r*(1+.13f*(Country.Drift(u*7,t*13,301)-.5f)*2+.07f*(RanchLand.Noise((int)(t*13),3,302)-.5f)+.05f*(float)Math.Sin(u*12.566f+slab)+.30f*(Stones.Depth(0,u*.55f,t*1.1f)-.6f));
+            },40,84,(t,u) => Mix(0xb9613c,0xd08a55,.2f+.6f*RanchLand.Noise((int)(t*13),5,303)));
             m.rocky=false;
             for(int i=0;i<14;i++) { float s=m.Rand(.2f,.75f); Stones.Lay(m,m.Rand(-1.9f,1.9f),s*.32f+.1f,(i%2*2-1)*big*m.Rand(2.0f,3.5f),s,s*m.Rand(.6f,.9f),s*m.Rand(.7f,1),Mix(0xb0643f,0xcf8a55,m.Rand(0,1))); }
         }

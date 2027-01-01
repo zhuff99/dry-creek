@@ -11,7 +11,7 @@ namespace DryCreek
     {
         // How the shader treats a triangle. Values up to 200 are foliage, and say how far it bends in the wind.
         public const byte Flat=255, Glow=254, Crafted=253, Soft=252, Earth=251, Rocky=250, Dirt=249, Wet=248,
-            Board=247, Paint=246, Brick=245, Rubble=244, Mud=243, Tin=242, Pane=241, Display=240, Leaf=200;
+            Board=247, Paint=246, Brick=245, Rubble=244, Mud=243, Tin=242, Pane=241, Display=240, Cliff=239, Blocks=238, Leaf=200;
         // Paint anything this colour and it is drawn as standing water.
         public const int Still=0x2f6f74;
         public readonly List<V> points = new();
@@ -143,6 +143,9 @@ namespace DryCreek
 
         // Rock face. The shader adds layers, cracks and whatever has settled on top.
         public void Stone(V a,V b,V c,V na,V nb,V nc,int rgb) => Add(a,b,c,na,nb,nc,rgb,Rocky);
+
+        // A cliff, wearing a scan of a real one. Each corner says where on the scan it falls.
+        public void Wall(V a,V b,V c,V na,V nb,V nc,Spot2 ua,Spot2 ub,Spot2 uc,bool blocks,int rgb) => Add(a,b,c,na,nb,nc,rgb,blocks?Blocks:Cliff,ua,ub,uc);
 
         // A limb of any thickness along a curve. Radius and paint take the way along it and the way around it, both 0 to 1.
         public void Tube(V[] path,Func<float,float,float> radius,int sides,int rings,Func<float,float,int> paint)

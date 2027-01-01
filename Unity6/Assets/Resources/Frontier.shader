@@ -34,6 +34,8 @@ Shader "DryCreek/Frontier"
         bool IsSoft(float kind) { return abs(kind*255-252)<.5; }
         bool IsStill(float kind) { return abs(kind*255-248)<.5; }
         // Scanned building materials, from window glass at 241 up to bare boards at 247. A shop window, 240, has goods behind it.
+        // The walls of a butte, which wear scans of real cliffs.
+        bool IsCliff(float kind) { return abs(kind*255-238.5)<1; }
         bool IsMade(float kind) { return abs(kind*255-243.5)<4; }
 
         // Every pass must bend leaves the same way or their shadows and shading would come loose.
@@ -127,7 +129,7 @@ Shader "DryCreek/Frontier"
 
             // Scanned surfaces. Each is divided by its own average, so it only adds what the painted colours lack.
             TEXTURE2D(_TrackMap); TEXTURE2D(_TrackBump); TEXTURE2D(_SoilMap); TEXTURE2D(_SoilBump); TEXTURE2D(_GrassMap); TEXTURE2D(_GrassBump);
-            TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump); TEXTURE2D(_PebbleMap); TEXTURE2D(_PebbleBump); TEXTURE2D(_WaterMap);
+            TEXTURE2D(_FaceMap); TEXTURE2D(_FaceBump); TEXTURE2D(_BlockMap); TEXTURE2D(_BlockBump); TEXTURE2D(_ScreeMap); TEXTURE2D(_ScreeBump); TEXTURE2D(_CliffMap); TEXTURE2D(_CliffBump); TEXTURE2D(_StoneMap); TEXTURE2D(_StoneBump); TEXTURE2D(_TimberMap); TEXTURE2D(_TimberBump); TEXTURE2D(_PebbleMap); TEXTURE2D(_PebbleBump); TEXTURE2D(_WaterMap);
             TEXTURE2D(_BoardMap); TEXTURE2D(_BoardBump); TEXTURE2D(_PaintMap); TEXTURE2D(_PaintBump); TEXTURE2D(_BrickMap); TEXTURE2D(_BrickBump); TEXTURE2D(_RubbleMap); TEXTURE2D(_RubbleBump); TEXTURE2D(_ClayMap); TEXTURE2D(_ClayBump); TEXTURE2D(_TinMap); TEXTURE2D(_TinBump); TEXTURE2D(_RustMap);
             SAMPLER(sampler_TrackMap);
             #define SCAN(map,uv) SAMPLE_TEXTURE2D(map,sampler_TrackMap,uv).rgb
@@ -259,13 +261,13 @@ Shader "DryCreek/Frontier"
                 if(IsFlat(p.kind)) n*=IS_FRONT_VFACE(side,1,-1);
                 float3 toEye=normalize(_WorldSpaceCameraPos-w);
                 float reach=distance(w,_WorldSpaceCameraPos);
-                bool made=IsMade(p.kind), pane=p.kind*255<241.5 && !leaf; float3 wx=ddx(w),wy=ddy(w); float2 lx=ddx(p.lay),ly=ddy(p.lay);
+                bool made=IsMade(p.kind), pane=p.kind*255<241.5 && p.kind*255>239.5; float3 wx=ddx(w),wy=ddy(w); float2 lx=ddx(p.lay),ly=ddy(p.lay);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(p.pos));
                 // Leaves and grass take shadows from what stands over them, not from each other.
                 // The ground is sampled just above itself, or the thin edges of trails would draw lines.
                 float sunk=Sunk(w);
-                bool earth=IsEarth(p.kind), rock=IsRock(p.kind), dirt=IsDirt(p.kind);
-                bool ground=earth || !leaf && !rock && !dirt && !made && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && (ranch || abs(land.a)<.01);
+                bool earth=IsEarth(p.kind), rock=IsRock(p.kind), dirt=IsDirt(p.kind), cliff=IsCliff(p.kind);
+                bool ground=earth || !leaf && !rock && !dirt && !made && !cliff && !IsSoft(p.kind) && !inside && w.y<.04 && w.y>-.005 && (ranch || abs(land.a)<.01);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(leaf?w+_MainLightPosition.xyz*.9:ground?w+float3(0,.04,0):w));
                 if(leaf) { ao.indirectAmbientOcclusion=lerp(1,ao.indirectAmbientOcclusion,.45); ao.directAmbientOcclusion=1; }
                 float clouds=inside?1:lerp(1,.60,smoothstep(.46,.64,Fbm(w.xz*.042+_Time.y*float2(.016,.009)))*_SunUp);
@@ -281,7 +283,7 @@ Shader "DryCreek/Frontier"
                 if(ground && !earth) n=float3(0,1,0);
                 if(ground)
                 {
-                    float2 uv=w.xz;
+                    float2 uv=w.xz; float cut_=0;
                     float broad=Fbm(uv*.21), mid=Noise(uv*4.7), fine=Noise(uv*21);
                     // The cross lane only runs through the old home ranch.
                     float lane=max(abs(uv.y+17),abs(uv.x)-29.6),road=smoothstep(.62,1.05,min(abs(uv.y),min(abs(uv.x),lane)));
@@ -319,7 +321,8 @@ Shader "DryCreek/Frontier"
                         // Slopes too steep for soil show the layers of stone.
                         float bare=smoothstep(.84,.68,normalize(p.normal+float3(0,1e-5,0)).y);
                         float strata=Noise(float2(w.y*1.7+Noise(uv*.3)*1.6,3.1));
-                        albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*.82*lerp(1,Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),w*.16,bareside(p.normal))/float3(.216,.089,.029),.8),bare);
+                        albedo=lerp(albedo,lerp(float3(.40,.150,.062),float3(.66,.33,.155),smoothstep(.2,.8,strata))*.82*pow(max(0,Around(TEXTURE2D_ARGS(_BlockMap,sampler_TrackMap),w*.14,bareside(p.normal))/float3(.328,.226,.139)),1.2),bare);
+                        relief*=1-bare; cut_=bare;
                     }
                     if(sunk>-1)
                     {
@@ -339,12 +342,38 @@ Shader "DryCreek/Frontier"
                         albedo*=1-.27*cut; 
                     }
                     n=normalize(n+float3(relief.x,0,relief.y)*1.1*saturate(1.35-reach/60));
+                    if(cut_>0) n=normalize(n+AroundBump(TEXTURE2D_ARGS(_BlockBump,sampler_TrackMap),w*.14,bareside(p.normal))*1.2*cut_*saturate(1.4-reach/130));
                 }
                 else if(dirt)
                 {
                     float patch=smoothstep(.36,.64,Noise(w.xz*.43+17));
                     albedo*=Scatter(TEXTURE2D_ARGS(_SoilMap,sampler_TrackMap),w.xz*.55,patch)*1.22/float3(.708,.356,.120)*(.72+.40*Noise(w.xz*13)+.22*Noise(w.xz*41))*lerp(.55,1.08,smoothstep(.01,.09,up));
                     float2 relief=ScatterBump(TEXTURE2D_ARGS(_SoilBump,sampler_TrackMap),w.xz*.55,patch); n=normalize(n+float3(relief.x,0,relief.y)*1.7*saturate(1.35-reach/60));
+                }
+                else if(cliff)
+                {
+                    float near=saturate(1.4-reach/130),patch=smoothstep(.36,.64,Noise(w.xz*.43+17)); float3 scan; float2 relief;
+                    if(p.kind*255<238.5) { scan=SCAN(_BlockMap,p.lay)/float3(.328,.226,.139); relief=SCAN(_BlockBump,p.lay).rg*2-1; }
+                    else { scan=SCAN(_FaceMap,p.lay)/float3(.553,.397,.286); relief=SCAN(_FaceBump,p.lay).rg*2-1; }
+                    float lit=dot(scan,float3(.3,.59,.11)); scan=lerp(lit,scan,.5);
+                    // Sandstone was laid down in beds, rust red and buff, with a pale one here and there.
+                    float bend=w.y+(Noise(w.xz*.11)-.5)*1.6+(lit-1)*.25;
+                    float bed=Noise(float2(bend*.40,3.7))*.62+Noise(float2(bend*1.7,9.1))*.38;
+                    float3 stone=lerp(float3(.370,.118,.050),float3(.700,.335,.150),smoothstep(.32,.68,bed));
+                    stone=lerp(stone,float3(.80,.53,.32),smoothstep(.68,.78,Noise(float2(bend*.50+40,1.3)))*.5);
+                    albedo=stone*pow(max(scan,.02),1.15);
+                    // Rain has left dark varnish in streaks down from the rim.
+                    float run=Noise(float2(p.lay.x*17,p.lay.y*.8))*.65+Noise(float2(p.lay.x*53,p.lay.y*1.7))*.35;
+                    albedo*=lerp(1,float3(.52,.44,.44),smoothstep(.50,.72,run)*.75*side_wall(n));
+                    // Broken stone and dirt lie wherever it is not too steep for them.
+                    float lies=smoothstep(.36,.58,normalize(p.normal+float3(0,1e-5,0)).y+(lit-1)*.16+(Noise(w.xz*1.9)-.5)*.16);
+                    float3 rubble=Scatter(TEXTURE2D_ARGS(_ScreeMap,sampler_TrackMap),w.xz*.46,patch)/float3(.2006,.1759,.1378)*lerp(stone,float3(.50,.205,.090),.85);
+                    float3 dirt_=Scatter(TEXTURE2D_ARGS(_SoilMap,sampler_TrackMap),w.xz*.36,patch)*1.22*(.84+.3*Noise(w.xz*.9))*lerp(1,float3(1.04,.68,.55),smoothstep(0,1,land.b)*.85);
+                    float soft_=saturate(smoothstep(.50,.72,Noise(w.xz*.55+5)*.7+Noise(w.xz*3.1)*.3)*.8+smoothstep(.9,.05,up));
+                    albedo=lerp(albedo,lerp(rubble,dirt_,soft_),lies);
+                    float2 loose=lerp(ScatterBump(TEXTURE2D_ARGS(_ScreeBump,sampler_TrackMap),w.xz*.46,patch)*1.3,ScatterBump(TEXTURE2D_ARGS(_SoilBump,sampler_TrackMap),w.xz*.36,patch),soft_);
+                    float3 a=cross(wy,n),b=cross(n,wx),t=a*lx.x+b*ly.x,c=a*lx.y+b*ly.y; float size=rsqrt(max(max(dot(t,t),dot(c,c)),1e-20));
+                    n=normalize(n+((t*relief.x+c*relief.y)*size*1.35*(1-lies)+float3(loose.x,0,loose.y)*1.1*lies)*near);
                 }
                 else if(rock)
                 {
@@ -366,7 +395,7 @@ Shader "DryCreek/Frontier"
                         albedo*=1-.26*streak;
                     }
                     else albedo*=.82+.36*blotch;
-                    float3 scan=red?Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),at*.24,side)/float3(.216,.089,.029):Around(TEXTURE2D_ARGS(_StoneMap,sampler_TrackMap),at*.42,side)/float3(.236,.146,.081);
+                    float3 scan=red?Around(TEXTURE2D_ARGS(_FaceMap,sampler_TrackMap),at*.13,side)/float3(.553,.397,.286)*lerp(1,Around(TEXTURE2D_ARGS(_CliffMap,sampler_TrackMap),at*.5,side)/float3(.216,.089,.029),.35*near):Around(TEXTURE2D_ARGS(_StoneMap,sampler_TrackMap),at*.42,side)/float3(.236,.146,.081);
                     albedo*=lerp(1,min(scan,2.4),red?.80:.95)*.94;
                     // Cracks.
                     float seam=abs(Noise(at.zy*float2(1.9,.55)+3)*side.x+Noise(at.xz*1.3+7)*side.y+Noise(at.xy*float2(1.9,.55)+11)*side.z-.5);
@@ -377,7 +406,7 @@ Shader "DryCreek/Frontier"
                     albedo=lerp(albedo,settled*(.82+.3*grit),level*(red?.62:.50)*(up<2.4 || red?1:.8));
                     // The foot of a stone is stained by the soil it sits in.
                     albedo=lerp(albedo*float3(.86,.76,.66),albedo,smoothstep(-.04,.26,up+(blotch-.5)*.2));
-                    float3 bump=red?AroundBump(TEXTURE2D_ARGS(_CliffBump,sampler_TrackMap),at*.24,side):AroundBump(TEXTURE2D_ARGS(_StoneBump,sampler_TrackMap),at*.42,side);
+                    float3 bump=red?AroundBump(TEXTURE2D_ARGS(_FaceBump,sampler_TrackMap),at*.13,side)*1.2+AroundBump(TEXTURE2D_ARGS(_CliffBump,sampler_TrackMap),at*.5,side)*.4:AroundBump(TEXTURE2D_ARGS(_StoneBump,sampler_TrackMap),at*.42,side);
                     n=normalize(n+bump*1.15*near);
                 }
                 else if(made && !pane)

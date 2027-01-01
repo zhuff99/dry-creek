@@ -43,7 +43,7 @@ namespace DryCreek
             camera=cam; Unpack(); RenderPipelineManager.beginContextRendering+=BeforeDrawing;
             sun=UnityEngine.Object.FindAnyObjectByType<Light>();
             var shader=Resources.Load<Shader>("Frontier");
-            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber","Pebble","Board","Paint","Brick","Rubble","Clay","Tin"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
+            foreach(var surface in new[]{"Track","Soil","Grass","Cliff","Stone","Timber","Pebble","Board","Paint","Brick","Rubble","Clay","Tin","Face","Block","Scree"}) { Shader.SetGlobalTexture($"_{surface}Map",Resources.Load<Texture2D>($"Surfaces/{surface}_color")); Shader.SetGlobalTexture($"_{surface}Bump",Resources.Load<Texture2D>($"Surfaces/{surface}_normal")); }
             Shader.SetGlobalTexture("_PaintMap",Resources.Load<Texture2D>("Surfaces/Paint_wear")); Shader.SetGlobalTexture("_RustMap",Resources.Load<Texture2D>("Surfaces/Rust_color"));
             Shader.SetGlobalTexture("_WaterMap",Resources.Load<Texture2D>("Surfaces/Water_ripple")); Shader.SetGlobalFloat("_PondTop",RanchLand.PondTop);
             for(int i=0;i<6;i++)
