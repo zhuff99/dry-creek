@@ -25,7 +25,8 @@ namespace DryCreek
             new(Tool.Chili,40,2,22,new(54,20),(Tool.Meat,1),(Tool.Pintos,2)),
             new(Tool.Omelet,20,2,57,new(58,5),(Tool.Egg,2),(Tool.Cheese,1)),
             new(Tool.Cornbread,30,2,34,new(48,0),(Tool.Meal,1),(Tool.Egg,1)),
-            new(Tool.Hotcakes,30,3,40,new(45,10),(Tool.Meal,1),(Tool.Milk,1),(Tool.Butter,1))
+            new(Tool.Hotcakes,30,3,40,new(45,10),(Tool.Meal,1),(Tool.Milk,1),(Tool.Butter,1)),
+            new(Tool.FriedTrout,20,1,24,new(52,0),(Tool.Trout,1))
         };
 
         public static KitchenRecipe For(Tool dish)

@@ -63,14 +63,14 @@ namespace DryCreek
             for(int i=0;i<KitchenRecipe.All.Length;i++)
             {
                 var r=KitchenRecipe.All[i];
-                float top=y+99+49*i;
-                var row=new Rect(left,top,385,46);
+                float top=y+98+44*i;
+                var row=new Rect(left,top,385,42);
                 bool ready=state.HasIngredients(r,useChest),current=chosenDish==r;
                 if(current || row.Contains(mouse)) Fill(row,current?green:new Color(.66f,.38f,.13f,.17f));
-                GUI.DrawTexture(new Rect(left+6,top+2,42,42),Icon(r.dish));
-                Text(left+58,top+8,214,r.Name,17,current?Ivory:Sepia,true);
+                GUI.DrawTexture(new Rect(left+6,top+1,40,40),Icon(r.dish));
+                Text(left+58,top+6,214,r.Name,17,current?Ivory:Sepia,true);
                 string status=state.minutes+r.minutes>=1560?"Too late":ready?"Ready":"Need items";
-                Text(left+263,top+9,108,status,15,current?Ivory:ready?green:Faded,false,TextAnchor.MiddleRight);
+                Text(left+263,top+7,108,status,15,current?Ivory:ready?green:Faded,false,TextAnchor.MiddleRight);
                 if(GUI.Button(row,GUIContent.none,GUIStyle.none))
                 {
                     chosenDish=r; kitchenNote=""; Play("Move1");

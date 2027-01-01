@@ -293,7 +293,7 @@ namespace DryCreek
             foreach(var r in KitchenRecipe.All)
             {
                 string food=string.Join(" + ",Array.ConvertAll(r.ingredients,p=>(p.count>1?p.count+" ":"")+state.Title(p.item).ToLower()+(p.item==Tool.Egg && p.count>1?"s":"")));
-                Entry("#"+r.dish,r.Name,r.minutes+" min",food+"    /    "+r.portions+(r.portions==1?" serving":" servings"),48);
+                Entry("#"+r.dish,r.Name,r.minutes+" min",food+"    /    "+r.portions+(r.portions==1?" serving":" servings"),45);
             }
         }
 
@@ -501,7 +501,8 @@ namespace DryCreek
             Para("Birds, bugs and small game live all over the country. Leave them be or watch them. They do no harm to your crops.");
             Point("Birds fly up when you come close. <b>Walk</b>, and you can get nearer than at a run.");
             Point("Prairie dogs stand guard at their burrows. They bark and dive when you walk up. Wait a little way off and they come back.");
-            Point("Trout jump in the creek and in your pond.");
+            Point("Trout jump in the creek and in your pond. <b>To fish</b>, buy a rod at the store and click on water. When the float goes under, click. Hold to wind in. Let go while the fish runs, or the line snaps.");
+            Point("Fish bite best in the early morning, in the evening and in the rain. Big ones lie below the falls at the spring.");
         }
 
         void WildSigns()

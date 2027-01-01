@@ -28,7 +28,7 @@ namespace DryCreek
         public const int Count=(int)Kit.Water+1;
         // Off until the models are loaded, and for the rule checks, which look at drawn triangles.
         public static bool Real;
-        public static bool Tool(Kit k) => k>=Kit.Hoe;
+        public static bool Tool(Kit k) => k is Kit.Rod or Kit.Trout || k>=Kit.Hoe;
         public static bool Prop(Kit k) => k>=Kit.Anvil && k<=Kit.Wagon;
         public static bool Rock(Kit k) => k>=Kit.Rock1 && k<=Kit.Rock8;
         public static bool Leafy(Kit k) => k<=Kit.Bush6;

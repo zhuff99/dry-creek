@@ -7,7 +7,7 @@ namespace DryCreek
         Font serif, sans;
         readonly Texture2D[] icons=new Texture2D[RanchState.Names.Length];
         int drag=-1,quantity,job=6;
-        static readonly int[] stock={0,1,10,5,4,2,3,7,8}, jobs={6,9};
+        static readonly int[] stock={0,1,10,5,4,2,3,7,8,11}, jobs={6,9};
         static readonly Color Ebony=new(.105f,.075f,.066f,.95f), Ivory=new(1,.945f,.803f),
             Gold=new(.993f,.706f,.31f), Muted=new(.811f,.727f,.601f), Ocean=new(.29f,.795f,.78f);
         // The tallest panels have no room to grow past 5%.
@@ -445,7 +445,7 @@ namespace DryCreek
                 foreach(int id in store?stock:jobs)
                 {
                     bool sold=state.ShopError(id)=="Already purchased";
-                    if(Button(new(x+33,y+143+row++*36,574,33),RanchState.Goods[id],sold?"Purchased":"$"+state.OrderPrice(id)))
+                    if(Button(new(x+33,y+143+row++*(store?32.5f:36),574,store?30:33),RanchState.Goods[id],sold?"Purchased":"$"+state.OrderPrice(id)))
                     {
                         if(!store) { job=id; noticeUntil=0; }
                         else

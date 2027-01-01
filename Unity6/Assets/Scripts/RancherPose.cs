@@ -238,6 +238,7 @@ namespace DryCreek
                     float restPitch=carried==Tool.Water?0:Mathf.Lerp(12+stride*11,-25,talkBlend);
                     var carry=Quaternion.Euler(restPitch,6+talkBlend*52,0);
                     held.rotation=player.rotation*Quaternion.Slerp(carry,work.tool,work.weight);
+                    if(carried==Tool.Rod && work.weight>0) { hold=work.apart; Reach(1,held.TransformPoint(new Vector3(0,0,-hold)),player.right*.75f-Vector3.up,work.weight*(1-hurt)); }
                 }
                 Pour(work.pour);
             }
@@ -274,7 +275,7 @@ namespace DryCreek
 
         // Anything with a long handle is carried across the body and swung with both hands on it.
         bool longTool => carried is Tool.Hoe or Tool.Axe or Tool.Pick or Tool.Scythe;
-        internal bool BothHands => longTool && equipment.enabled && (skeleton.hand[1].position-held.TransformPoint(new Vector3(0,0,-hold))).sqrMagnitude<.0025f;
+        internal bool BothHands => (longTool || carried==Tool.Rod && angler>.5f) && equipment.enabled && (skeleton.hand[1].position-held.TransformPoint(new Vector3(0,0,-hold))).sqrMagnitude<.0025f;
         float hold=.33f;
         void Haul(float going,WorkPose work,float hurt,float ready)
         {

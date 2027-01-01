@@ -59,7 +59,7 @@ static class StateChecks
     {
         var kinds=new HashSet<string>();
         for(int i=0;i<Garment.All.Length;i++) { var g=Garment.All[i]; if(g.item!=Tool.TrailHat+i || Garment.Of(g.item)!=g || RanchState.Max(g.item)!=1 || !kinds.Add(RanchState.Names[(int)g.item])) Check(false,"Garment "+i); }
-        Check(RanchState.Names.Length==(int)Tool.Cash+1 && Garment.Of(Tool.Hoe)==null && Garment.Of(Tool.Hotcakes)==null,"A name for all "+kinds.Count+" pieces of clothing");
+        Check(RanchState.Names.Length==Enum.GetValues(typeof(Tool)).Length && Garment.Of(Tool.Hoe)==null && Garment.Of(Tool.Hotcakes)==null,"A name for all "+kinds.Count+" pieces of clothing");
         foreach(var g in Garment.All) if(!Sound(Figures.Garment(g.item))) Check(false,"Shape of "+g.item);
         var s=RanchState.Start(); Check(s.Armed && s.GunError=="" && s.worn.Length==Garment.Slots,"Start dressed and armed");
         s.cash=1000; Check(s.BuyGarment(Tool.BlackHat) && s.cash==940 && !s.BuyGarment(Tool.BlackHat) && !s.BuyGarment(Tool.TrailHat) && !s.BuyGarment(Tool.Revolver) && s.cash==940,"Buy a hat once");
@@ -263,6 +263,12 @@ static class StateChecks
             var man=Gang.Men[i]; var way=new List<(float x,float z)>(man.cover); if(man.act!="sit") way.Add((man.x,man.z)); if(i==Gang.Watch) way.Add(Gang.Far); var den=Country.Sites[Country.Roost];
             foreach(var a in way) { if(Country.Blocked(den.x+a.x,den.z+a.z)) Check(false,"Bandit "+i+" stands in something at "+a); foreach(var b in way) { var path=Gang.Route(a,b); if(path==null || path.Count>6) Check(false,"Bandit "+i+" from "+a+" to "+b); } }
         }
+        // Patience lands nearly everything, holding on breaks the line on a big one, and doing nothing loses it.
+        int Battle(int seed,int tenths,int way) { var f=new Angling.Fight(new Random(seed),tenths); for(float t=0;t<120;t+=1/60f) { int e=f.Step(1/60f,way==0?!f.running && f.strain<.85f:way==1); if(e!=0) return e; } return 0; }
+        int won=0,held=0,lost=0; for(int i=0;i<100;i++) { if(Battle(i,8+i*8/10,0)==1) won++; if(Battle(i,70,1)==1) held++; if(Battle(i,20,2)==1) lost++; }
+        Check(won>=95 && held<30 && lost==0,"Fish can be landed with care ("+won+", "+held+", "+lost+")");
+        var spring=Country.Sites[Country.Spring]; Check(Angling.At(20,Country.CreekLine(20))==Water.Creek && Angling.At(RanchLand.PondX,RanchLand.PondZ)==Water.Pond && Angling.At(spring.x,spring.z)==Water.Falls && Angling.At(0,0)==Water.None,"Water to fish in");
+        var fisher=new RanchState{day=3}; Check(!fisher.Landed(Tool.Trout,12) && fisher.Landed(Tool.Trout,20) && !fisher.Landed(Tool.Trout,15) && fisher.bestTrout==20 && fisher.Fished==3 && fisher.Count(Tool.Trout)==3,"Fish are weighed and counted"); fisher.day++; Check(fisher.Fished==0,"The water settles overnight");
         var law=new RanchState{day=9}; law.cash=0; for(int i=0;i<Gang.Size;i++) if(law.Downed(i)!=(i==Gang.Size-1) || law.Downed(i)) Check(false,"Bandit "+i+" down once");
         Check(law.GangGone && law.bounty==Gang.Each*Gang.Size+Gang.Whole && law.CollectBounty()==150 && law.cash==150 && law.bounty==0 && !law.GangBack(),"The sheriff pays a bounty"); law.day+=Gang.Back; Check(law.GangBack() && law.Stands(0) && !law.GangGone,"Another gang moves in");
         foreach(Hoard h in Enum.GetValues(typeof(Hoard))) for(int i=0;i<200;i++)

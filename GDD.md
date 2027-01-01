@@ -252,6 +252,7 @@ Besides the 32 townsfolk, 19 visitors come in each morning, stroll Main Street a
 - **Searching.** Trunks, crates and barrels open beside the pack. Things turn up one at a time and drag across. The world doesn't pause. Most boxes fill up again after some days.
 - **Treasure maps** mark a lonely spot with an X. Dig there with a hoe or a pickaxe.
 - **Rattler Roost**, a hideout east of the tracks. Five masked men warn you once, then shoot from behind cover. They give up if you ride off. Beaten men fall as loose bodies and can be searched. The sheriff pays $15 a head and $75 for the lot. Another gang moves in after five days.
+- **Fishing** in the creek, the ranch pond and the pool below the falls. Buy a rod at the store. Cast at water, strike when the float goes under, wind in while the fish rests and give line when it runs. Mornings, evenings and rain are best. Rainbow trout are heaviest below the falls. Now and then the hook brings up something lost.
 - **Bandages, jerky, whiskey, silver ore and lockets** are found out there, to use or sell.
 - **Running out of health** wakes you at the doctor's in town the next morning, with a bill.
 

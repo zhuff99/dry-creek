@@ -15,7 +15,7 @@ namespace DryCreek
         {
             var m=new Model();
             if(gun) return new Model();
-            if(tool!=Tool.None && (tool<=Tool.Saw || tool==Tool.HaySeed)) return ItemModels.Edge(ItemModels.Tool(tool),tool,level);
+            if(tool!=Tool.None && (tool<=Tool.Saw || tool is Tool.HaySeed or Tool.Rod)) return ItemModels.Edge(ItemModels.Tool(tool),tool,level);
             return m;
         }
 

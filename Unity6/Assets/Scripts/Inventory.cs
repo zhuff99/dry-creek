@@ -11,7 +11,7 @@ namespace DryCreek
         CampBeans, RoastCorn, FriedEgg, Chowder, Chili, Omelet, Cornbread, Hotcakes,
         TrailHat, BlackHat, FlatHat, Bowler, StrawHat, RedScarf, BlueScarf, GoldScarf, WorkShirt, LinenShirt, FlannelShirt, GreyShirt,
         LeatherVest, BlackVest, SackCoat, Duster, Denims, Buckskins, BlackTrousers, BrownBoots, BlackBoots, TanBelt, BlackBelt, Revolver,
-        Jerky, Whiskey, Bandage, Silver, Locket, Map, Cash }
+        Jerky, Whiskey, Bandage, Silver, Locket, Map, Cash, Rod, Trout, Rainbow, FriedTrout }
     public enum Piece { None, Fence, Gate, Lantern, Shed, Foundation, Barn,
         Dairy, Mill, Smokehouse, Cannery, Workshop, Silo, Trough,
         Dirt, Gravel, Boards, Flowers, Hitch, Bench, Arbor, Cellar, Pasture }
@@ -73,21 +73,21 @@ namespace DryCreek
             "Camp beans","Fire-roasted corn","Fried egg","Corn chowder","Rattler chili","Cheese omelet","Skillet cornbread","Butter hotcakes",
             "Trail hat","Black felt hat","Flat-crowned hat","Brown bowler","Straw hat","Red bandana","Blue bandana","Gold bandana","Blue work shirt","White linen shirt","Red flannel shirt","Grey trail shirt",
             "Leather vest","Black wool vest","Brown sack coat","Canvas duster","Denim trousers","Buckskin trousers","Black wool trousers","Brown riding boots","Black riding boots","Tan gun belt","Black gun belt","Revolver",
-            "Beef jerky","Whiskey","Bandage","Silver ore","Gold locket","Treasure map","Cash"};
-        public static readonly string[] Goods={"Corn seeds","Bean seeds","Axe","Pickaxe","Scythe","Revolver rounds","Repair well","Hammer","Saw","Mend damage","Hay seeds"};
-        public static readonly int[] Prices={12,8,150,150,80,2,250,120,120,5,4};
-        static readonly Tool[] Stock={Tool.Corn,Tool.Beans,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Rounds,Tool.None,Tool.Hammer,Tool.Saw,Tool.None,Tool.HaySeed};
+            "Beef jerky","Whiskey","Bandage","Silver ore","Gold locket","Treasure map","Cash","Fishing rod","Cutthroat trout","Rainbow trout","Pan-fried trout"};
+        public static readonly string[] Goods={"Corn seeds","Bean seeds","Axe","Pickaxe","Scythe","Revolver rounds","Repair well","Hammer","Saw","Mend damage","Hay seeds","Fishing rod"};
+        public static readonly int[] Prices={12,8,150,150,80,2,250,120,120,5,4,35};
+        static readonly Tool[] Stock={Tool.Corn,Tool.Beans,Tool.Axe,Tool.Pick,Tool.Scythe,Tool.Rounds,Tool.None,Tool.Hammer,Tool.Saw,Tool.None,Tool.HaySeed,Tool.Rod};
         public static int Price(Tool item) => item switch {
             Tool.Ear=>30,Tool.Pintos=>10,Tool.Wood=>4,Tool.Stone=>3,
             Tool.Fiber=>1,Tool.Pelt=>35,Tool.Meat=>12,Tool.Milk=>24,Tool.Egg=>10,
             Tool.Cheese=>84,Tool.Butter=>36,Tool.Meal=>48,Tool.Smoked=>36,Tool.Preserves=>38,
             Tool.Pickles=>35,Tool.Aged=>140,Tool.Bench=>32,Tool.Arbor=>55,
-            Tool.Nugget=>30,Tool.Watch=>65,Tool.Jerky=>6,Tool.Whiskey=>9,Tool.Bandage=>5,Tool.Silver=>14,Tool.Locket=>48,Tool.Cash=>1,_=>Garment.Of(item)!=null?Garment.Of(item).price/3:KitchenRecipe.For(item)?.price??0
+            Tool.Nugget=>30,Tool.Watch=>65,Tool.Jerky=>6,Tool.Whiskey=>9,Tool.Bandage=>5,Tool.Silver=>14,Tool.Locket=>48,Tool.Cash=>1,Tool.Rod=>12,Tool.Trout=>13,Tool.Rainbow=>26,_=>Garment.Of(item)!=null?Garment.Of(item).price/3:KitchenRecipe.For(item)?.price??0
         };
-        public static int Max(Tool item) => item==Tool.Corn || item==Tool.Beans || item>Tool.Saw && item<Tool.TrailHat || item>Tool.Revolver && item!=Tool.Map ? 99 : 1;
+        public static int Max(Tool item) => item==Tool.Corn || item==Tool.Beans || item>Tool.Saw && item<Tool.TrailHat || item>Tool.Revolver && item!=Tool.Map && item!=Tool.Rod ? 99 : 1;
         // Bulk shipping leaves cooked meals in the pack. A selected stack can still be shipped or sold.
         static bool Shippable(Tool t) => t==Tool.Ear || t==Tool.Pintos || t==Tool.Pelt || t==Tool.Meat ||
-            t==Tool.Milk || t==Tool.Egg || t>=Tool.Cheese && t<=Tool.Aged;
+            t==Tool.Milk || t==Tool.Egg || t==Tool.Trout || t==Tool.Rainbow || t>=Tool.Cheese && t<=Tool.Aged;
         public int Value
         {
             get { int total=0; foreach(var stack in bag) if(Shippable(stack.item)) total+=stack.Value; return total; }

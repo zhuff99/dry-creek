@@ -85,6 +85,9 @@ namespace DryCreek
                     m.Rod(P(0,.01f,-.13f),P(0,.16f,-.05f),.017f,.017f,Dark,7); m.Rod(P(0,.16f,-.05f),P(0,.13f,.13f),.017f,.017f,Dark,7);
                     m.Rod(P(0,.13f,.13f),P(0,-.18f,.18f),.017f,.017f,Dark,7);
                     break;
+                case DryCreek.Tool.Rod:
+                    if(Kits.Real) { m.Put(Kit.Rod,P(.012f,-.40f,-.74f),(float)(Math.PI/2),System.Numerics.Vector3.One); break; }
+                    Handle(.3f,-.2f,.018f); m.Rod(P(0,0,-.2f),P(0,0,-1.75f),.012f,.004f,Ash,8); break;
                 case DryCreek.Tool.Corn: Bag(m,Gold); break;
                 case DryCreek.Tool.Beans: Bag(m,Red); break;
                 case DryCreek.Tool.HaySeed: Bag(m,Green); break;
@@ -130,7 +133,7 @@ namespace DryCreek
 
         public static Model Icon(Tool item)
         {
-            if(item<=DryCreek.Tool.Saw || item==DryCreek.Tool.HaySeed) return Tool(item);
+            if(item<=DryCreek.Tool.Saw || item is DryCreek.Tool.HaySeed or DryCreek.Tool.Rod) return Tool(item);
             if(item==DryCreek.Tool.Bench) return FarmModels.Tile(new Plot{piece=Piece.Bench});
             if(item==DryCreek.Tool.Arbor) return FarmModels.Tile(new Plot{piece=Piece.Arbor});
             if(Garment.Of(item)!=null) return Figures.Garment(item);
@@ -198,6 +201,10 @@ namespace DryCreek
                         m.round=true; m.Loft(i*.17f,new[]{(.08f,z,.062f,.062f),(.17f,z,.058f,.058f),(.24f,z,.036f,.036f),(.275f,z,.006f,.006f)},0x9aa0a8,12); m.round=false;
                     }
                     break;
+                case DryCreek.Tool.Trout: case DryCreek.Tool.Rainbow:
+                    bool big=item==DryCreek.Tool.Rainbow; float s1=big?1.3f:1;
+                    if(Kits.Real) { m.Put(Kit.Trout,P(0,-.064f*s1,0),0,new(s1,s1,s1),big?0x8f8690:0x8a8464); break; }
+                    m=Critters.Trout(); break;
                 case DryCreek.Tool.Jerky:
                     for(int i=0;i<4;i++) { float x=-.21f+i*.14f; m.Box(x,m.Rand(-.03f,.03f),i%2*.04f,.10f,.52f,.03f,i%2==0?0x6a2f22:0x7d3a28,0,m.Rand(-8,8),m.Rand(-7,7)); }
                     m.Box(0,-.02f,-.01f,.56f,.05f,.10f,Twine);

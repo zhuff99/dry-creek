@@ -402,9 +402,11 @@ namespace DryCreek
             if(!Jumping && !Panel && Interact(Input.GetKeyDown(KeyCode.E))) return;
             if(Outdoors)
             {
+                bool rodding=Angle(!overHud && !Panel,dt);
                 if(!Panel && !Jumping)
                 {
-                    if(armed) Gun(overHud,dt,(pos-before).sqrMagnitude>.09f*dt*dt);
+                    if(rodding) {}
+                    else if(armed) Gun(overHud,dt,(pos-before).sqrMagnitude>.09f*dt*dt);
                     else if(riding || !OnRanch) view.Selection(null);
                     else if(layingPasture || !PastureInput(overHud)) Farm(aim,overHud);
                     else { view.Selection(null); if(target!="") toolMark=Mark.Ready; }

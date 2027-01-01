@@ -77,6 +77,12 @@ namespace DryCreek
                 for(int i=0;i<7;i++) m.Ball(.097f*(float)Math.Cos(i),.058f,.086f*(float)Math.Sin(i),.16f,.032f,.143f,0xfffbed);
                 m.Ball(.019f,.091f,-.02f,.119f,.079f,.111f,0xffac15);
             }
+            else if(dish==Tool.FriedTrout)
+            {
+                if(Kits.Real) m.Put(Kit.Trout,P(0,.035f,.02f),1.35f,new(2f,.95f,1.25f),0x9a6a38); else m.Ball(0,.07f,0,.27f,.05f,.10f,0xa5713a);
+                for(int i=0;i<3;i++) m.Ball(-.13f+i*.11f,.045f,-.19f+i%2*.02f,.05f,.018f,.05f,0xf0d04e);
+                for(int i=0;i<7;i++) m.Ball(-.17f+i*.058f,.05f,.17f+i%2*.035f,.032f,.022f,.030f,i%3==0?0x86a84e:0x5f8a3c);
+            }
             else if(dish==Tool.Cornbread)
             {
                 for(int i=-1;i<=1;i+=2)

@@ -285,7 +285,7 @@ namespace DryCreek
         // Four ticks that close in as the aim steadies, sized to where the bullet can really go.
         void Crosshair()
         {
-            if(!aiming) { if(LookMode) Sights(); return; }
+            if(!aiming) { LineHud(); if(LookMode) Sights(); return; }
             Vector2 at=LookMode?new Vector2(Width/2,Height/2):Event.current.mousePosition;
             float gap=4+Height*.5f*Mathf.Tan(spread*Mathf.Deg2Rad)/Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
             bool cross=sight==Sight.Friend || sight==Sight.Barred;

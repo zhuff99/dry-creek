@@ -7,7 +7,7 @@ namespace DryCreek
         float workLeft;
         const float StrokeTime=.33f;
         bool picking;
-        bool carrying => carried!=Tool.None && (carried<=Tool.Saw || carried==Tool.HaySeed);
+        bool carrying => carried!=Tool.None && (carried<=Tool.Saw || carried is Tool.HaySeed or Tool.Rod);
         readonly Transform[] drops=new Transform[12];
 
         public void Swing(bool harvest=false)
@@ -25,6 +25,7 @@ namespace DryCreek
 
         WorkPose Stroke()
         {
+            if(carried==Tool.Rod && !gunShown) return angler>0?Rodding():default;
             if(workLeft<=0 || gunShown) return default;
             float t=1-workLeft/StrokeTime;
             // Ease into the backswing, accelerate into contact, then recover.

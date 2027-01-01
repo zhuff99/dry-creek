@@ -121,8 +121,14 @@ namespace DryCreek
             }
             else if(carrying && equipment.enabled)
             {
-                human.Grip(0,skeleton.hand[0].position,-held.forward,ahead*.4f-Vector3.up,-player.right*.5f-Vector3.up,work,1);
+                var near=skeleton.hand[0].position; if(carried==Tool.Rod) near+=(player.right*.15f-ahead*.10f+Vector3.up*.03f)*work;
+                human.Grip(0,near,-held.forward,ahead*.4f-Vector3.up,-player.right*.5f-Vector3.up,work,1);
                 held.position=human.Palm(0);
+                for(int i=0;i<4 && carried==Tool.Rod && work>.5f;i++)
+                {
+                    var far=held.TransformPoint(new Vector3(0,0,-toil.apart)); human.Grip(1,far,-held.forward,ahead*.8f+Vector3.up*.3f,player.right*.6f-Vector3.up,i==0?Mathf.InverseLerp(.5f,1,work):1,i==0?1:0);
+                    var miss=far-human.Palm(1); if(miss.magnitude<.006f || work<1) break; near-=miss; human.Grip(0,near,-held.forward,ahead*.4f-Vector3.up,-player.right*.5f-Vector3.up,1,0); held.position=human.Palm(0);
+                }
             }
             if(riding) mount.Reins(elbows,gunShown,human);
         }

@@ -97,7 +97,7 @@ namespace DryCreek
 
         void Unlock()
         {
-            foreach(var tool in new[]{Tool.Hoe,Tool.Water,Tool.Axe,Tool.Pick,Tool.Hammer,Tool.Scythe,Tool.Saw}) Supply(tool,1);
+            foreach(var tool in new[]{Tool.Hoe,Tool.Water,Tool.Axe,Tool.Pick,Tool.Hammer,Tool.Scythe,Tool.Saw,Tool.Rod}) Supply(tool,1);
             state.BestTools(); state.well=state.expanded=true; state.repairs=state.mending=false;
             state.damage=0;
             foreach(var p in state.plots) p.broken=0;
